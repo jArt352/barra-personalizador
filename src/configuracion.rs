@@ -1,0 +1,288 @@
+//! Ventana de configuración de la barra: elegir barra, posición, tamaño y fondo.
+
+use crate::modo::{self, Modo};
+use crate::{
+    blanco, cargar_ajustes, deslizador, guardar_todo, poner_estilo, Ajustes, Borde, ACENTO, TENUE, TEXTO,
+    ZOOM_MAX, ZOOM_MIN,
+};
+use eframe::egui::{
+    self, pos2, vec2, Align2, Color32, Context, CornerRadius, FontId, Painter, Rect, Sense, Stroke, StrokeKind,
+};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use windows::core::{HSTRING, PCWSTR};
+use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, SetForegroundWindow, ShowWindow, SW_RESTORE};
+
+const TITULO: &str = "Configuración de la barra de tareas";
+const FONDO: Color32 = Color32::from_rgb(24, 26, 32);
+const TARJETA: Color32 = Color32::from_rgb(34, 37, 45);
+
+struct Ventana {
+    modo: Modo,
+    ajustes: Ajustes,
+    ocupado: Arc<AtomicBool>,
+    titulo_pintado: bool,
+    reproductor: bool,
+    /// El otro programa tarda un momento en apuntar el cambio.
+    cambiado: std::time::Instant,
+}
+
+/// La barra de título, del mismo color que la ventana.
+fn pintar_titulo() -> bool {
+    use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CAPTION_COLOR, DWMWA_BORDER_COLOR};
+    unsafe {
+        let Ok(h) = FindWindowW(PCWSTR::null(), &HSTRING::from(TITULO)) else { return false };
+        let fondo = FONDO.r() as u32 | (FONDO.g() as u32) << 8 | (FONDO.b() as u32) << 16;
+        let canto = 0x0040_3A36u32;
+        let _ = DwmSetWindowAttribute(h, DWMWA_CAPTION_COLOR, &fondo as *const u32 as *const _, 4);
+        let _ = DwmSetWindowAttribute(h, DWMWA_BORDER_COLOR, &canto as *const u32 as *const _, 4);
+        true
+    }
+}
+
+pub fn abrir() -> eframe::Result {
+    // Una sola ventana: si ya está abierta, se trae al frente.
+    unsafe {
+        if let Ok(h) = FindWindowW(PCWSTR::null(), &HSTRING::from(TITULO)) {
+            let _ = ShowWindow(h, SW_RESTORE);
+            let _ = SetForegroundWindow(h);
+            return Ok(());
+        }
+    }
+    let mut icono = egui::IconData::default();
+    if let Ok(i) = image::load_from_memory(include_bytes!("../assets/barra.ico")) {
+        let i = i.to_rgba8();
+        icono = egui::IconData { width: i.width(), height: i.height(), rgba: i.into_raw() };
+    }
+    let opciones = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title(TITULO)
+            .with_icon(icono)
+            .with_inner_size([600.0, if crate::reproductor::instalado() { 624.0 } else { 552.0 }])
+            .with_resizable(false)
+            .with_maximize_button(false),
+        centered: true,
+        ..Default::default()
+    };
+    eframe::run_native(
+        TITULO,
+        opciones,
+        Box::new(|cc| {
+            cc.egui_ctx.set_theme(egui::Theme::Dark);
+            poner_estilo(&cc.egui_ctx);
+            Ok(Box::new(Ventana {
+                modo: modo::actual(),
+                ajustes: cargar_ajustes(),
+                ocupado: Arc::new(AtomicBool::new(false)),
+                titulo_pintado: false,
+                reproductor: crate::reproductor::activo(),
+                cambiado: std::time::Instant::now(),
+            }))
+        }),
+    )
+}
+
+/// Una pantalla en miniatura con su barra.
+fn miniatura(p: &Painter, r: Rect, propia: bool, borde: Borde) {
+    p.rect_filled(r, CornerRadius::same(8), Color32::from_rgb(44, 62, 104));
+    p.circle_filled(r.center() + vec2(18.0, 6.0), 26.0, Color32::from_rgb(58, 84, 140));
+    p.circle_filled(r.center() + vec2(-6.0, 14.0), 20.0, Color32::from_rgb(72, 102, 168));
+    if propia {
+        let vertical = matches!(borde, Borde::Izquierda | Borde::Derecha);
+        let (largo, grueso) = if vertical { (r.height() * 0.66, 13.0) } else { (r.width() * 0.56, 13.0) };
+        let c = match borde {
+            Borde::Izquierda => pos2(r.left() + 11.0, r.center().y),
+            Borde::Derecha => pos2(r.right() - 11.0, r.center().y),
+            Borde::Arriba => pos2(r.center().x, r.top() + 11.0),
+            Borde::Abajo => pos2(r.center().x, r.bottom() - 11.0),
+        };
+        let tam = if vertical { vec2(grueso, largo) } else { vec2(largo, grueso) };
+        let b = Rect::from_center_size(c, tam);
+        p.rect_filled(b, CornerRadius::same(5), Color32::from_rgba_unmultiplied(14, 16, 22, 205));
+        p.rect_stroke(b, CornerRadius::same(5), Stroke::new(1.0f32, blanco(70)), StrokeKind::Inside);
+        for i in 0..4 {
+            let d = (i as f32 - 1.5) * 12.0;
+            let q = if vertical { c + vec2(0.0, d) } else { c + vec2(d, 0.0) };
+            let tono = [ACENTO, Color32::from_rgb(255, 176, 92), Color32::from_rgb(120, 224, 160), blanco(200)][i];
+            p.rect_filled(Rect::from_center_size(q, vec2(7.0, 7.0)), CornerRadius::same(2), tono);
+        }
+    } else {
+        let b = Rect::from_min_max(pos2(r.left(), r.bottom() - 13.0), r.max);
+        p.rect_filled(
+            b,
+            CornerRadius { nw: 0, ne: 0, sw: 8, se: 8 },
+            Color32::from_rgb(28, 30, 38),
+        );
+        for i in 0..5 {
+            let q = b.center() + vec2((i as f32 - 2.0) * 11.0, 0.0);
+            p.rect_filled(Rect::from_center_size(q, vec2(6.0, 6.0)), CornerRadius::same(1), blanco(150));
+        }
+    }
+}
+
+fn tarjeta(ui: &mut egui::Ui, titulo: &str, sub: &str, elegida: bool, propia: bool, borde: Borde) -> bool {
+    let (r, resp) = ui.allocate_exact_size(vec2(270.0, 206.0), Sense::click());
+    let p = ui.painter();
+    let fondo = if elegida { Color32::from_rgb(38, 47, 68) } else { TARJETA };
+    p.rect_filled(r, CornerRadius::same(14), fondo);
+    let canto = if elegida {
+        Stroke::new(2.0f32, ACENTO)
+    } else {
+        Stroke::new(1.0f32, blanco(if resp.hovered() { 60 } else { 22 }))
+    };
+    p.rect_stroke(r, CornerRadius::same(14), canto, StrokeKind::Inside);
+    let m = Rect::from_min_size(r.min + vec2(16.0, 16.0), vec2(r.width() - 32.0, 118.0));
+    miniatura(p, m, propia, borde);
+    let c = pos2(r.left() + 27.0, m.bottom() + 28.0);
+    p.circle_stroke(c, 8.0, Stroke::new(1.6f32, if elegida { ACENTO } else { TENUE }));
+    if elegida {
+        p.circle_filled(c, 4.2, ACENTO);
+    }
+    p.text(c + vec2(18.0, 0.0), Align2::LEFT_CENTER, titulo, FontId::proportional(15.5), TEXTO);
+    p.text(c + vec2(18.0, 21.0), Align2::LEFT_CENTER, sub, FontId::proportional(12.5), TENUE);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+}
+
+fn fila<R>(ui: &mut egui::Ui, titulo: &str, sub: &str, contenido: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let (r, _) = ui.allocate_exact_size(vec2(552.0, 62.0), Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(r, CornerRadius::same(12), TARJETA);
+    p.rect_stroke(r, CornerRadius::same(12), Stroke::new(1.0f32, blanco(16)), StrokeKind::Inside);
+    p.text(r.left_center() + vec2(16.0, -9.0), Align2::LEFT_CENTER, titulo, FontId::proportional(14.5), TEXTO);
+    p.text(r.left_center() + vec2(16.0, 11.0), Align2::LEFT_CENTER, sub, FontId::proportional(12.0), TENUE);
+    let mut hijo = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(r.shrink2(vec2(14.0, 8.0)))
+            .layout(egui::Layout::right_to_left(egui::Align::Center)),
+    );
+    contenido(&mut hijo)
+}
+
+fn interruptor(ui: &mut egui::Ui, v: &mut bool) -> bool {
+    let (r, resp) = ui.allocate_exact_size(vec2(42.0, 22.0), Sense::click());
+    if resp.clicked() {
+        *v = !*v;
+    }
+    let t = ui.ctx().animate_bool(resp.id, *v);
+    let p = ui.painter();
+    p.rect_filled(r, CornerRadius::same(11), if *v { ACENTO } else { blanco(36) });
+    let x = r.left() + 11.0 + t * (r.width() - 22.0);
+    p.circle_filled(pos2(x, r.center().y), 7.5, if *v { Color32::from_rgb(18, 22, 32) } else { blanco(220) });
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+}
+
+impl Ventana {
+    fn elegir(&mut self, m: Modo, ctx: &Context) {
+        if self.modo == m || self.ocupado.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        self.modo = m;
+        let (ocupado, ctx) = (self.ocupado.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            match m {
+                Modo::Propia => modo::usar_barra(),
+                Modo::Windows => modo::usar_windows(),
+            }
+            ocupado.store(false, Ordering::Relaxed);
+            ctx.request_repaint();
+        });
+    }
+}
+
+impl eframe::App for Ventana {
+    fn update(&mut self, ctx: &Context, _f: &mut eframe::Frame) {
+        if !self.titulo_pintado {
+            self.titulo_pintado = pintar_titulo();
+        }
+        let marco = egui::Frame::NONE.fill(FONDO).inner_margin(egui::Margin::same(24));
+        egui::CentralPanel::default().frame(marco).show(ctx, |ui| {
+            ui.spacing_mut().item_spacing = vec2(12.0, 10.0);
+            ui.label(egui::RichText::new("Barra de tareas").size(24.0).color(TEXTO));
+            ui.label(
+                egui::RichText::new("Elige qué barra usa este equipo. El cambio se aplica al momento y se mantiene al reiniciar.")
+                    .size(13.0)
+                    .color(TENUE),
+            );
+            ui.add_space(6.0);
+            let mut elegir = None;
+            ui.horizontal(|ui| {
+                let propia = self.modo == Modo::Propia;
+                if tarjeta(ui, "Personalizador", "Flotante, de vidrio y adaptable", propia, true, self.ajustes.borde) {
+                    elegir = Some(Modo::Propia);
+                }
+                if tarjeta(ui, "Windows", "La barra normal del sistema", !propia, false, self.ajustes.borde) {
+                    elegir = Some(Modo::Windows);
+                }
+            });
+            if let Some(m) = elegir {
+                self.elegir(m, ctx);
+            }
+            ui.add_space(8.0);
+
+            let mut guardar = false;
+            let activa = self.modo == Modo::Propia;
+            ui.add_enabled_ui(activa, |ui| {
+                if !activa {
+                    ui.set_opacity(0.45);
+                }
+                fila(ui, "Posición", "Borde de la pantalla", |ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    // De derecha a izquierda.
+                    for (b, t) in [
+                        (Borde::Derecha, "Derecha"),
+                        (Borde::Arriba, "Arriba"),
+                        (Borde::Abajo, "Abajo"),
+                        (Borde::Izquierda, "Izquierda"),
+                    ] {
+                        let mia = self.ajustes.borde == b;
+                        let (r, resp) = ui.allocate_exact_size(vec2(78.0, 32.0), Sense::click());
+                        let p = ui.painter();
+                        let f = if mia { ACENTO } else { blanco(if resp.hovered() { 28 } else { 14 }) };
+                        p.rect_filled(r, CornerRadius::same(9), f);
+                        let c = if mia { Color32::from_rgb(18, 22, 32) } else { TEXTO };
+                        p.text(r.center(), Align2::CENTER_CENTER, t, FontId::proportional(13.0), c);
+                        if resp.clicked() && !mia {
+                            self.ajustes.borde = b;
+                            guardar = true;
+                        }
+                    }
+                });
+                let sub = format!("{} %", (self.ajustes.zoom * 100.0).round());
+                fila(ui, "Tamaño", &sub, |ui| {
+                    let mut v = (self.ajustes.zoom - ZOOM_MIN) / (ZOOM_MAX - ZOOM_MIN);
+                    let (cambia, suelta) = deslizador(ui, &mut v, 324.0);
+                    if cambia {
+                        self.ajustes.zoom = ZOOM_MIN + v * (ZOOM_MAX - ZOOM_MIN);
+                    }
+                    guardar |= suelta;
+                });
+                fila(ui, "Fondo adaptable", "Toma los colores de la ventana abierta", |ui| {
+                    guardar |= interruptor(ui, &mut self.ajustes.ambiente);
+                });
+            });
+            if crate::reproductor::instalado() {
+                fila(ui, "Reproductor con letra", "La ventana flotante de VorzLetras", |ui| {
+                    if interruptor(ui, &mut self.reproductor) {
+                        crate::reproductor::poner(self.reproductor);
+                        self.cambiado = std::time::Instant::now();
+                    }
+                });
+            }
+            if guardar {
+                guardar_todo(&self.ajustes);
+            }
+        });
+
+        // Si la barra se mueve o se redimensiona a mano, aquí se refleja.
+        if !ctx.input(|i| i.pointer.any_down()) {
+            self.ajustes = cargar_ajustes();
+            if self.cambiado.elapsed().as_millis() > 1500 {
+                self.reproductor = crate::reproductor::activo();
+            }
+            if !self.ocupado.load(Ordering::Relaxed) {
+                self.modo = modo::actual();
+            }
+        }
+        ctx.request_repaint_after(std::time::Duration::from_millis(700));
+    }
+}
