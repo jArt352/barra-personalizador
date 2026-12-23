@@ -14,6 +14,7 @@ mod ambiente;
 mod configuracion;
 mod escritorio;
 mod iconos;
+mod instalar;
 mod menu;
 mod modo;
 mod reproductor;
@@ -3467,7 +3468,18 @@ fn main() -> eframe::Result {
             let _ = std::fs::write(datos().join("barra-registro.txt"), modo::registrar().join("\n"));
         }
         "--quitar-registro" => modo::quitar_registro(),
-        _ => modo::usar_barra(),
+        "--instalar" => {
+            if let Err(e) = instalar::instalar() {
+                let _ = std::fs::write(datos().join("dock-error.txt"), e);
+                std::process::exit(1);
+            }
+        }
+        "--desinstalar" => instalar::desinstalar(),
+        _ => {
+            if instalar::ofrecer() {
+                modo::usar_barra();
+            }
+        }
     }
     Ok(())
 }

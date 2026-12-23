@@ -82,6 +82,18 @@ pub fn abrir() -> eframe::Result {
     )
 }
 
+/// Cierra esta ventana si está abierta, para poder cambiar el programa.
+pub fn cerrar() {
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
+    unsafe {
+        if let Ok(h) = FindWindowW(PCWSTR::null(), &HSTRING::from(TITULO)) {
+            let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0));
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+    }
+}
+
 /// Una pantalla en miniatura con su barra.
 fn miniatura(p: &Painter, r: Rect, propia: bool, borde: Borde) {
     p.rect_filled(r, CornerRadius::same(8), Color32::from_rgb(44, 62, 104));

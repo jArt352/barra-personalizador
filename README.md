@@ -10,14 +10,22 @@ Una barra de tareas flotante, de vidrio y adaptable para Windows. La original no
 
 ## Instalar
 
-Necesita [Rust](https://rustup.rs) y Windows 10 u 11. Probada en Windows 11 con una pantalla.
+1. Descarga **[Barra-Personalizador.exe](https://github.com/jArt352/barra-personalizador/releases/latest/download/Barra-Personalizador.exe)** y ábrelo.
+2. Si Windows avisa de que no conoce el programa (no está firmado): **Más información → Ejecutar de todas formas**.
+3. Acepta instalarla. No necesita permisos de administrador.
+
+- **Cambiar de barra, posición o tamaño:** menú Inicio → **Configuración de la barra de tareas**.
+- **Quitarla:** Configuración de Windows → **Aplicaciones instaladas**. Vuelve la barra de Windows.
+
+Para Windows 10 y 11. De momento solo está probada en Windows 11 con una pantalla.
+
+### Desde el código
+
+Con [Rust](https://rustup.rs) instalado:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\instalar.ps1
 ```
-
-Para elegir barra, posición y tamaño: menú Inicio → **Configuración de la barra de tareas**.
-Para quitarla: `powershell -ExecutionPolicy Bypass -File .\instalar.ps1 -Quitar`.
 
 ## Con otros programas
 
