@@ -1,5 +1,6 @@
 //! Ventana de configuración de la barra: elegir barra, posición, tamaño y fondo.
 
+use crate::programas::TODOS;
 use crate::modo::{self, Modo};
 use crate::{
     blanco, cargar_ajustes, deslizador, guardar_todo, poner_estilo, Ajustes, Borde, ACENTO, TENUE, TEXTO,
@@ -22,7 +23,7 @@ struct Ventana {
     ajustes: Ajustes,
     ocupado: Arc<AtomicBool>,
     titulo_pintado: bool,
-    reproductor: bool,
+    programas: [bool; 2],
     /// El otro programa tarda un momento en apuntar el cambio.
     cambiado: std::time::Instant,
 }
@@ -58,7 +59,7 @@ pub fn abrir() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_title(TITULO)
             .with_icon(icono)
-            .with_inner_size([600.0, if crate::reproductor::instalado() { 624.0 } else { 552.0 }])
+            .with_inner_size([600.0, 552.0 + 72.0 * TODOS.iter().filter(|p| p.instalado()).count() as f32])
             .with_resizable(false)
             .with_maximize_button(false),
         centered: true,
@@ -75,7 +76,7 @@ pub fn abrir() -> eframe::Result {
                 ajustes: cargar_ajustes(),
                 ocupado: Arc::new(AtomicBool::new(false)),
                 titulo_pintado: false,
-                reproductor: crate::reproductor::activo(),
+                programas: TODOS.map(|p| p.activo()),
                 cambiado: std::time::Instant::now(),
             }))
         }),
@@ -272,10 +273,10 @@ impl eframe::App for Ventana {
                     guardar |= interruptor(ui, &mut self.ajustes.ambiente);
                 });
             });
-            if crate::reproductor::instalado() {
-                fila(ui, "Reproductor con letra", "La ventana flotante de VorzLetras", |ui| {
-                    if interruptor(ui, &mut self.reproductor) {
-                        crate::reproductor::poner(self.reproductor);
+            for (p, puesto) in TODOS.iter().zip(&mut self.programas).filter(|x| x.0.instalado()) {
+                fila(ui, p.que, p.detalle, |ui| {
+                    if interruptor(ui, puesto) {
+                        p.poner(*puesto);
                         self.cambiado = std::time::Instant::now();
                     }
                 });
@@ -289,7 +290,7 @@ impl eframe::App for Ventana {
         if !ctx.input(|i| i.pointer.any_down()) {
             self.ajustes = cargar_ajustes();
             if self.cambiado.elapsed().as_millis() > 1500 {
-                self.reproductor = crate::reproductor::activo();
+                self.programas = TODOS.map(|p| p.activo());
             }
             if !self.ocupado.load(Ordering::Relaxed) {
                 self.modo = modo::actual();

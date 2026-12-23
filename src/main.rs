@@ -17,7 +17,7 @@ mod iconos;
 mod instalar;
 mod menu;
 mod modo;
-mod reproductor;
+mod programas;
 mod sistema;
 mod win;
 
@@ -65,13 +65,17 @@ const MENU_LIBRE: f32 = 190.0;
 const LADO_LIBRE: f32 = 300.0; // sitio a un lado para la etiqueta del icono // sitio extra cuando hay un menú abierto
 const RELOJ: f32 = 64.0; // largo que ocupa el reloj
 const BANDEJA: f32 = 100.0; // largo de la bandeja (idioma, wifi, volumen, batería)
-const NOTA: f32 = 25.0; // el botón del reproductor, si está puesto
+const NOTA: f32 = 25.0; // el botón de cada programa flotante, si está puesto
 
-/// El reproductor con letra está puesto: la bandeja lleva su botón.
-static MUSICA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Qué programas flotantes están puestos: la bandeja lleva sus botones.
+static PUESTOS: [std::sync::atomic::AtomicBool; 2] = [const { std::sync::atomic::AtomicBool::new(false) }; 2];
+
+fn puesto(i: usize) -> bool {
+    PUESTOS[i].load(std::sync::atomic::Ordering::Relaxed)
+}
 
 fn bandeja() -> f32 {
-    BANDEJA + if MUSICA.load(std::sync::atomic::Ordering::Relaxed) { NOTA } else { 0.0 }
+    BANDEJA + NOTA * (puesto(0) as u8 + puesto(1) as u8) as f32
 }
 
 /// Todo lo que va tras los iconos.
@@ -451,6 +455,15 @@ fn icono_nota(p: &Painter, c: egui::Pos2, tono: Color32) {
     p.line_segment([pos2(a.x, c.y - 4.6), pos2(b.x, c.y - 6.2)], Stroke::new(2.6f32, tono));
 }
 
+/// Un medidor con la aguja a la derecha.
+fn icono_uso(p: &Painter, c: egui::Pos2, tono: Color32) {
+    use std::f32::consts::PI;
+    let c = c + vec2(0.0, 2.2);
+    arco(p, c, 7.0, -PI * 0.62, PI * 0.62, Stroke::new(1.7f32, tono));
+    p.line_segment([c, c + vec2(3.2, -3.4)], Stroke::new(1.7f32, tono));
+    p.circle_filled(c, 1.5, tono);
+}
+
 fn icono_wifi(p: &Painter, c: egui::Pos2, senal: Option<u8>, hay: bool, tono: Color32) {
     let nivel = match senal {
         Some(q) => 1 + (q >= 34) as u8 + (q >= 67) as u8,
@@ -752,6 +765,8 @@ struct Ventana {
     id: isize,
     titulo: String,
     exe: String, // en minúsculas
+    /// Identificador de la Tienda (`familia!app`) que declara la propia ventana, o vacío.
+    app: String,
 }
 
 fn exe_del_proceso(pid: u32) -> String {
@@ -902,10 +917,13 @@ unsafe extern "system" fn cada_ventana(h: HWND, lp: LPARAM) -> BOOL {
             }
         }
     }
+    // Configuración y otras apps de Windows no viven en «WindowsApps»: su `.exe` no dice qué app son.
+    let app = win::app_de_ventana(h).filter(|a| a.contains('!')).unwrap_or_default();
     v.push(Ventana {
         id: h.0 as isize,
         titulo,
         exe,
+        app,
     });
     BOOL(1)
 }
@@ -1087,16 +1105,10 @@ fn menu_mover(actual: Borde) -> menu::Nodo {
     menu::Nodo::Grupo("Posición de la barra".into(), v.into())
 }
 
-/// Solo si «VorzLetras» está instalado.
-fn menu_reproductor() -> Option<menu::Nodo> {
-    let t = "Reproductor con letra";
-    reproductor::instalado().then(|| {
-        if reproductor::activo() {
-            menu::Nodo::Marcada(t.into(), Accion::Reproductor)
-        } else {
-            menu::orden(t, Accion::Reproductor)
-        }
-    })
+/// Los programas flotantes que estén instalados.
+fn menu_programas() -> Vec<menu::Nodo> {
+    let v = programas::TODOS.iter().filter(|p| p.instalado());
+    v.map(|p| if p.activo() { menu::Nodo::Marcada(p.que.into(), Accion::Programa(p)) } else { menu::orden(p.que, Accion::Programa(p)) }).collect()
 }
 
 fn mi_ventana() -> Option<HWND> {
@@ -1220,11 +1232,10 @@ fn apps_instaladas() -> Vec<Entrada> {
     v
 }
 
-fn textura(ctx: &Context, ruta: &str, lado: i32) -> Option<TextureHandle> {
-    let img = iconos::imagen(ruta, lado)?;
+fn textura(ctx: &Context, ruta: &str, lado: i32, img: &image::RgbaImage) -> TextureHandle {
     let (w, h) = img.dimensions();
     let ci = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], img.as_raw());
-    Some(ctx.load_texture(format!("{lado}-{ruta}"), ci, egui::TextureOptions::LINEAR))
+    ctx.load_texture(format!("{lado}-{ruta}"), ci, egui::TextureOptions::LINEAR)
 }
 
 fn solo_letras(s: &str) -> String {
@@ -1275,10 +1286,10 @@ enum Accion {
     Ajustes(&'static str),
     Configurar,
     Notificaciones,
-    /// Poner o quitar el reproductor flotante de Spotify.
-    Reproductor,
+    /// Poner o quitar un programa flotante.
+    Programa(&'static programas::Programa),
     /// Enseñarlo o esconderlo.
-    VerReproductor,
+    VerPrograma(&'static programas::Programa),
     Salir,
 }
 
@@ -1293,9 +1304,9 @@ enum Panel {
 struct Barra {
     apps: Vec<Entrada>,
     tex: HashMap<String, Option<TextureHandle>>,
-    /// Cuántas veces seguidas ha faltado el reproductor.
-    sin_musica: u32,
-    musica_vista: bool,
+    cargador: iconos::Cargador,
+    /// Cuántas veces seguidas ha faltado cada programa flotante, y si llegó a verse.
+    faltan: [(u32, bool); 2],
     /// Iconos por volver a pedir: Windows a veces los da a medias mientras la app arranca.
     repaso: Vec<(std::time::Instant, String)>,
     /// Última vez que se miró si cambiaron los iconos puestos con el Personalizador.
@@ -1373,12 +1384,13 @@ impl Barra {
         }
     }
 
-    fn nueva() -> Self {
+    fn nueva(ctx: &Context) -> Self {
+        let ctx = ctx.clone();
         Barra {
             apps: cargar_lista(),
             tex: HashMap::new(),
-            sin_musica: 0,
-            musica_vista: false,
+            cargador: iconos::Cargador::nuevo(move || ctx.request_repaint()),
+            faltan: [(0, false); 2],
             repaso: vec![],
             iconos_vistos: {
                 iconos::recargar();
@@ -1449,6 +1461,10 @@ impl Barra {
         let d = if ruta.to_lowercase().ends_with(".lnk") {
             win::leer_acceso(Path::new(ruta))
                 .map(|i| i.destino.to_lowercase())
+                .ok()
+                .filter(|d| !d.is_empty())
+                // Los accesos a apps de la Tienda no llevan a un archivo, sino a su identificador.
+                .or_else(|| win::destino_acceso(ruta).filter(|d| d.contains('!')).map(|d| d.to_lowercase()))
                 .unwrap_or_default()
         } else if ruta.to_lowercase().ends_with(".exe") {
             ruta.to_lowercase()
@@ -1493,7 +1509,8 @@ impl Barra {
                 let stem = solo_letras(&nombre_de(Path::new(&w.exe)));
                 let coincide = (!dest.is_empty() && dest == w.exe)
                     || iconos::misma_app(&a.ruta, &w.exe)
-                    || (dest.is_empty()
+                    || iconos::es_app(&a.ruta, &dest, &w.app)
+                    || ((dest.is_empty() || dest.contains('!'))
                         && norm.len() >= 4
                         && (stem.contains(&norm)
                             || (stem.len() >= 4 && norm.contains(&stem))
@@ -1524,7 +1541,11 @@ impl Barra {
             if usadas.contains(&w.id) {
                 continue;
             }
-            let clave = if w.exe.is_empty() || w.exe.ends_with("applicationframehost.exe") {
+            // Las de Windows, por su identificador: es el mismo que se guarda al anclarlas.
+            let de_windows = !w.app.is_empty() && !w.exe.contains("\\windowsapps\\");
+            let clave = if de_windows {
+                format!("shell:AppsFolder\\{}", w.app)
+            } else if w.exe.is_empty() || w.exe.ends_with("applicationframehost.exe") {
                 format!("ventana-{}", w.id)
             } else {
                 w.exe.clone()
@@ -1534,7 +1555,9 @@ impl Barra {
                 h.activa |= w.id == frente;
                 continue;
             }
-            let nombre = if w.exe.is_empty() || w.exe.ends_with("applicationframehost.exe") {
+            let nombre = if let Some(n) = Some(&w.app).filter(|_| de_windows).and_then(|a| iconos::nombre_tienda(a)) {
+                n
+            } else if w.exe.is_empty() || w.exe.ends_with("applicationframehost.exe") {
                 w.titulo.clone()
             } else if let Some(n) = self.nombres.get(&w.exe) {
                 n.clone()
@@ -1550,9 +1573,9 @@ impl Barra {
                 n
             };
             extras.push(Hueco {
-                clave: clave.clone(),
+                ruta: if de_windows { clave.clone() } else { w.exe.clone() },
+                clave,
                 nombre,
-                ruta: w.exe.clone(),
                 tipo: Tipo::App,
                 anclado: false,
                 ventanas: vec![w.id],
@@ -1734,7 +1757,6 @@ impl Barra {
                                     || self.candidatas[i].nombre.to_lowercase().contains(&filtro)
                             })
                             .collect();
-                        let mut cargadas = 0;
                         egui::ScrollArea::vertical()
                             .auto_shrink([false, false])
                             .show_rows(ui, 48.0, idx.len(), |ui, rango| {
@@ -1749,10 +1771,9 @@ impl Barra {
                                     if resp.hovered() && !ya {
                                         p.rect_filled(fila, CornerRadius::same(10), blanco(16));
                                     }
-                                    if !self.cand_tex.contains_key(&c.ruta) && cargadas < 6 {
-                                        cargadas += 1;
-                                        self.cand_tex
-                                            .insert(c.ruta.clone(), textura(ui.ctx(), &c.ruta, 64));
+                                    if !self.cand_tex.contains_key(&c.ruta) {
+                                        self.cand_tex.insert(c.ruta.clone(), None);
+                                        self.cargador.pedir(&c.ruta, 64);
                                     }
                                     let ico = Rect::from_min_size(
                                         fila.min + vec2(8.0, 6.0),
@@ -1788,9 +1809,6 @@ impl Barra {
                                     }
                                 }
                             });
-                        if cargadas > 0 {
-                            ui.ctx().request_repaint();
-                        }
                     });
             },
         );
@@ -2401,12 +2419,15 @@ impl eframe::App for Barra {
         if self.ultimo_sistema.elapsed().as_millis() > 1200 {
             self.sistema = sistema::leer();
             self.ultimo_sistema = Instant::now();
-            MUSICA.store(reproductor::activo(), std::sync::atomic::Ordering::Relaxed);
-            // Si el reproductor se cerró sin querer, vuelve.
-            self.sin_musica = if reproductor::se_ha_caido(&mut self.musica_vista) && !self.saliendo { self.sin_musica + 1 } else { 0 };
-            if self.sin_musica >= 5 {
-                self.sin_musica = 0;
-                reproductor::reabrir();
+            for (i, p) in programas::TODOS.iter().enumerate() {
+                PUESTOS[i].store(p.activo(), std::sync::atomic::Ordering::Relaxed);
+                // Si se cerró sin querer, vuelve.
+                let (n, visto) = &mut self.faltan[i];
+                *n = if p.se_ha_caido(visto) && !self.saliendo { *n + 1 } else { 0 };
+                if *n >= 5 {
+                    *n = 0;
+                    p.reabrir();
+                }
             }
             let t = transparencia_del_sistema();
             if t != self.transparencia {
@@ -2454,18 +2475,21 @@ impl eframe::App for Barra {
             }
         }
 
-        // Iconos que faltan (unos pocos por cuadro, para no trabar).
-        let mut cargados = 0;
+        // Iconos que faltan: al momento la copia de la última vez, y Windows da el bueno aparte.
         for h in &huecos {
-            if h.tipo == Tipo::App && !h.ruta.is_empty() && !self.tex.contains_key(&h.ruta) && cargados < 4 {
-                cargados += 1;
-                let t = textura(ctx, &h.ruta, 128);
+            if h.tipo == Tipo::App && !h.ruta.is_empty() && !self.tex.contains_key(&h.ruta) {
+                let t = iconos::copia(&h.ruta).map(|i| textura(ctx, &h.ruta, iconos::LADO, &i));
                 self.tex.insert(h.ruta.clone(), t);
+                self.cargador.pedir(&h.ruta, iconos::LADO);
                 let ya = std::time::Instant::now();
-                for s in [3, 15] {
-                    self.repaso.push((ya + std::time::Duration::from_secs(s), h.ruta.clone()));
+                for ms in [500, 3000, 15000] {
+                    self.repaso.push((ya + std::time::Duration::from_millis(ms), h.ruta.clone()));
                 }
             }
+        }
+        for (ruta, lado, i) in self.cargador.listos() {
+            let t = Some(textura(ctx, &ruta, lado, &i));
+            if lado == iconos::LADO { &mut self.tex } else { &mut self.cand_tex }.insert(ruta, t);
         }
         // Al cambiar un icono en el Personalizador, la barra lo sigue sin reiniciarse.
         if self.iconos_vistos.0.elapsed().as_secs() >= 2 {
@@ -2480,10 +2504,7 @@ impl eframe::App for Barra {
         }
         if let Some(i) = self.repaso.iter().position(|r| r.0 <= std::time::Instant::now()) {
             let (_, ruta) = self.repaso.swap_remove(i);
-            if let Some(t) = textura(ctx, &ruta, 128) {
-                self.tex.insert(ruta, Some(t));
-            }
-            ctx.request_repaint();
+            self.cargador.pedir(&ruta, iconos::LADO);
         }
 
         // ---- tamaño y sitio de la ventana: justa en reposo, mayor mientras se usa
@@ -2742,9 +2763,7 @@ impl eframe::App for Barra {
                         menu_mover(borde),
                         menu::orden("Configuración de la barra de tareas", Accion::Configurar),
                     ];
-                    if let Some(r) = menu_reproductor() {
-                        v.insert(4, r);
-                    }
+                    v.splice(4..4, menu_programas());
                     menu_nuevo = Some(v);
                 }
                 panel_vista = Some(panel_rect);
@@ -3053,9 +3072,10 @@ impl eframe::App for Barra {
                                 v.push(menu::orden(&h.nombre, Accion::AbrirRuta(h.ruta.clone())));
                                 v.push(menu::Nodo::Raya);
                             }
-                            if reproductor::instalado() && (h.nombre.to_lowercase().contains("spotify") || h.ruta.to_lowercase().contains("spotify")) {
-                                let t = if reproductor::visible() { "Ocultar el reproductor con letra" } else { "Mostrar el reproductor con letra" };
-                                v.push(menu::orden(t, Accion::VerReproductor));
+                            let es = |n: &str| h.nombre.to_lowercase().contains(n) || h.ruta.to_lowercase().contains(n);
+                            let suyo = if es("spotify") { Some(&programas::LETRAS) } else if es("claude") || es("chatgpt") { Some(&programas::USO) } else { None };
+                            if let Some(p) = suyo.filter(|p| p.instalado()) {
+                                v.push(menu::orden(&format!("{} {}", if p.visible() { "Ocultar" } else { "Mostrar" }, p.corto), Accion::VerPrograma(p)));
                                 v.push(menu::Nodo::Raya);
                             }
                             if h.anclado {
@@ -3092,10 +3112,10 @@ impl eframe::App for Barra {
                     let st = self.sistema.clone();
                     let medio = panel / 2.0;
                     // Cuatro huecos a lo largo: idioma, wifi, volumen, batería.
-                    // Delante, el del reproductor (el 4), si está puesto.
+                    // Delante, los de los programas flotantes que estén puestos (4 y 5).
                     let mut largos = vec![(0usize, 27.0f32), (1, 23.0), (2, 23.0), (3, 27.0)];
-                    if MUSICA.load(std::sync::atomic::Ordering::Relaxed) {
-                        largos.insert(0, (4, NOTA));
+                    for i in (0..2).rev().filter(|i| puesto(*i)) {
+                        largos.insert(0, (4 + i, NOTA));
                     }
                     let mut a = x_ban;
                     for (k, largo_k) in largos.iter() {
@@ -3127,7 +3147,10 @@ impl eframe::App for Barra {
                             }
                             1 => icono_wifi(p, c, st.wifi, st.hay_wifi, tono),
                             2 => icono_volumen(p, c, st.volumen, st.silencio, tono),
-                            4 => icono_nota(p, c, if sobre { tono } else if reproductor::visible() { ACENTO } else { TEXTO }),
+                            4 | 5 => {
+                                let t = if sobre { tono } else if programas::TODOS[k - 4].visible() { ACENTO } else { TEXTO };
+                                if k == 4 { icono_nota(p, c, t) } else { icono_uso(p, c, t) }
+                            }
                             _ => {
                                 if let Some(b) = st.bateria {
                                     icono_bateria(p, c, b, st.cargando, tono)
@@ -3138,7 +3161,7 @@ impl eframe::App for Barra {
                             1 => Some(Accion::Rapidos),
                             2 => Some(Accion::Rapidos),
                             3 => Some(Accion::Rapidos),
-                            4 => Some(Accion::VerReproductor),
+                            4 | 5 => Some(Accion::VerPrograma(programas::TODOS[k - 4])),
                             _ => Some(Accion::Idioma),
                         };
                         if resp.clicked() {
@@ -3146,7 +3169,7 @@ impl eframe::App for Barra {
                         }
                         if resp.secondary_clicked() {
                             let items: &[(&str, &'static str)] = match k {
-                                4 => &[],
+                                4 | 5 => &[],
                                 0 => &[("Preferencias de idioma", "ms-settings:regionlanguage")],
                                 1 => &[
                                     ("Configuración de red e Internet", "ms-settings:network"),
@@ -3162,9 +3185,10 @@ impl eframe::App for Barra {
                                 ],
                             };
                             let mut v = vec![];
-                            if k == 4 {
-                                v.push(menu::orden("Mostrar u ocultar", Accion::VerReproductor));
-                                v.push(menu::orden("Desactivar el reproductor", Accion::Reproductor));
+                            if k >= 4 {
+                                let p = programas::TODOS[k - 4];
+                                v.push(menu::orden("Mostrar u ocultar", Accion::VerPrograma(p)));
+                                v.push(menu::orden(&format!("Desactivar {}", p.corto), Accion::Programa(p)));
                             }
                             if k == 2 {
                                 v.push(menu::orden(
@@ -3187,7 +3211,7 @@ impl eframe::App for Barra {
                         }
                         let texto = match k {
                             0 => "Idioma del teclado (clic: cambiar)".to_string(),
-                            4 => if reproductor::visible() { "Ocultar el reproductor" } else { "Mostrar el reproductor" }.to_string(),
+                            4 | 5 => format!("{} {}", if programas::TODOS[k - 4].visible() { "Ocultar" } else { "Mostrar" }, programas::TODOS[k - 4].corto),
                             1 => match st.wifi {
                                 Some(q) => format!("Wi-Fi conectado · señal {} %", q),
                                 None if st.hay_wifi => "Wi-Fi sin conexión".to_string(),
@@ -3367,10 +3391,10 @@ impl eframe::App for Barra {
         }
         match accion {
             Some(Accion::Configurar) => modo::abrir_configuracion(),
-            Some(Accion::Reproductor) => {
-                std::thread::spawn(|| reproductor::poner(!reproductor::activo()));
+            Some(Accion::Programa(p)) => {
+                std::thread::spawn(|| p.poner(!p.activo()));
             }
-            Some(Accion::VerReproductor) => reproductor::alternar(),
+            Some(Accion::VerPrograma(p)) => p.alternar(),
             Some(Accion::Notificaciones) => tecla_windows(Some(0x4E)), // Win+N
             Some(Accion::Inicio) => tecla_windows(None),
             Some(Accion::MenuInicio) => tecla_windows(Some(0x58)), // Win+X
@@ -3545,8 +3569,8 @@ fn barra() -> eframe::Result {
             poner_estilo(&cc.egui_ctx);
             modo::escuchar_salida(cc.egui_ctx.clone());
             buscar_apps(4);
-            reproductor::adelantar_inicio();
-            Ok(Box::new(Barra::nueva()))
+            programas::TODOS.iter().for_each(|p| p.adelantar_inicio());
+            Ok(Box::new(Barra::nueva(&cc.egui_ctx)))
         }),
     )
 }

@@ -3,9 +3,11 @@
 
 use crate::{datos, nombre_de, solo_letras, win};
 use image::RgbaImage;
-use std::path::Path;
+use std::hash::{Hash, Hasher};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Mutex;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 /// Un icono puesto con el Personalizador.
 #[derive(Clone, Debug)]
@@ -18,7 +20,8 @@ struct Puesto {
 }
 
 static PUESTOS: Mutex<Vec<Puesto>> = Mutex::new(Vec::new());
-static TIENDA: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// (nombre, identificador) de las apps de la Tienda.
+static TIENDA: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 
 fn historial() -> std::path::PathBuf {
     datos().join("historial.json")
@@ -71,9 +74,9 @@ fn familia(exe: &str) -> Option<String> {
     (partes.len() >= 5).then(|| format!("{}_{}", partes[0], partes[partes.len() - 1]))
 }
 
-fn elegir(ids: &[String], exe: &str) -> Option<String> {
+fn elegir(apps: &[(String, String)], exe: &str) -> Option<String> {
     let f = familia(exe)?;
-    let mut v: Vec<&String> = ids.iter().filter(|i| i.to_lowercase().split('!').next() == Some(f.as_str())).collect();
+    let mut v: Vec<&String> = apps.iter().map(|a| &a.1).filter(|i| i.to_lowercase().split('!').next() == Some(f.as_str())).collect();
     v.dedup();
     let tallo = solo_letras(&nombre_de(Path::new(exe)));
     // Un paquete puede traer varias apps: la que se llame como el programa.
@@ -88,7 +91,7 @@ pub fn id_tienda(exe: &str) -> Option<String> {
         return Some(i);
     }
     // Primera vez, o recién instalada.
-    *t = win::apps_tienda().into_iter().map(|a| a.1).collect();
+    *t = win::apps_tienda();
     elegir(&t, exe)
 }
 
@@ -99,6 +102,21 @@ pub fn misma_app(ruta: &str, exe: &str) -> bool {
         (Some(id), Some(f)) => id.split('!').next() == Some(f.as_str()),
         _ => false,
     }
+}
+
+/// Lo anclado (una dirección `shell:AppsFolder\…` o un acceso que lleva a `destino`) es la app
+/// que declara la ventana.
+pub fn es_app(ruta: &str, destino: &str, app: &str) -> bool {
+    let r = ruta.to_lowercase();
+    let id = r.strip_prefix("shell:appsfolder\\").unwrap_or(destino);
+    !app.is_empty() && id.eq_ignore_ascii_case(app)
+}
+
+/// Nombre que Windows le da a una app de la Tienda.
+pub fn nombre_tienda(id: &str) -> Option<String> {
+    // La lista la llena el cargador; mientras tanto, quien llama usa el título de la ventana.
+    let t = TIENDA.try_lock().ok()?;
+    t.iter().find(|a| a.1.eq_ignore_ascii_case(id)).map(|a| a.0.clone())
 }
 
 /// Dirección estable: la carpeta de una app de la Tienda cambia con cada actualización.
@@ -131,6 +149,84 @@ pub fn imagen(ruta: &str, lado: i32) -> Option<RgbaImage> {
         .or_else(|| win::icono_shell(ruta, lado))
 }
 
+// ---------------------------------------------------------------- carga en segundo plano
+
+/// Lado de los iconos de la barra, en píxeles.
+pub const LADO: i32 = 128;
+
+/// Pide los iconos a Windows en su propio hilo: el primero de una app puede tardar más de un
+/// segundo, y la barra no puede quedarse parada esperándolo.
+pub struct Cargador {
+    pedidos: Sender<(String, i32)>,
+    listos: Receiver<(String, i32, RgbaImage)>,
+}
+
+impl Cargador {
+    pub fn nuevo(avisar: impl Fn() + Send + 'static) -> Self {
+        let (pedidos, por_hacer) = channel::<(String, i32)>();
+        let (hechos, listos) = channel();
+        std::thread::spawn(move || {
+            win::iniciar_com();
+            let mut primera = true;
+            loop {
+                // Entre pedido y pedido, la lista de apps de la Tienda.
+                let pedido = if primera { por_hacer.recv_timeout(Duration::from_millis(1500)) } else { por_hacer.recv().map_err(|_| RecvTimeoutError::Disconnected) };
+                match pedido {
+                    Ok((ruta, lado)) => {
+                        let Some(i) = imagen(&ruta, lado) else { continue };
+                        if lado == LADO {
+                            guardar_copia(&ruta, &i);
+                        }
+                        if hechos.send((ruta, lado, i)).is_err() {
+                            return;
+                        }
+                        avisar();
+                    }
+                    Err(RecvTimeoutError::Timeout) => {
+                        primera = false;
+                        let mut t = TIENDA.lock().unwrap();
+                        if t.is_empty() {
+                            *t = win::apps_tienda();
+                        }
+                    }
+                    Err(RecvTimeoutError::Disconnected) => return,
+                }
+            }
+        });
+        Cargador { pedidos, listos }
+    }
+
+    pub fn pedir(&self, ruta: &str, lado: i32) {
+        let _ = self.pedidos.send((ruta.to_string(), lado));
+    }
+
+    pub fn listos(&self) -> Vec<(String, i32, RgbaImage)> {
+        self.listos.try_iter().collect()
+    }
+}
+
+/// Copias de los iconos ya vistos, para enseñarlos desde el primer instante.
+pub fn carpeta_copias() -> PathBuf {
+    datos().join("iconos-barra")
+}
+
+fn archivo_copia(ruta: &str) -> PathBuf {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    ruta.to_lowercase().hash(&mut h);
+    carpeta_copias().join(format!("{:016x}.png", h.finish()))
+}
+
+pub fn copia(ruta: &str) -> Option<RgbaImage> {
+    Some(image::open(archivo_copia(ruta)).ok()?.to_rgba8())
+}
+
+fn guardar_copia(ruta: &str, i: &RgbaImage) {
+    if copia(ruta).as_ref() != Some(i) {
+        let _ = std::fs::create_dir_all(carpeta_copias());
+        let _ = i.save(archivo_copia(ruta));
+    }
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -141,10 +237,43 @@ mod pruebas {
     fn reconoce_apps_de_la_tienda() {
         assert_eq!(familia(WA).as_deref(), Some("5319275a.whatsappdesktop_cv1g1gvanyjgm"));
         assert_eq!(familia(r"C:\Windows\explorer.exe"), None);
-        let ids = vec!["Otra_x!App".to_string(), "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App".into()];
+        let ids = vec![("Otra".to_string(), "Otra_x!App".to_string()), ("WhatsApp".into(), "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App".into())];
         assert_eq!(elegir(&ids, WA).as_deref(), Some("5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"));
         assert!(misma_app(r"shell:AppsFolder\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App", WA));
         assert!(!misma_app(r"shell:AppsFolder\Otra_x!App", WA));
+    }
+
+    /// Configuración anclada y su ventana son un solo icono, aunque su `.exe` no esté en «WindowsApps».
+    #[test]
+    fn reconoce_configuracion() {
+        const ID: &str = "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel";
+        assert!(es_app(&format!("shell:AppsFolder\\{ID}"), "", ID));
+        assert!(es_app(r"C:\x\Configuración.lnk", ID, ID));
+        assert!(!es_app(r"shell:AppsFolder\Otra_x!App", "", ID));
+        assert!(!es_app(r"C:\x\Brave.lnk", "", ""));
+    }
+
+    /// Lo que tarda cada icono en frío y en caliente, y qué app declara cada ventana abierta.
+    #[test]
+    #[ignore]
+    fn medir_en_este_equipo() {
+        win::iniciar_com();
+        for w in crate::ventanas_abiertas() {
+            println!("ventana: {} -> {:?}", w.exe.rsplit('\\').next().unwrap_or(""), w.app);
+        }
+        let t = std::time::Instant::now();
+        for _ in 0..20 {
+            crate::ventanas_abiertas();
+        }
+        println!("mirar ventanas: {:?} cada vez", t.elapsed() / 20);
+        let aj = r"shell:AppsFolder\windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel";
+        for r in [r"C:\Windows\ImmersiveControlPanel\SystemSettings.exe", aj, WA, r"C:\Windows\explorer.exe"] {
+            for vez in 1..=2 {
+                let t = std::time::Instant::now();
+                let i = imagen(r, 128);
+                println!("{vez} {:?} {} {}", t.elapsed(), i.is_some(), r.rsplit('\\').next().unwrap_or(""));
+            }
+        }
     }
 
     #[test]

@@ -96,6 +96,7 @@ pub fn desinstalar() {
     modo::usar_windows();
     modo::quitar_registro();
     let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey_all(QUITAR);
+    let _ = std::fs::remove_dir_all(crate::iconos::carpeta_copias());
     let exe = instalada();
     if let (true, Some(carpeta)) = (exe.exists(), exe.parent()) {
         // Un programa no puede borrarse a sí mismo: lo hace la consola un par de segundos después.

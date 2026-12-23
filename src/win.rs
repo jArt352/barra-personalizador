@@ -167,6 +167,22 @@ pub fn apps_tienda() -> Vec<(String, String)> {
     v
 }
 
+/// Identificador de app que declara una ventana. En las de la Tienda es `familia!app`,
+/// también cuando están minimizadas.
+pub fn app_de_ventana(v: HWND) -> Option<String> {
+    use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
+    // PKEY_AppUserModel_ID
+    let clave = windows::Win32::Foundation::PROPERTYKEY {
+        fmtid: GUID::from_u128(0x9f4c2855_9f79_4b39_a8d0_e1d42de1d5f3),
+        pid: 5,
+    };
+    unsafe {
+        let props: IPropertyStore = SHGetPropertyStoreForWindow(v).ok()?;
+        let t = props.GetValue(&clave).ok()?.to_string();
+        (!t.is_empty()).then_some(t)
+    }
+}
+
 /// A qué lleva un acceso directo: la ruta del programa o el identificador de la app de la Store.
 pub fn destino_acceso(ruta: &str) -> Option<String> {
     unsafe {

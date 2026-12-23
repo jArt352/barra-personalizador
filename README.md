@@ -33,6 +33,7 @@ Funciona sola. Si además están instalados, aprovecha:
 
 - **[Personalizador](https://github.com/jArt352/personalizador)**: usa los iconos que hayas puesto con él.
 - **[VorzLetras](https://github.com/jArt352/vorzletras)**: añade un botón ♪ para mostrar y esconder el reproductor.
+- **[VorzTokens](https://github.com/jArt352/vorztokens)**: añade un botón con tu uso de Claude y ChatGPT.
 
 ## Licencia
 
