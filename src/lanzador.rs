@@ -48,26 +48,42 @@ pub fn atajo_ocupado() -> bool {
     OCUPADO.load(Ordering::Relaxed)
 }
 
-/// Escucha el atajo en su propio hilo. `avisar` despierta a la barra.
-pub fn escuchar(atajo: Atajo, avisar: impl Fn() + Send + 'static) {
-    use windows::Win32::System::Threading::GetCurrentThreadId;
-    use windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_NOREPEAT, MOD_WIN, VK_SPACE};
-    use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, PeekMessageW, MSG, PM_NOREMOVE, WM_HOTKEY, WM_USER};
-    QUERIDO.store(atajo as u8, Ordering::Relaxed);
+/// Las dos cosas en un número: el atajo y si la tecla Windows también lo abre.
+fn junto(a: Atajo, windows: bool) -> u8 {
+    a as u8 | (windows as u8) << 4
+}
+
+/// Escucha el atajo y la tecla Windows en su propio hilo. `avisar` despierta a la barra.
+pub fn escuchar(atajo: Atajo, windows: bool, avisar: impl Fn() + Send + 'static) {
+    use ::windows::Win32::System::Threading::{GetCurrentThread, GetCurrentThreadId, SetThreadPriority, THREAD_PRIORITY_HIGHEST};
+    use ::windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, MOD_ALT, MOD_NOREPEAT, MOD_WIN, VK_SPACE};
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        GetMessageW, KillTimer, PeekMessageW, SetTimer, SetWindowsHookExW, UnhookWindowsHookEx, MSG, PM_NOREMOVE, WH_KEYBOARD_LL,
+        WM_HOTKEY, WM_TIMER, WM_USER,
+    };
+    QUERIDO.store(junto(atajo, windows), Ordering::Relaxed);
     std::thread::spawn(move || unsafe {
         let mut m = MSG::default();
         // Crea la cola de mensajes antes de decir a qué hilo hay que avisar.
         let _ = PeekMessageW(&mut m, None, WM_USER, WM_USER, PM_NOREMOVE);
         HILO.store(GetCurrentThreadId(), Ordering::Release);
+        // Cada tecla pasa por aquí antes de llegar a su programa: que no espere aunque el equipo esté ocupado.
+        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
         loop {
             let puesto = QUERIDO.load(Ordering::Acquire);
-            let teclas = match Atajo::TODOS.get(puesto as usize) {
+            let teclas = match Atajo::TODOS.get((puesto & 15) as usize) {
                 Some(Atajo::WinAltEspacio) => Some(MOD_WIN | MOD_ALT),
                 Some(Atajo::AltEspacio) => Some(MOD_ALT),
                 _ => None,
             };
             let bien = teclas.map(|t| RegisterHotKey(None, 1, t | MOD_NOREPEAT, VK_SPACE.0 as u32).is_ok());
             OCUPADO.store(bien == Some(false), Ordering::Relaxed);
+            // La tecla Windows sola no se puede registrar: al soltarla se envía esta otra, que no existe en ningún teclado.
+            let propia = puesto >> 4 != 0 && RegisterHotKey(None, 2, MOD_WIN | MOD_NOREPEAT, NADIE as u32).is_ok();
+            let poner = || if propia { SetWindowsHookExW(WH_KEYBOARD_LL, Some(gancho), None, 0).ok() } else { None };
+            let mut puesta = poner();
+            // Windows quita estas escuchas sin decirlo si alguna vez tardan: se renueva cada cinco minutos.
+            let reloj = if propia { SetTimer(None, 0, 300_000, None) } else { 0 };
             while QUERIDO.load(Ordering::Acquire) == puesto {
                 if GetMessageW(&mut m, None, 0, 0).0 <= 0 {
                     return;
@@ -75,7 +91,21 @@ pub fn escuchar(atajo: Atajo, avisar: impl Fn() + Send + 'static) {
                 if m.message == WM_HOTKEY {
                     PEDIDO.store(true, Ordering::Release);
                     avisar();
+                } else if m.message == WM_TIMER {
+                    if let Some(h) = puesta.take() {
+                        let _ = UnhookWindowsHookEx(h);
+                    }
+                    puesta = poner();
                 }
+            }
+            if reloj != 0 {
+                let _ = KillTimer(None, reloj);
+            }
+            if let Some(h) = puesta {
+                let _ = UnhookWindowsHookEx(h);
+            }
+            if propia {
+                let _ = UnregisterHotKey(None, 2);
             }
             if bien == Some(true) {
                 let _ = UnregisterHotKey(None, 1);
@@ -84,10 +114,58 @@ pub fn escuchar(atajo: Atajo, avisar: impl Fn() + Send + 'static) {
     });
 }
 
-pub fn cambiar_atajo(a: Atajo) {
-    use windows::Win32::Foundation::{LPARAM, WPARAM};
-    use windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_APP};
-    if QUERIDO.swap(a as u8, Ordering::AcqRel) != a as u8 {
+/// Una tecla sin dueño: no hace nada en ningún programa.
+const NADIE: u8 = 0xE8;
+/// Marca de las teclas que envía la barra, para no escucharse a sí misma.
+pub const MIA: usize = 0x0BA9_9A0E;
+
+/// ¿Se ha pulsado la tecla Windows y nada más? No recuerda ninguna otra tecla.
+struct Sola(bool);
+
+impl Sola {
+    /// Una tecla baja o sube. `ya` es si esa misma ya estaba pulsada, y `otras`, si hay alguna de control pulsada.
+    /// Dice si acaba de soltarse la tecla Windows sin haber pulsado nada entre medias.
+    fn paso(&mut self, tecla: u32, baja: bool, ya: bool, otras: bool) -> bool {
+        let windows = matches!(tecla, 0x5B | 0x5C);
+        if baja {
+            // Mantenida se repite: sigue siendo la misma pulsación.
+            self.0 = windows && if ya { self.0 } else { !otras };
+            return false;
+        }
+        windows && std::mem::take(&mut self.0)
+    }
+}
+
+unsafe extern "system" fn gancho(n: i32, w: ::windows::Win32::Foundation::WPARAM, l: ::windows::Win32::Foundation::LPARAM) -> ::windows::Win32::Foundation::LRESULT {
+    use ::windows::Win32::UI::Input::KeyboardAndMouse::{keybd_event, GetAsyncKeyState, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP};
+    use ::windows::Win32::UI::WindowsAndMessaging::{CallNextHookEx, KBDLLHOOKSTRUCT, WM_KEYDOWN, WM_SYSKEYDOWN};
+    static SOLA: std::sync::Mutex<Sola> = std::sync::Mutex::new(Sola(false));
+    if n == 0 {
+        let k = &*(l.0 as *const KBDLLHOOKSTRUCT);
+        if k.dwExtraInfo != MIA {
+            let pulsada = |v: i32| GetAsyncKeyState(v) < 0;
+            let baja = matches!(w.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
+            let windows = matches!(k.vkCode, 0x5B | 0x5C);
+            // Mayús, Ctrl, Alt y los botones del ratón. Solo hace falta mirarlo con la tecla Windows.
+            let otras = windows && [0x10, 0x11, 0x12, 1, 2].into_iter().any(pulsada);
+            let suelta = SOLA.lock().is_ok_and(|mut s| s.paso(k.vkCode, baja, windows && pulsada(k.vkCode as i32), otras));
+            if suelta {
+                // Con otra tecla de por medio, Windows ya no abre su menú. Luego se suelta la de verdad.
+                keybd_event(NADIE, 0, Default::default(), MIA);
+                keybd_event(NADIE, 0, KEYEVENTF_KEYUP, MIA);
+                keybd_event(k.vkCode as u8, 0, KEYEVENTF_KEYUP | KEYEVENTF_EXTENDEDKEY, MIA);
+                return ::windows::Win32::Foundation::LRESULT(1);
+            }
+        }
+    }
+    CallNextHookEx(None, n, w, l)
+}
+
+pub fn cambiar_atajo(a: Atajo, windows: bool) {
+    use ::windows::Win32::Foundation::{LPARAM, WPARAM};
+    use ::windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_APP};
+    let v = junto(a, windows);
+    if QUERIDO.swap(v, Ordering::AcqRel) != v {
         // SAFETY: solo despierta a nuestro hilo para que mire el cambio.
         unsafe {
             let _ = PostThreadMessageW(HILO.load(Ordering::Acquire), WM_APP, WPARAM(0), LPARAM(0));
@@ -235,6 +313,7 @@ impl Lanzador {
         ctx: &Context,
         pantalla: egui::Vec2,
         atajo: Atajo,
+        windows: bool,
         tex: &mut HashMap<String, Option<TextureHandle>>,
         ayudante: &mut Option<iconos::Ayudante>,
     ) -> Option<Elegido> {
@@ -268,7 +347,7 @@ impl Lanzador {
                     vestir_panel(TITULO, ANCHO * ppp, ALTO * ppp, 20.0 * ppp);
                 }
                 cerrar |= ctx.input(|i| i.viewport().close_requested() || i.key_pressed(Key::Escape));
-                elegido = self.dentro(ctx, atajo, tex, ayudante);
+                elegido = self.dentro(ctx, atajo, windows, tex, ayudante);
             },
         );
         if cerrar {
@@ -281,6 +360,7 @@ impl Lanzador {
         &mut self,
         ctx: &Context,
         atajo: Atajo,
+        windows: bool,
         tex: &mut HashMap<String, Option<TextureHandle>>,
         ayudante: &mut Option<iconos::Ayudante>,
     ) -> Option<Elegido> {
@@ -438,6 +518,7 @@ impl Lanzador {
             let y = r.bottom() - pie / 2.0 - 0.5;
             p.text(pos2(r.left() + 20.0, y), Align2::LEFT_CENTER, "Flechas para moverte  ·  Intro para abrir  ·  Esc para cerrar", FontId::proportional(12.5), TENUE);
             let t = match atajo {
+                _ if windows => "Tecla Windows",
                 Atajo::Ninguno => "",
                 _ if atajo_ocupado() => "Otro programa usa el atajo",
                 a => a.nombre(),
@@ -466,6 +547,26 @@ mod pruebas {
             assert!(matches!(l.elegir(&ctx), Some(Elegido::Orden(x)) if x == o.orden));
             assert!(!l.abierto());
         }
+    }
+
+    #[test]
+    fn la_tecla_windows_solo_cuenta_sola() {
+        const WIN: u32 = 0x5B;
+        let pulsar = |v: &[(u32, bool, bool, bool)]| {
+            let mut s = Sola(false);
+            v.iter().map(|x| s.paso(x.0, x.1, x.2, x.3)).collect::<Vec<_>>()
+        };
+        let (baja, sube) = ((WIN, true, false, false), (WIN, false, true, false));
+        assert_eq!(pulsar(&[baja, sube]), [false, true]);
+        assert_eq!(pulsar(&[baja, (WIN, true, true, false), sube]), [false, false, true], "mantenida");
+        // Windows + E: no, y tampoco si después se repite la tecla Windows por seguir pulsada.
+        assert_eq!(pulsar(&[baja, (0x45, true, false, false), (0x45, false, true, false), sube]), [false; 4]);
+        assert_eq!(pulsar(&[baja, (0x45, true, false, false), (WIN, true, true, false), sube]), [false; 4]);
+        // Mayús + Windows, y soltarla sin haberla visto bajar.
+        assert_eq!(pulsar(&[(WIN, true, false, true), sube]), [false; 2]);
+        assert_eq!(pulsar(&[sube, (0x41, true, false, false), (0x41, false, true, false)]), [false; 3]);
+        // Tras Windows + L no llega a verse que se suelta: la siguiente vez funciona.
+        assert_eq!(pulsar(&[baja, (0x4C, true, false, false), baja, sube]), [false, false, false, true]);
     }
 
     #[test]

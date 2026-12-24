@@ -22,14 +22,18 @@ La misma barra con tres ventanas distintas detrás. Los iconos en pixel art son 
 
 <img src="docs/img/lanzador.png" alt="El lanzador: al escribir «spotify» sale la app" width="620">
 
-Se abre con el botón de los cuatro cuadros o con **Windows + Alt + Espacio**. Escribe y pulsa Intro:
+Se abre con la **tecla Windows**, con el botón de los cuatro cuadros o con **Windows + Alt + Espacio**. Escribe y pulsa Intro:
 
 - **Una app:** basta con parte del nombre, las iniciales («vsc») o algo parecido («sptfy»). Las que más usas salen antes.
 - **Una cuenta:** `12*(3+4)`, `15% de 80`, `2^10`. Intro copia el resultado.
 - **Una orden:** apagar, reiniciar, suspender, bloquear, silenciar, wifi, descargas… Las que cierran todo piden Intro dos veces.
 - **Lo demás:** abre la página o lo busca en Google. Solo sale a internet si lo eliges.
 
-Con clic derecho en el botón eliges si abre el lanzador o el menú Inicio de Windows, y se cambia el atajo.
+Con clic derecho en el botón eliges si él y la tecla Windows abren el lanzador o el menú Inicio de Windows, y se cambia
+el atajo. Windows + E, Windows + D y las demás combinaciones siguen igual.
+
+Para reconocer la tecla Windows, la barra ve pasar las pulsaciones del teclado. Solo mira si se ha pulsado esa tecla sola: no
+guarda ni envía ninguna. Con el menú Inicio elegido no escucha nada.
 
 ## Instalar
 

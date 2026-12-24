@@ -213,7 +213,6 @@ struct Ventanas {
     vistas: ViewportIdMap<Vista>,
     de: HashMap<WindowId, ViewportId>,
     texturas: Texturas,
-    con_foco: Option<ViewportId>,
     inicio: Instant,
 }
 
@@ -421,7 +420,6 @@ impl Corredor<'_> {
             vistas: Default::default(),
             de: Default::default(),
             texturas: Default::default(),
-            con_foco: None,
             inicio: Instant::now(),
         };
         // Se enseña después de pintarla la primera vez, para que no asome vacía.
@@ -526,7 +524,6 @@ impl Corredor<'_> {
         let ctx = vs.ctx.clone();
         let mut ahora = false;
         match &e {
-            WindowEvent::Focused(si) => vs.con_foco = si.then_some(id),
             WindowEvent::Resized(t) => ahora = t.width > 0 && t.height > 0,
             WindowEvent::CloseRequested => {
                 if let Some(v) = vs.vistas.get_mut(&id) {
@@ -562,6 +559,9 @@ impl Corredor<'_> {
 
 impl ApplicationHandler<Aviso> for Corredor<'_> {
     fn resumed(&mut self, el: &ActiveEventLoop) {
+        // Sin esto winit pide las teclas y el ratón «en crudo», que aquí no hacen falta. Y con ellas pedidas, si una de
+        // estas ventanas tiene el foco, Windows abre su menú Inicio aunque la barra haya parado la tecla.
+        el.listen_device_events(winit::event_loop::DeviceEvents::Never);
         con_bucle(el, || {
             if self.vs.is_none() {
                 if let Err(e) = self.arrancar(el) {
@@ -616,15 +616,6 @@ impl ApplicationHandler<Aviso> for Corredor<'_> {
             }
             self.programar(el);
         });
-    }
-
-    fn device_event(&mut self, _: &ActiveEventLoop, _: winit::event::DeviceId, e: winit::event::DeviceEvent) {
-        if let (winit::event::DeviceEvent::MouseMotion { delta }, Some(vs)) = (e, self.vs.clone()) {
-            let mut vs = vs.borrow_mut();
-            if let Some(e) = vs.con_foco.and_then(|id| vs.vistas.get_mut(&id)).and_then(|v| v.entrada.as_mut()) {
-                e.on_mouse_motion(delta);
-            }
-        }
     }
 
     fn window_event(&mut self, el: &ActiveEventLoop, w: WindowId, e: WindowEvent) {

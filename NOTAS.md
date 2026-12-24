@@ -1,8 +1,8 @@
 Novedades de la **Barra Personalizador**:
 
-- **Lanzador con buscador:** pulsa el botón de los cuatro cuadros o **Windows + Alt + Espacio**, escribe «spo» y abre Spotify.
+- **Lanzador con buscador:** pulsa la **tecla Windows** o el botón de los cuatro cuadros, escribe «spo» y abre Spotify.
 - **También hace cuentas** («15% de 80»), abre páginas y ajustes de Windows, y apaga o reinicia el equipo, preguntando antes.
-- **¿Prefieres el menú Inicio en ese botón?** Clic derecho en él para elegirlo, y para cambiar el atajo.
+- **¿Prefieres el menú Inicio de Windows?** Clic derecho en el botón de los cuatro cuadros para volver a él.
 
 Y desde la 0.3.1:
 

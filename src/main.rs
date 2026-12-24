@@ -739,7 +739,7 @@ struct Ajustes {
     /// El programa se pone al día solo.
     #[serde(default = "si")]
     actualizar: bool,
-    /// Lo que abre el botón de los cuatro cuadros: el lanzador o el menú Inicio de Windows.
+    /// Lo que abren el botón de los cuatro cuadros y la tecla Windows: el lanzador o el menú Inicio de Windows.
     #[serde(default = "si")]
     boton_lanzador: bool,
     #[serde(default)]
@@ -1051,12 +1051,12 @@ fn cerrar_ventanas(ids: &[isize]) {
 fn tecla_windows(con: Option<u8>) {
     const LWIN: u8 = 0x5B;
     unsafe {
-        keybd_event(LWIN, 0, Default::default(), 0);
+        keybd_event(LWIN, 0, Default::default(), lanzador::MIA);
         if let Some(t) = con {
-            keybd_event(t, 0, Default::default(), 0);
-            keybd_event(t, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(t, 0, Default::default(), lanzador::MIA);
+            keybd_event(t, 0, KEYEVENTF_KEYUP, lanzador::MIA);
         }
-        keybd_event(LWIN, 0, KEYEVENTF_KEYUP, 0);
+        keybd_event(LWIN, 0, KEYEVENTF_KEYUP, lanzador::MIA);
     }
 }
 
@@ -1200,7 +1200,7 @@ fn menu_inicio(boton: bool, atajo: lanzador::Atajo) -> Vec<menu::Nodo> {
         menu::orden("Herramientas del sistema", Accion::MenuInicio),
         menu::Nodo::Raya,
         menu::Nodo::Grupo(
-            "Este botón abre".into(),
+            "Este botón y la tecla Windows abren".into(),
             vec![marca("El lanzador", boton, Accion::BotonLanzador(true)), marca("El menú Inicio de Windows", !boton, Accion::BotonLanzador(false))],
         ),
         menu::Nodo::Grupo("Atajo del lanzador".into(), atajos.into()),
@@ -1536,9 +1536,9 @@ impl Barra {
             lanzador: lanzador::Lanzador::nuevo(),
             boton_lanzador: cargar_ajustes().boton_lanzador,
             atajo: {
-                let (a, ctx) = (cargar_ajustes().atajo, c3);
-                lanzador::escuchar(a, move || ctx.request_repaint());
-                a
+                let (a, ctx) = (cargar_ajustes(), c3);
+                lanzador::escuchar(a.atajo, a.boton_lanzador, move || ctx.request_repaint());
+                a.atajo
             },
             selector: false,
             candidatas: vec![],
@@ -2582,7 +2582,7 @@ impl eframe::App for Barra {
                 self.ambiente = a.ambiente;
                 self.boton_lanzador = a.boton_lanzador;
                 self.atajo = a.atajo;
-                lanzador::cambiar_atajo(a.atajo);
+                lanzador::cambiar_atajo(a.atajo, a.boton_lanzador);
                 self.nueva.permitir(a.actualizar);
             }
             // Al actualizarse la barra se cierra un momento: se espera a que nadie use el equipo.
@@ -3580,11 +3580,12 @@ impl eframe::App for Barra {
             Some(Accion::Orden(o)) => self.cumplir(o),
             Some(Accion::BotonLanzador(si)) => {
                 self.boton_lanzador = si;
+                lanzador::cambiar_atajo(self.atajo, si);
                 guardar_todo(&Ajustes { boton_lanzador: si, ..cargar_ajustes() });
             }
             Some(Accion::Atajo(a)) => {
                 self.atajo = a;
-                lanzador::cambiar_atajo(a);
+                lanzador::cambiar_atajo(a, self.boton_lanzador);
                 guardar_todo(&Ajustes { atajo: a, ..cargar_ajustes() });
             }
             Some(Accion::Configurar) => modo::abrir_configuracion(),
@@ -3670,7 +3671,7 @@ impl eframe::App for Barra {
             if let Ok(g) = APPS.lock() {
                 self.lanzador.poner_apps(&g);
             }
-            match self.lanzador.ui(ctx, monitor, self.atajo, &mut self.cand_tex, &mut self.ayudante) {
+            match self.lanzador.ui(ctx, monitor, self.atajo, self.boton_lanzador, &mut self.cand_tex, &mut self.ayudante) {
                 Some(lanzador::Elegido::App(r)) | Some(lanzador::Elegido::Web(r)) => abrir(&r),
                 Some(lanzador::Elegido::Orden(o)) => self.cumplir(o),
                 None => {}
