@@ -4,6 +4,7 @@ fn main() {
         r.set_icon("assets/barra.ico");
         r.set("FileDescription", "Barra Personalizador");
         r.set("ProductName", "Barra Personalizador");
+        r.set("CompanyName", "Vorz");
         // Botones y diálogos con el estilo actual de Windows.
         r.set_manifest(
             r#"<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">

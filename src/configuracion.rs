@@ -26,6 +26,8 @@ struct Ventana {
     programas: [bool; 2],
     /// El otro programa tarda un momento en apuntar el cambio.
     cambiado: std::time::Instant,
+    /// El logo de Vorz, quien hace el programa.
+    vorz: Option<egui::TextureHandle>,
 }
 
 /// La barra de título, del mismo color que la ventana.
@@ -71,7 +73,9 @@ pub fn abrir() -> eframe::Result {
         Box::new(|cc| {
             cc.egui_ctx.set_theme(egui::Theme::Dark);
             poner_estilo(&cc.egui_ctx);
+            let vorz = image::load_from_memory(include_bytes!("../assets/vorz.png")).ok().map(|i| crate::textura(&cc.egui_ctx, "vorz", 0, &i.to_rgba8()));
             Ok(Box::new(Ventana {
+                vorz,
                 modo: modo::actual(),
                 ajustes: cargar_ajustes(),
                 ocupado: Arc::new(AtomicBool::new(false)),
@@ -210,6 +214,11 @@ impl eframe::App for Ventana {
         let marco = egui::Frame::NONE.fill(FONDO).inner_margin(egui::Margin::same(24));
         egui::CentralPanel::default().frame(marco).show(ctx, |ui| {
             ui.spacing_mut().item_spacing = vec2(12.0, 8.0);
+            if let Some(v) = &self.vorz {
+                let tam = v.size_vec2() * (36.0 / v.size_vec2().y);
+                let r = Rect::from_min_size(pos2(ui.max_rect().right() - tam.x, ui.max_rect().top() - 6.0), tam);
+                ui.painter().image(v.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+            }
             ui.label(egui::RichText::new("Barra de tareas").size(24.0).color(TEXTO));
             ui.label(
                 egui::RichText::new("Elige qué barra usa este equipo. El cambio se aplica al momento y se mantiene al reiniciar.")

@@ -91,6 +91,7 @@ pub fn instalar() -> Result<(), String> {
         let (k, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(QUITAR)?;
         k.set_value("DisplayName", &NOMBRE)?;
         k.set_value("DisplayVersion", &env!("CARGO_PKG_VERSION"))?;
+        k.set_value("Publisher", &"Vorz")?;
         k.set_value("DisplayIcon", &format!("{},0", exe.display()))?;
         k.set_value("UninstallString", &format!("\"{}\" --desinstalar", exe.display()))?;
         k.set_value("NoModify", &1u32)?;
