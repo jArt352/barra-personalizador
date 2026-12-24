@@ -4,7 +4,7 @@ Una barra de tareas flotante, de vidrio y adaptable para Windows. La original no
 
 - Apps ancladas y abiertas, que se reordenan arrastrándolas.
 - Se coloca en cualquier borde de la pantalla y se le cambia el tamaño.
-- Toma los colores de la ventana que tengas abierta.
+- Continúa los colores de la ventana que tenga al lado, sin que se note el límite.
 - Idioma, wifi, volumen, batería, reloj y calendario.
 - Si falla varias veces seguidas, devuelve la barra de Windows.
 
@@ -22,9 +22,14 @@ La misma barra con tres ventanas distintas detrás. Los iconos en pixel art son 
 3. Acepta instalarla. No necesita permisos de administrador.
 
 - **Cambiar de barra, posición o tamaño:** menú Inicio → **Configuración de la barra de tareas**.
+- **Actualizarla:** se hace sola. Mira si hay versión nueva al abrirse y cada 6 horas, y la instala cuando llevas un
+  minuto sin tocar el equipo. Se apaga en la configuración. De la 0.1.2 o anterior hay que pasar a mano una vez.
 - **Quitarla:** Configuración de Windows → **Aplicaciones instaladas**. Vuelve la barra de Windows.
 
 Para Windows 10 y 11. De momento solo está probada en Windows 11 con una pantalla.
+
+Para actualizarse consulta la página de este repositorio en GitHub y descarga de ahí el programa. Antes de instalarlo
+comprueba que el archivo coincide con la huella SHA-256 que publica GitHub. Si apagas la opción, no se conecta.
 
 ### Desde el código
 

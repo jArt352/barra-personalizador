@@ -17,6 +17,7 @@ mod iconos;
 mod instalar;
 mod menu;
 mod modo;
+mod nueva;
 mod programas;
 mod sistema;
 mod win;
@@ -670,9 +671,12 @@ struct Ajustes {
     borde: Borde,
     #[serde(default = "zoom_inicial")]
     zoom: f32,
-    /// Fondo que toma los colores de la ventana abierta.
+    /// Fondo que continúa los colores de lo que haya al lado.
     #[serde(default = "si")]
     ambiente: bool,
+    /// El programa se pone al día solo.
+    #[serde(default = "si")]
+    actualizar: bool,
 }
 
 fn si() -> bool {
@@ -688,7 +692,16 @@ fn cargar_ajustes() -> Ajustes {
         .ok()
         .and_then(|t| serde_json::from_str::<Ajustes>(&t).ok())
         .map(|a| Ajustes { zoom: a.zoom.clamp(ZOOM_MIN, ZOOM_MAX), ..a })
-        .unwrap_or(Ajustes { borde: Borde::Izquierda, zoom: 1.0, ambiente: true })
+        .unwrap_or(Ajustes { borde: Borde::Izquierda, zoom: 1.0, ambiente: true, actualizar: true })
+}
+
+/// Hace un rato que nadie toca el ratón ni el teclado.
+fn sin_nadie() -> bool {
+    use windows::Win32::System::SystemInformation::GetTickCount;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    const QUIETO: u32 = 60_000;
+    let mut u = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, ..Default::default() };
+    unsafe { GetLastInputInfo(&mut u).as_bool() && GetTickCount().wrapping_sub(u.dwTime) > QUIETO }
 }
 
 fn cargar_borde() -> Borde {
@@ -1306,6 +1319,7 @@ struct Barra {
     apps: Vec<Entrada>,
     tex: HashMap<String, Option<TextureHandle>>,
     cargador: iconos::Cargador,
+    nueva: nueva::Nueva,
     /// Cuántas veces seguidas ha faltado cada programa flotante, y si llegó a verse.
     faltan: [(u32, bool); 2],
     /// Iconos por volver a pedir: Windows a veces los da a medias mientras la app arranca.
@@ -1390,6 +1404,10 @@ impl Barra {
         Barra {
             apps: cargar_lista(),
             tex: HashMap::new(),
+            nueva: {
+                let ctx = ctx.clone();
+                nueva::Nueva::vigilar(cargar_ajustes().actualizar, move || ctx.request_repaint())
+            },
             cargador: iconos::Cargador::nuevo(move || ctx.request_repaint()),
             faltan: [(0, false); 2],
             repaso: vec![],
@@ -2413,6 +2431,11 @@ impl eframe::App for Barra {
                 self.borde = a.borde;
                 self.zoom = a.zoom;
                 self.ambiente = a.ambiente;
+                self.nueva.permitir(a.actualizar);
+            }
+            // Al actualizarse la barra se cierra un momento: se espera a que nadie use el equipo.
+            if self.nueva.hay() && sin_nadie() && !ambiente::pantalla_completa() && self.menu_abierto.is_none() && self.panel.is_none() {
+                self.nueva.poner();
             }
         }
 

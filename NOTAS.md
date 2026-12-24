@@ -1,4 +1,9 @@
-Cambio pequeño en la **Barra Personalizador**: el botón de [VorzTokens](https://github.com/jArt352/vorztokens) ya no nombra solo a Claude y ChatGPT, porque ahora también enseña Gemini y otras IA.
+Novedades de la **Barra Personalizador**:
+
+- **Fondo sin línea:** nace del color exacto que hay justo al lado, sea de la ventana que sea, lo mantiene un poco y desde ahí se difumina. En los cuatro lados de la pantalla.
+- **Se actualiza sola:** mira si hay una versión nueva, comprueba el archivo y la instala cuando llevas un minuto sin tocar el equipo. Se apaga en la configuración.
+
+Desde la 0.1.2 o anterior hay que instalar esta a mano una vez. Las siguientes llegan solas.
 
 Para instalarla o actualizarla (tus ajustes se conservan):
 

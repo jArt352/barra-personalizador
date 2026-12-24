@@ -1,6 +1,6 @@
 [package]
 name = "personalizador-dock"
-version = "0.1.2"
+version = "0.2.0"
 edition = "2021"
 description = "Barra de tareas flotante, de vidrio y adaptable para Windows. La original se recupera con un clic."
 license = "MIT"
@@ -18,11 +18,16 @@ winreg = "0.52"
 [dependencies.windows]
 version = "0.61"
 features = [
+  "Foundation",
+  "Storage_Streams",
+  "Web_Http",
+  "Web_Http_Headers",
   "Win32_Foundation",
   "Win32_Globalization",
   "Win32_System_Com",
   "Win32_System_Threading",
   "Win32_Security",
+  "Win32_Security_Cryptography",
   "Win32_UI_Shell",
   "Win32_UI_Shell_Common",
   "Win32_Graphics_Gdi",

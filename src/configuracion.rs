@@ -59,7 +59,7 @@ pub fn abrir() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_title(TITULO)
             .with_icon(icono)
-            .with_inner_size([600.0, 552.0 + 72.0 * TODOS.iter().filter(|p| p.instalado()).count() as f32])
+            .with_inner_size([600.0, 574.0 + 62.0 * TODOS.iter().filter(|p| p.instalado()).count() as f32])
             .with_resizable(false)
             .with_maximize_button(false),
         centered: true,
@@ -157,7 +157,7 @@ fn tarjeta(ui: &mut egui::Ui, titulo: &str, sub: &str, elegida: bool, propia: bo
 }
 
 fn fila<R>(ui: &mut egui::Ui, titulo: &str, sub: &str, contenido: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    let (r, _) = ui.allocate_exact_size(vec2(552.0, 62.0), Sense::hover());
+    let (r, _) = ui.allocate_exact_size(vec2(552.0, 54.0), Sense::hover());
     let p = ui.painter();
     p.rect_filled(r, CornerRadius::same(12), TARJETA);
     p.rect_stroke(r, CornerRadius::same(12), Stroke::new(1.0f32, blanco(16)), StrokeKind::Inside);
@@ -165,7 +165,7 @@ fn fila<R>(ui: &mut egui::Ui, titulo: &str, sub: &str, contenido: impl FnOnce(&m
     p.text(r.left_center() + vec2(16.0, 11.0), Align2::LEFT_CENTER, sub, FontId::proportional(12.0), TENUE);
     let mut hijo = ui.new_child(
         egui::UiBuilder::new()
-            .max_rect(r.shrink2(vec2(14.0, 8.0)))
+            .max_rect(r.shrink2(vec2(14.0, 6.0)))
             .layout(egui::Layout::right_to_left(egui::Align::Center)),
     );
     contenido(&mut hijo)
@@ -209,7 +209,7 @@ impl eframe::App for Ventana {
         }
         let marco = egui::Frame::NONE.fill(FONDO).inner_margin(egui::Margin::same(24));
         egui::CentralPanel::default().frame(marco).show(ctx, |ui| {
-            ui.spacing_mut().item_spacing = vec2(12.0, 10.0);
+            ui.spacing_mut().item_spacing = vec2(12.0, 8.0);
             ui.label(egui::RichText::new("Barra de tareas").size(24.0).color(TEXTO));
             ui.label(
                 egui::RichText::new("Elige qué barra usa este equipo. El cambio se aplica al momento y se mantiene al reiniciar.")
@@ -269,7 +269,7 @@ impl eframe::App for Ventana {
                     }
                     guardar |= suelta;
                 });
-                fila(ui, "Fondo adaptable", "Toma los colores de la ventana abierta", |ui| {
+                fila(ui, "Fondo adaptable", "Continúa los colores de lo que tenga al lado", |ui| {
                     guardar |= interruptor(ui, &mut self.ajustes.ambiente);
                 });
             });
@@ -281,6 +281,15 @@ impl eframe::App for Ventana {
                     }
                 });
             }
+            ui.add_enabled_ui(activa, |ui| {
+                if !activa {
+                    ui.set_opacity(0.45);
+                }
+                let sub = concat!("Versión ", env!("CARGO_PKG_VERSION"), ". Las nuevas se ponen cuando no usas el equipo");
+                fila(ui, "Actualizar el programa solo", sub, |ui| {
+                    guardar |= interruptor(ui, &mut self.ajustes.actualizar);
+                });
+            });
             if guardar {
                 guardar_todo(&self.ajustes);
             }

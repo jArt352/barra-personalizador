@@ -21,6 +21,11 @@ fn instalada() -> PathBuf {
     PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default()).join(r"Programs\Personalizador\Personalizador-Dock.exe")
 }
 
+/// Es la copia instalada, y no una descargada o recién compilada.
+pub fn es_la_instalada() -> bool {
+    matches!((yo().canonicalize(), instalada().canonicalize()), (Ok(a), Ok(b)) if a == b)
+}
+
 fn aviso(texto: &str, estilo: MESSAGEBOX_STYLE) -> MESSAGEBOX_RESULT {
     unsafe { MessageBoxW(None, &HSTRING::from(texto), &HSTRING::from(NOMBRE), estilo | MB_SETFOREGROUND) }
 }
@@ -29,7 +34,7 @@ fn aviso(texto: &str, estilo: MESSAGEBOX_STYLE) -> MESSAGEBOX_RESULT {
 /// Devuelve si esta es la instalada y hay que seguir.
 pub fn ofrecer() -> bool {
     let (este, exe) = (yo(), instalada());
-    if cfg!(debug_assertions) || matches!((este.canonicalize(), exe.canonicalize()), (Ok(a), Ok(b)) if a == b) {
+    if cfg!(debug_assertions) || es_la_instalada() {
         return true;
     }
     if exe.exists() && std::fs::read(&este).ok() == std::fs::read(&exe).ok() {
@@ -61,10 +66,12 @@ pub fn instalar() -> Result<(), String> {
         std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
     }
     if yo() != exe {
+        // Primero al lado y luego se cambia de golpe: si se corta la luz, no queda a medias.
+        let copia = exe.with_extension("nuevo");
+        let mut r = std::fs::copy(yo(), &copia).map(|_| ());
         // Al cerrarse, Windows tarda un momento en soltar el archivo.
-        let mut r = Ok(0);
-        for _ in 0..20 {
-            r = std::fs::copy(yo(), &exe);
+        for _ in 0..if r.is_ok() { 20 } else { 0 } {
+            r = std::fs::rename(&copia, &exe);
             if r.is_ok() {
                 break;
             }
@@ -72,8 +79,9 @@ pub fn instalar() -> Result<(), String> {
         }
         if let Err(e) = r {
             // Se queda como estaba: la versión anterior vuelve a abrirse.
+            let _ = std::fs::remove_file(&copia);
             let _ = Command::new(&exe).arg("--inicio").spawn();
-            return Err(format!("copiar: {e}"));
+            return Err(format!("cambiar: {e}"));
         }
     }
     let _ = Command::new(&exe).arg("--registrar").status();
