@@ -1,12 +1,12 @@
 Novedades de la **Barra Personalizador**:
 
-- **Arreglado:** al pasar el ratón podía aparecer encima de la barra un trozo repetido de ella, como el icono de música.
+- **Lanzador con buscador:** pulsa el botón de los cuatro cuadros o **Windows + Alt + Espacio**, escribe «spo» y abre Spotify.
+- **También hace cuentas** («15% de 80»), abre páginas y ajustes de Windows, y apaga o reinicia el equipo, preguntando antes.
+- **¿Prefieres el menú Inicio en ese botón?** Clic derecho en él para elegirlo, y para cambiar el atajo.
 
-Y desde la 0.3.0:
+Y desde la 0.3.1:
 
-- **Ocupa mucha menos memoria:** de unos 100 MB a unos 23, y se ve igual.
-- **Trabaja menos:** solo se redibuja cuando algo cambia.
-- **Te cuenta lo nuevo:** al actualizarse, un aviso de Windows dice qué ha cambiado.
+- **Arreglado:** al pasar el ratón podía aparecer encima de la barra un trozo repetido de ella.
 
 Desde la 0.2.0 llega sola. Desde una anterior hay que instalar esta a mano una vez.
 

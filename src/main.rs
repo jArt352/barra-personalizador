@@ -2,6 +2,7 @@
 #![allow(dead_code)]
 //! Barra del Personalizador: una barra de tareas alternativa, elegante y funcional.
 //!
+//! - Lanzador con buscador: apps, cuentas, órdenes e internet.
 //! - Botón de Inicio, apps ancladas y apps abiertas (con un punto cuando están abiertas).
 //! - Clic en una app: la abre, la trae al frente o la minimiza.
 //! - Los iconos crecen suavemente al pasar el cursor.
@@ -11,10 +12,12 @@
 //! La de Windows solo se oculta: desde «Configuración de la barra de tareas» se vuelve a ella.
 
 mod ambiente;
+mod buscador;
 mod configuracion;
 mod escritorio;
 mod iconos;
 mod instalar;
+mod lanzador;
 mod menu;
 mod modo;
 mod novedades;
@@ -611,6 +614,14 @@ fn poner_estilo(ctx: &Context) {
         if let Some(fam) = f.families.get_mut(&FontFamily::Proportional) {
             fam.insert(0, "segoe".into());
         }
+        // Los dibujos de Windows: los de la 11 y, si no están, los de la 10.
+        let dibujos = ["SegoeIcons.ttf", "segmdl2.ttf"].iter().find_map(|n| eframe::fuente(&Path::new(r"C:\Windows\Fonts").join(n)));
+        let mut lista = f.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+        if let Some(d) = dibujos {
+            f.font_data.insert("iconos".into(), Arc::new(d));
+            lista.insert(0, "iconos".into());
+        }
+        f.families.insert(FontFamily::Name("iconos".into()), lista);
         ctx.set_fonts(f);
     }
     let mut v = egui::Visuals::dark();
@@ -728,6 +739,11 @@ struct Ajustes {
     /// El programa se pone al día solo.
     #[serde(default = "si")]
     actualizar: bool,
+    /// Lo que abre el botón de los cuatro cuadros: el lanzador o el menú Inicio de Windows.
+    #[serde(default = "si")]
+    boton_lanzador: bool,
+    #[serde(default)]
+    atajo: lanzador::Atajo,
 }
 
 fn si() -> bool {
@@ -743,7 +759,7 @@ fn cargar_ajustes() -> Ajustes {
         .ok()
         .and_then(|t| serde_json::from_str::<Ajustes>(&t).ok())
         .map(|a| Ajustes { zoom: a.zoom.clamp(ZOOM_MIN, ZOOM_MAX), ..a })
-        .unwrap_or(Ajustes { borde: Borde::Izquierda, zoom: 1.0, ambiente: true, actualizar: true })
+        .unwrap_or(Ajustes { borde: Borde::Izquierda, zoom: 1.0, ambiente: true, actualizar: true, boton_lanzador: true, atajo: Default::default() })
 }
 
 /// Hace un rato que nadie toca el ratón ni el teclado.
@@ -1141,6 +1157,12 @@ fn vestir_panel(titulo: &str, ancho: f32, alto: f32, radio: f32) -> bool {
         let rgn = CreateRoundRectRgn(0, 0, ancho.round() as i32 + 1, alto.round() as i32 + 1, d, d);
         let _ = SetWindowRgn(h, Some(rgn), true);
         estilo_de_sistema(h, false);
+        // Con la ventana recortada, Windows pinta a veces una barra de título antigua por encima: sin título, no.
+        let e = GetWindowLongPtrW(h, GWL_STYLE) as u32;
+        let n = e & !(WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX).0;
+        if n != e {
+            SetWindowLongPtrW(h, GWL_STYLE, n as isize);
+        }
         let _ = SetForegroundWindow(h);
         true
     }
@@ -1165,6 +1187,24 @@ fn menu_mover(actual: Borde) -> menu::Nodo {
         if b == actual { menu::Nodo::Marcada(t.into(), a) } else { menu::orden(t, a) }
     });
     menu::Nodo::Grupo("Posición de la barra".into(), v.into())
+}
+
+/// Menú del botón de los cuatro cuadros.
+fn menu_inicio(boton: bool, atajo: lanzador::Atajo) -> Vec<menu::Nodo> {
+    let marca = |t: &str, si: bool, a: Accion| if si { menu::Nodo::Marcada(t.into(), a) } else { menu::orden(t, a) };
+    let ocupado = if lanzador::atajo_ocupado() { " (lo usa otro programa)" } else { "" };
+    let atajos = lanzador::Atajo::TODOS.map(|a| marca(&format!("{}{}", a.nombre(), if a == atajo { ocupado } else { "" }), a == atajo, Accion::Atajo(a)));
+    vec![
+        menu::orden("Abrir el lanzador", Accion::Lanzador),
+        menu::orden("Menú Inicio de Windows", Accion::Inicio),
+        menu::orden("Herramientas del sistema", Accion::MenuInicio),
+        menu::Nodo::Raya,
+        menu::Nodo::Grupo(
+            "Este botón abre".into(),
+            vec![marca("El lanzador", boton, Accion::BotonLanzador(true)), marca("El menú Inicio de Windows", !boton, Accion::BotonLanzador(false))],
+        ),
+        menu::Nodo::Grupo("Atajo del lanzador".into(), atajos.into()),
+    ]
 }
 
 /// Los programas flotantes que estén instalados.
@@ -1329,6 +1369,11 @@ struct Hueco {
 
 enum Accion {
     Inicio,
+    Lanzador,
+    Orden(buscador::Orden),
+    /// Qué abre el botón de inicio.
+    BotonLanzador(bool),
+    Atajo(lanzador::Atajo),
     Mas,
     Abrir(usize),
     AbrirRuta(String),
@@ -1389,6 +1434,11 @@ struct Barra {
     hwnd: Option<isize>,
     borde: Borde,
     // selector de apps
+    /// Carga los iconos del lanzador y del selector mientras están abiertos.
+    ayudante: Option<iconos::Ayudante>,
+    lanzador: lanzador::Lanzador,
+    boton_lanzador: bool,
+    atajo: lanzador::Atajo,
     selector: bool,
     candidatas: Vec<Entrada>,
     cand_tex: HashMap<String, Option<TextureHandle>>,
@@ -1452,7 +1502,7 @@ impl Barra {
     }
 
     fn nueva(ctx: &Context) -> Self {
-        let (ctx, c2) = (ctx.clone(), ctx.clone());
+        let (ctx, c2, c3) = (ctx.clone(), ctx.clone(), ctx.clone());
         Barra {
             apps: cargar_lista(),
             tex: HashMap::new(),
@@ -1482,6 +1532,14 @@ impl Barra {
             reservado: None,
             hwnd: None,
             borde: cargar_borde(),
+            ayudante: None,
+            lanzador: lanzador::Lanzador::nuevo(),
+            boton_lanzador: cargar_ajustes().boton_lanzador,
+            atajo: {
+                let (a, ctx) = (cargar_ajustes().atajo, c3);
+                lanzador::escuchar(a, move || ctx.request_repaint());
+                a
+            },
             selector: false,
             candidatas: vec![],
             cand_tex: HashMap::new(),
@@ -1567,7 +1625,7 @@ impl Barra {
         let mut usadas: HashSet<isize> = HashSet::new();
         let mut v = vec![Hueco {
             clave: "inicio".into(),
-            nombre: "Inicio".into(),
+            nombre: if self.boton_lanzador { "Buscar y abrir" } else { "Inicio" }.into(),
             ruta: String::new(),
             tipo: Tipo::Inicio,
             anclado: true,
@@ -1741,6 +1799,34 @@ impl Barra {
         buscar_apps(0); // por si se instaló algo desde la última vez
     }
 
+    fn alternar_lanzador(&mut self) {
+        self.selector = false;
+        let apps = APPS.lock().map(|g| g.clone()).unwrap_or_default();
+        self.lanzador.alternar(apps, self.apps.clone());
+        if self.lanzador.abierto() {
+            buscar_apps(0); // por si se instaló algo desde la última vez
+        }
+    }
+
+    /// Lo que se pide desde el lanzador.
+    fn cumplir(&mut self, o: buscador::Orden) {
+        use buscador::Orden;
+        match o {
+            Orden::Apagar => sistema::apagar("/s"),
+            Orden::Reiniciar => sistema::apagar("/r"),
+            Orden::CerrarSesion => sistema::apagar("/l"),
+            Orden::Suspender => sistema::suspender(),
+            Orden::Bloquear => sistema::bloquear(),
+            Orden::Escritorio => tecla_windows(Some(0x44)), // Win+D
+            Orden::Silencio => {
+                sistema::alternar_silencio();
+                self.vigia.ya();
+            }
+            Orden::ConfigurarBarra => modo::abrir_configuracion(),
+            Orden::Abrir(que) => abrir(que),
+        }
+    }
+
     /// Ventana flotante con las apps instaladas: buscar y pulsar para añadir.
     fn selector_ui(&mut self, ctx: &Context) {
         const ANCHO: f32 = 372.0;
@@ -1850,7 +1936,9 @@ impl Barra {
                                     }
                                     if !self.cand_tex.contains_key(&c.ruta) {
                                         self.cand_tex.insert(c.ruta.clone(), None);
-                                        self.cargador.pedir(&c.ruta, 64);
+                                        if let Some(a) = &mut self.ayudante {
+                                            a.pedir(&c.ruta);
+                                        }
                                     }
                                     let ico = Rect::from_min_size(
                                         fila.min + vec2(8.0, 6.0),
@@ -2492,10 +2580,13 @@ impl eframe::App for Barra {
                 self.borde = a.borde;
                 self.zoom = a.zoom;
                 self.ambiente = a.ambiente;
+                self.boton_lanzador = a.boton_lanzador;
+                self.atajo = a.atajo;
+                lanzador::cambiar_atajo(a.atajo);
                 self.nueva.permitir(a.actualizar);
             }
             // Al actualizarse la barra se cierra un momento: se espera a que nadie use el equipo.
-            if self.nueva.hay() && sin_nadie() && !ambiente::pantalla_completa() && self.menu_abierto.is_none() && self.panel.is_none() {
+            if self.nueva.hay() && sin_nadie() && !ambiente::pantalla_completa() && self.menu_abierto.is_none() && self.panel.is_none() && self.ayudante.is_none() {
                 self.nueva.poner();
             }
         }
@@ -2562,7 +2653,11 @@ impl eframe::App for Barra {
         }
         for (ruta, lado, i) in self.cargador.listos() {
             let t = Some(textura(ctx, &ruta, lado, &i));
-            if lado == iconos::LADO { &mut self.tex } else { &mut self.cand_tex }.insert(ruta, t);
+            self.tex.insert(ruta, t);
+        }
+        for (ruta, i) in self.ayudante.iter().flat_map(|a| a.listos()) {
+            let t = Some(textura(ctx, &ruta, i.width() as i32, &i));
+            self.cand_tex.insert(ruta, t);
         }
         // Al cambiar un icono en el Personalizador, la barra lo sigue sin reiniciarse.
         if self.iconos_vistos.0.elapsed().as_secs() >= 2 {
@@ -3131,6 +3226,7 @@ impl eframe::App for Barra {
                     }
                     if resp.clicked() {
                         accion = Some(match h.tipo {
+                            Tipo::Inicio if self.boton_lanzador => Accion::Lanzador,
                             Tipo::Inicio => Accion::Inicio,
                             Tipo::Mas => Accion::Mas,
                             Tipo::App if !h.ventanas.is_empty() => Accion::Activar(i),
@@ -3139,7 +3235,7 @@ impl eframe::App for Barra {
                     }
                     if h.tipo == Tipo::Inicio {
                         if resp.secondary_clicked() {
-                            accion = Some(Accion::MenuInicio);
+                            menu_nuevo = Some(menu_inicio(self.boton_lanzador, self.atajo));
                         }
                     } else if resp.secondary_clicked() {
                         let mut v = vec![];
@@ -3476,7 +3572,21 @@ impl eframe::App for Barra {
         if modo::SALIR.load(std::sync::atomic::Ordering::Relaxed) && !self.saliendo {
             accion = Some(Accion::Salir);
         }
+        if lanzador::pedido() {
+            accion = Some(Accion::Lanzador);
+        }
         match accion {
+            Some(Accion::Lanzador) => self.alternar_lanzador(),
+            Some(Accion::Orden(o)) => self.cumplir(o),
+            Some(Accion::BotonLanzador(si)) => {
+                self.boton_lanzador = si;
+                guardar_todo(&Ajustes { boton_lanzador: si, ..cargar_ajustes() });
+            }
+            Some(Accion::Atajo(a)) => {
+                self.atajo = a;
+                lanzador::cambiar_atajo(a);
+                guardar_todo(&Ajustes { atajo: a, ..cargar_ajustes() });
+            }
             Some(Accion::Configurar) => modo::abrir_configuracion(),
             Some(Accion::Programa(p)) => {
                 std::thread::spawn(|| p.poner(!p.activo()));
@@ -3548,10 +3658,34 @@ impl eframe::App for Barra {
             }
             None => {}
         }
+        if self.ayudante.is_none() && (self.lanzador.abierto() || self.selector) {
+            let ctx = ctx.clone();
+            self.ayudante = iconos::Ayudante::nuevo(move || ctx.request_repaint());
+        }
         if self.selector {
             self.selector_ui(ctx);
         }
         self.panel_ui(ctx);
+        if self.lanzador.abierto() {
+            if let Ok(g) = APPS.lock() {
+                self.lanzador.poner_apps(&g);
+            }
+            match self.lanzador.ui(ctx, monitor, self.atajo, &mut self.cand_tex, &mut self.ayudante) {
+                Some(lanzador::Elegido::App(r)) | Some(lanzador::Elegido::Web(r)) => abrir(&r),
+                Some(lanzador::Elegido::Orden(o)) => self.cumplir(o),
+                None => {}
+            }
+            if !self.lanzador.abierto() {
+                ctx.request_repaint();
+            }
+        }
+        if !self.lanzador.abierto() && !self.selector && self.ayudante.take().is_some() {
+            // Los iconos de toda la lista ocupan: se guardan si son pocos, y los que no llegaron se pedirán otra vez.
+            self.cand_tex.retain(|_, t| t.is_some());
+            if self.cand_tex.len() > 40 {
+                self.cand_tex.clear();
+            }
+        }
 
         // Con el ratón quieto encima ya no hay nada que animar; al moverlo, egui se despierta solo.
         let posado = grande && !menu && !self.anima && self.rebote.is_empty() && self.arrastre.is_none() && self.panel.is_none();
@@ -3561,7 +3695,7 @@ impl eframe::App for Barra {
             // En reposo la despierta el vigía. Lo de aquí es para repasar su sitio y los iconos.
             let ya = Instant::now();
             let repaso = self.repaso.iter().map(|r| r.0.saturating_duration_since(ya)).min();
-            let tope = std::time::Duration::from_millis(if posado || self.panel.is_some() { 120 } else { 2000 });
+            let tope = std::time::Duration::from_millis(if posado || self.panel.is_some() || self.lanzador.abierto() { 120 } else { 2000 });
             ctx.request_repaint_after(repaso.map_or(tope, |r| r.max(std::time::Duration::from_millis(100)).min(tope)));
         }
     }
@@ -3572,6 +3706,7 @@ fn main() -> eframe::Result {
     match orden.as_str() {
         "--barra" => return barra(),
         "--guardian" => modo::guardian(),
+        "--iconos" => iconos::ayudar(),
         // Al iniciar sesión: solo si es la barra elegida.
         "--inicio" => {
             if modo::actual() == modo::Modo::Propia {

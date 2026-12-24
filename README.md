@@ -2,6 +2,7 @@
 
 Una barra de tareas flotante, de vidrio y adaptable para Windows. La original no se borra: se vuelve a ella con un clic.
 
+- Lanzador con buscador: apps, cuentas, ajustes de Windows, apagar o reiniciar.
 - Apps ancladas y abiertas, que se reordenan arrastrándolas.
 - Se coloca en cualquier borde de la pantalla y se le cambia el tamaño.
 - Continúa los colores de la ventana que tenga al lado, sin que se note el límite.
@@ -16,6 +17,19 @@ La misma barra con tres ventanas distintas detrás. Los iconos en pixel art son 
 [Personalizador](https://github.com/jArt352/personalizador); sin él, usa los de cada programa.
 
 <img src="docs/img/configuracion.png" alt="Configuración: elegir barra, posición, tamaño y fondo adaptable" width="620">
+
+## Lanzador
+
+<img src="docs/img/lanzador.png" alt="El lanzador: al escribir «spotify» sale la app" width="620">
+
+Se abre con el botón de los cuatro cuadros o con **Windows + Alt + Espacio**. Escribe y pulsa Intro:
+
+- **Una app:** basta con parte del nombre, las iniciales («vsc») o algo parecido («sptfy»). Las que más usas salen antes.
+- **Una cuenta:** `12*(3+4)`, `15% de 80`, `2^10`. Intro copia el resultado.
+- **Una orden:** apagar, reiniciar, suspender, bloquear, silenciar, wifi, descargas… Las que cierran todo piden Intro dos veces.
+- **Lo demás:** abre la página o lo busca en Google. Solo sale a internet si lo eliges.
+
+Con clic derecho en el botón eliges si abre el lanzador o el menú Inicio de Windows, y se cambia el atajo.
 
 ## Instalar
 

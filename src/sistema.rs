@@ -226,6 +226,31 @@ pub fn abrir_ajustes(uri: &str) {
         .spawn();
 }
 
+/// Apaga (`/s`), reinicia (`/r`) o cierra la sesión (`/l`). Sin forzar: un documento sin guardar aún puede pararlo.
+pub fn apagar(como: &str) {
+    use std::os::windows::process::CommandExt;
+    let mut c = std::process::Command::new(r"C:\Windows\System32\shutdown.exe");
+    c.arg(como);
+    if como != "/l" {
+        c.args(["/t", "0"]);
+    }
+    let _ = c.creation_flags(0x0800_0000).spawn();
+}
+
+pub fn suspender() {
+    // En otro hilo: no vuelve hasta que el equipo despierta. El respiro es para que se suelte la tecla Intro.
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_millis(600));
+        unsafe { windows::Win32::System::Power::SetSuspendState(false, false, false) }
+    });
+}
+
+pub fn bloquear() {
+    unsafe {
+        let _ = windows::Win32::System::Shutdown::LockWorkStation();
+    }
+}
+
 pub fn alternar_silencio() {
     unsafe {
         if let Some(v) = punto_final() {

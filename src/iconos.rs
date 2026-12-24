@@ -4,7 +4,9 @@
 use crate::{datos, nombre_de, solo_letras, win};
 use image::RgbaImage;
 use std::hash::{Hash, Hasher};
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
@@ -205,6 +207,107 @@ impl Cargador {
     }
 }
 
+// ---------------------------------------------------------------- un ayudante para las listas largas
+
+/// Carga los iconos de las listas de apps en otro proceso, que dura lo que la lista. Windows se queda en memoria
+/// lo que usa para cada icono: con toda la lista, la barra acababa ocupando más del doble.
+pub struct Ayudante {
+    hijo: Child,
+    entrada: ChildStdin,
+    listos: Receiver<(String, RgbaImage)>,
+}
+
+impl Ayudante {
+    pub fn nuevo(avisar: impl Fn() + Send + 'static) -> Option<Self> {
+        let mut hijo = Command::new(std::env::current_exe().ok()?)
+            .arg("--iconos")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
+        let (entrada, mut salida) = (hijo.stdin.take()?, hijo.stdout.take()?);
+        let (hechos, listos) = channel();
+        std::thread::spawn(move || {
+            while let Some(x) = recibir(&mut salida) {
+                if hechos.send(x).is_err() {
+                    return;
+                }
+                avisar();
+            }
+        });
+        Some(Ayudante { hijo, entrada, listos })
+    }
+
+    pub fn pedir(&mut self, ruta: &str) {
+        let _ = self.entrada.write_all(format!("{ruta}\n").as_bytes());
+    }
+
+    pub fn listos(&self) -> Vec<(String, RgbaImage)> {
+        self.listos.try_iter().collect()
+    }
+}
+
+impl Drop for Ayudante {
+    fn drop(&mut self) {
+        let _ = self.hijo.kill();
+        let _ = self.hijo.wait();
+    }
+}
+
+fn enviar(a: &mut impl Write, ruta: &str, i: &RgbaImage) -> std::io::Result<()> {
+    for n in [ruta.len() as u32, i.width(), i.height()] {
+        a.write_all(&n.to_le_bytes())?;
+    }
+    a.write_all(ruta.as_bytes())?;
+    a.write_all(i.as_raw())?;
+    a.flush()
+}
+
+fn recibir(de: &mut impl Read) -> Option<(String, RgbaImage)> {
+    let mut n = [0u32; 3];
+    for x in &mut n {
+        let mut b = [0u8; 4];
+        de.read_exact(&mut b).ok()?;
+        *x = u32::from_le_bytes(b);
+    }
+    let [largo, w, h] = n;
+    if largo > 70_000 || w > 1024 || h > 1024 {
+        return None;
+    }
+    let (mut ruta, mut datos) = (vec![0; largo as usize], vec![0; (w * h * 4) as usize]);
+    de.read_exact(&mut ruta).ok()?;
+    de.read_exact(&mut datos).ok()?;
+    Some((String::from_utf8(ruta).ok()?, RgbaImage::from_raw(w, h, datos)?))
+}
+
+/// Lado de los iconos de las listas, en píxeles.
+const LADO_LISTA: i32 = 64;
+
+/// El trabajo del ayudante: una ruta por línea, un icono por respuesta. Acaba cuando la barra deja de pedir.
+pub fn ayudar() {
+    win::iniciar_com();
+    recargar();
+    let (pedidos, por_hacer) = channel::<String>();
+    // Se lee aparte para que la barra no espere nunca al pedir.
+    std::thread::spawn(move || {
+        for l in std::io::stdin().lines().map_while(Result::ok) {
+            if pedidos.send(l).is_err() {
+                return;
+            }
+        }
+        std::process::exit(0);
+    });
+    let mut salida = std::io::stdout().lock();
+    for ruta in por_hacer {
+        if let Some(i) = imagen(&ruta, LADO_LISTA) {
+            if enviar(&mut salida, &ruta, &i).is_err() {
+                return;
+            }
+        }
+    }
+}
+
 /// Copias de los iconos ya vistos, para enseñarlos desde el primer instante.
 pub fn carpeta_copias() -> PathBuf {
     datos().join("iconos-barra")
@@ -232,6 +335,20 @@ mod pruebas {
     use super::*;
 
     const WA: &str = r"C:\Program Files\WindowsApps\5319275A.WhatsAppDesktop_2.2649.103.0_x64__cv1g1gvanyjgm\WhatsApp.Root.exe";
+
+    #[test]
+    fn los_iconos_viajan_enteros() {
+        let mut b = vec![];
+        let i = RgbaImage::from_fn(5, 3, |x, y| image::Rgba([x as u8, y as u8, 7, 255]));
+        enviar(&mut b, r"C:\Menú\ñandú.lnk", &i).unwrap();
+        enviar(&mut b, "otra", &i).unwrap();
+        let mut l = &b[..];
+        assert_eq!(recibir(&mut l), Some((r"C:\Menú\ñandú.lnk".into(), i.clone())));
+        assert_eq!(recibir(&mut l), Some(("otra".into(), i)));
+        assert_eq!(recibir(&mut l), None);
+        assert_eq!(recibir(&mut &b[..20]), None);
+        assert_eq!(recibir(&mut &[255u8; 64][..]), None);
+    }
 
     #[test]
     fn reconoce_apps_de_la_tienda() {
