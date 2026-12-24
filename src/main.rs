@@ -144,16 +144,8 @@ fn vidrio(p: &Painter, r: Rect, radio: u8) {
 }
 
 fn vidrio_con(p: &Painter, r: Rect, radio: u8, sombra: bool) {
-    for k in 1..=(if sombra { 7u8 } else { 0 }) {
-        // No pasa de SEPARACION: si cruzara el límite, se vería una línea sobre la ventana de al lado.
-        let e = k as f32 * 0.8;
-        p.rect_filled(
-            r.expand(e).translate(vec2(0.0, k as f32 * 0.2)),
-            CornerRadius::same(radio.saturating_add((e as u8).min(30))),
-            Color32::from_black_alpha(11),
-        );
-    }
     if sombra {
+        sombra_suave(p, r, radio as f32);
         cristal_barra(p, r, radio);
         return;
     }
@@ -167,9 +159,57 @@ fn vidrio_con(p: &Painter, r: Rect, radio: u8, sombra: bool) {
     );
 }
 
+/// Los puntos del contorno de un rectángulo redondeado: siempre los mismos, para poder unir uno con otro.
+fn contorno(r: Rect, radio: f32) -> impl Iterator<Item = egui::Pos2> {
+    use std::f32::consts::{FRAC_PI_2, PI};
+    let esquinas = [
+        (pos2(r.left() + radio, r.top() + radio), PI),
+        (pos2(r.right() - radio, r.top() + radio), PI + FRAC_PI_2),
+        (pos2(r.right() - radio, r.bottom() - radio), 0.0),
+        (pos2(r.left() + radio, r.bottom() - radio), FRAC_PI_2),
+    ];
+    esquinas.into_iter().flat_map(move |(c, desde)| {
+        (0..=PASOS).map(move |i| {
+            let g = desde + FRAC_PI_2 * i as f32 / PASOS as f32;
+            c + vec2(g.cos(), g.sin()) * radio
+        })
+    })
+}
+
+/// Puntos por esquina de `contorno`, menos uno.
+const PASOS: u32 = 10;
+
+/// Sombra que se apaga hacia fuera. Es como poner siete capas negras muy finas, cada una un poco mayor, pero en una
+/// sola malla: lo de debajo del panel se pinta una vez y no siete.
+fn sombra_suave(p: &Painter, r: Rect, radio: f32) {
+    const CAPAS: f32 = 7.0;
+    let negro = |capas: f32| Color32::from_black_alpha(((1.0 - (1.0 - 11.0f32 / 255.0).powf(capas)) * 255.0).round() as u8);
+    let mut m = egui::Mesh::default();
+    let n = 4 * (PASOS + 1);
+    m.colored_vertex(r.center(), negro(CAPAS));
+    // No pasa de SEPARACION: si cruzara el límite, se vería una línea sobre la ventana de al lado.
+    let anillos = [(0.4, CAPAS)].into_iter().chain((1..=7).map(|k| (k as f32, CAPAS + 0.5 - k as f32))).chain([(7.6, 0.0)]);
+    for (v, (k, capas)) in anillos.enumerate() {
+        let e = k * 0.8;
+        for q in contorno(r.expand(e).translate(vec2(0.0, k * 0.2)), radio + e) {
+            m.colored_vertex(q, negro(capas));
+        }
+        let v = v as u32 * n + 1;
+        for i in 0..n {
+            let s = (i + 1) % n;
+            if v == 1 {
+                m.add_triangle(0, 1 + i, 1 + s);
+            } else {
+                m.add_triangle(v + i, v + s, v + i - n);
+                m.add_triangle(v + s, v + i - n, v + s - n);
+            }
+        }
+    }
+    p.add(egui::Shape::mesh(m));
+}
+
 /// Rectángulo redondeado con un degradado de `a` (arriba a la izquierda) a `b` (abajo a la derecha).
 fn degradado(p: &Painter, r: Rect, radio: f32, a: Color32, b: Color32) {
-    use std::f32::consts::{FRAC_PI_2, PI};
     let mut m = egui::Mesh::default();
     let color = |q: egui::Pos2| {
         let t = ((q.x - r.left()) + (q.y - r.top())) / (r.width() + r.height()).max(1.0);
@@ -177,19 +217,8 @@ fn degradado(p: &Painter, r: Rect, radio: f32, a: Color32, b: Color32) {
         Color32::from_rgba_premultiplied(k(a.r(), b.r()), k(a.g(), b.g()), k(a.b(), b.b()), k(a.a(), b.a()))
     };
     m.colored_vertex(r.center(), color(r.center()));
-    let esquinas = [
-        (pos2(r.left() + radio, r.top() + radio), PI),
-        (pos2(r.right() - radio, r.top() + radio), PI + FRAC_PI_2),
-        (pos2(r.right() - radio, r.bottom() - radio), 0.0),
-        (pos2(r.left() + radio, r.bottom() - radio), FRAC_PI_2),
-    ];
-    const PASOS: u32 = 10;
-    for (c, desde) in esquinas {
-        for i in 0..=PASOS {
-            let g = desde + FRAC_PI_2 * i as f32 / PASOS as f32;
-            let q = c + vec2(g.cos(), g.sin()) * radio;
-            m.colored_vertex(q, color(q));
-        }
+    for q in contorno(r, radio) {
+        m.colored_vertex(q, color(q));
     }
     let n = 4 * (PASOS + 1);
     for i in 0..n {
@@ -572,10 +601,10 @@ fn icono_bateria(p: &Painter, c: egui::Pos2, carga: u8, cargando: bool, tono: Co
 fn poner_estilo(ctx: &Context) {
     // Segoe UI: la letra del propio Windows, limpia y legible.
     let ruta = PathBuf::from(r"C:\Windows\Fonts\segoeui.ttf");
-    if let Ok(bytes) = std::fs::read(&ruta) {
+    if let Some(letra) = eframe::fuente(&ruta) {
         let mut f = egui::FontDefinitions::default();
         f.font_data
-            .insert("segoe".into(), Arc::new(egui::FontData::from_owned(bytes)));
+            .insert("segoe".into(), Arc::new(letra));
         if let Some(fam) = f.families.get_mut(&FontFamily::Proportional) {
             fam.insert(0, "segoe".into());
         }
@@ -2692,7 +2721,7 @@ impl eframe::App for Barra {
                 activo: self.ambiente,
             });
             let ahora = (ambiente::luz(), ambiente::presencia());
-            if (ahora.0 - self.luz_vista.0).abs() + (ahora.1 - self.luz_vista.1).abs() > 0.004 {
+            if (ahora.0 - self.luz_vista.0).abs() + (ahora.1 - self.luz_vista.1).abs() > 0.01 {
                 self.luz_vista = ahora;
                 ctx.request_repaint();
             }

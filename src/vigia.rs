@@ -120,7 +120,7 @@ fn bucle(c: &Comun, avisar: impl Fn()) {
             cambia = true;
         }
         let l = (ambiente::luz(), ambiente::presencia());
-        if (l.0 - luz.0).abs() + (l.1 - luz.1).abs() > 0.004 {
+        if (l.0 - luz.0).abs() + (l.1 - luz.1).abs() > 0.01 {
             luz = l;
             cambia = true;
         }

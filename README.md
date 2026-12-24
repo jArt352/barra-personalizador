@@ -6,7 +6,7 @@ Una barra de tareas flotante, de vidrio y adaptable para Windows. La original no
 - Se coloca en cualquier borde de la pantalla y se le cambia el tamaño.
 - Continúa los colores de la ventana que tenga al lado, sin que se note el límite.
 - Idioma, wifi, volumen, batería, reloj y calendario.
-- Solo trabaja cuando algo cambia: en reposo gasta alrededor del 1 % de un núcleo del procesador.
+- Ligera: unos 23 MB de memoria, y solo se redibuja cuando algo cambia.
 - Se actualiza sola y te cuenta lo que trae cada versión.
 - Si falla varias veces seguidas, devuelve la barra de Windows.
 
@@ -51,4 +51,4 @@ Funciona sola. Si además están instalados, aprovecha:
 
 ## Licencia
 
-MIT
+MIT. La carpeta `ligero` incluye código derivado de [eframe](https://github.com/emilk/egui), de Emil Ernerfeldt (MIT o Apache-2.0).

@@ -1,6 +1,7 @@
 Novedades de la **Barra Personalizador**:
 
-- **Gasta mucho menos:** ya no se redibuja sin parar, solo cuando algo cambia. En reposo usa alrededor del 1 % de un núcleo del procesador, y con una página en movimiento, la tercera parte que antes.
+- **Ocupa mucha menos memoria:** de unos 100 MB a unos 23. Ahora se dibuja sola, sin cargar el controlador de la gráfica, y se ve igual.
+- **Trabaja menos:** ya no se redibuja sin parar, solo cuando algo cambia.
 - **Te cuenta lo nuevo:** al actualizarse, un aviso de Windows dice qué ha cambiado.
 
 Desde la 0.2.0 llega sola. Desde una anterior hay que instalar esta a mano una vez.
