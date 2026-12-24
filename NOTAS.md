@@ -1,8 +1,4 @@
-Correcciones y un botón nuevo en la **Barra Personalizador**.
-
-- **Configuración** y otras apps de Windows ya no salen dos veces al anclarlas y abrirlas.
-- Los iconos aparecen al momento y la barra no se queda parada mientras Windows los prepara.
-- Si tienes [VorzTokens](https://github.com/jArt352/vorztokens), un botón muestra y esconde tu uso de Claude y ChatGPT.
+Cambio pequeño en la **Barra Personalizador**: el botón de [VorzTokens](https://github.com/jArt352/vorztokens) ya no nombra solo a Claude y ChatGPT, porque ahora también enseña Gemini y otras IA.
 
 Para instalarla o actualizarla (tus ajustes se conservan):
 

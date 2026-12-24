@@ -1,4 +1,4 @@
-//! Los botones de «VorzLetras» (música) y «VorzTokens» (uso de Claude y ChatGPT): programas aparte
+//! Los botones de «VorzLetras» (música) y «VorzTokens» (uso de tus IA): programas aparte
 //! que la barra maneja solo si están instalados.
 //! Se entienden por su archivo de ajustes, su ventana, una señal y sus argumentos.
 
@@ -37,9 +37,9 @@ pub static USO: Programa = Programa {
     nombre: "VorzTokens",
     titulo: w!("VorzTokens · Uso"),
     senal: w!("Local\\VorzTokensAlternar"),
-    que: "Uso de Claude y ChatGPT",
+    que: "Uso de tus IA",
     detalle: "La ventana flotante de VorzTokens",
-    corto: "el uso de Claude y ChatGPT",
+    corto: "el uso de tus IA",
 };
 
 pub static TODOS: [&Programa; 2] = [&LETRAS, &USO];
