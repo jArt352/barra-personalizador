@@ -463,12 +463,15 @@ fn barra_de_windows(mostrar: bool) {
     }
 }
 
-/// Limita lo que se ve (y lo que recibe el ratón) de la ventana a estas zonas, en píxeles.
-fn aplicar_region(h: HWND, a: (i32, i32, i32, i32), b: Option<(i32, i32, i32, i32)>) {
+/// Un rectángulo en píxeles: izquierda, arriba, derecha y abajo.
+type Trozo = (i32, i32, i32, i32);
+
+/// Limita lo que se ve (y lo que recibe el ratón) de la ventana a estos trozos.
+fn aplicar_region(h: HWND, trozos: impl IntoIterator<Item = Trozo>) {
     use windows::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, DeleteObject, SetWindowRgn, RGN_OR};
     unsafe {
-        let rgn = CreateRectRgn(a.0, a.1, a.2, a.3);
-        if let Some(b) = b {
+        let rgn = CreateRectRgn(0, 0, 0, 0);
+        for b in trozos {
             let r2 = CreateRectRgn(b.0, b.1, b.2, b.3);
             let _ = CombineRgn(Some(rgn), Some(rgn), Some(r2), RGN_OR);
             let _ = DeleteObject(r2.into());
@@ -1395,7 +1398,10 @@ struct Barra {
     desenfoque: Option<(i32, i32, i32, i32)>,
     cristal: Option<isize>,
     transparencia: bool,
-    region: Option<((i32, i32, i32, i32), Option<(i32, i32, i32, i32)>)>,
+    region: Option<(Trozo, Option<Trozo>)>,
+    /// Aún se ve también la zona anterior, y con qué tamaño de ventana se recortó.
+    region_doble: bool,
+    region_de: (i32, i32),
     zoom: f32,
     zoom_aplicado: bool,
     asa: bool,
@@ -1486,6 +1492,8 @@ impl Barra {
             cristal: None,
             transparencia: false,
             region: None,
+            region_doble: false,
+            region_de: (0, 0),
             zoom: cargar_ajustes().zoom,
             zoom_aplicado: false,
             asa: false,
@@ -3413,9 +3421,20 @@ impl eframe::App for Barra {
             };
             // Con un vídeo o un juego a pantalla completa la barra se aparta, como la de Windows.
             let k = if ambiente::pantalla_completa() { ((0, 0, 0, 0), None) } else { (px(reg), et.map(px)) };
-            if self.region != Some(k) {
-                aplicar_region(hwnd(h), k.0, k.1);
-                self.region = Some(k);
+            let toda = px(Rect::from_min_size(egui::Pos2::ZERO, ctx.screen_rect().size()));
+            let otro_tam = self.region_de != (toda.2, toda.3);
+            if self.region != Some(k) || otro_tam {
+                // Windows no repinta lo que queda fuera de la zona: si se recortara ya, asomarían restos de la barra.
+                // La anterior se deja un dibujo más, para que se limpie; con otro tamaño, la ventana entera.
+                let antes = self.region.replace(k);
+                self.region_de = (toda.2, toda.3);
+                self.region_doble = true;
+                let vieja = [antes.map(|a| a.0), antes.and_then(|a| a.1), otro_tam.then_some(toda)];
+                aplicar_region(hwnd(h), [Some(k.0), k.1].into_iter().chain(vieja).flatten());
+                ctx.request_repaint();
+            } else if self.region_doble {
+                self.region_doble = false;
+                aplicar_region(hwnd(h), [Some(k.0), k.1].into_iter().flatten());
             }
         }
 

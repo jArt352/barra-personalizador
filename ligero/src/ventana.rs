@@ -20,9 +20,8 @@ use winit::platform::windows::{IconExtWindows, WindowExtWindows};
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::{Icon, Window, WindowId};
 
-/// Entre un dibujo y el siguiente: las animaciones, a 60 por segundo; siguiendo al ratón, al doble.
+/// Entre un dibujo y el siguiente: como mucho, 60 por segundo.
 const RITMO: Duration = Duration::from_millis(16);
-const RITMO_RATON: Duration = Duration::from_millis(8);
 
 enum Aviso {
     Dibujar { id: ViewportId, cuando: Instant, pase: u64 },
@@ -55,7 +54,11 @@ struct Papel {
     tam: (i32, i32),
     lienzo: Lienzo,
     visto: bool,
-    ultimo: Instant,
+    /// Qué parte de la ventana se ve (la barra recorta la suya), y otra para comparar.
+    recorte: (bool, HRGN),
+    otro: HRGN,
+    /// Cuándo se pasó entera por última vez.
+    entera: Instant,
 }
 
 impl Papel {
@@ -73,7 +76,10 @@ impl Papel {
             tam: (0, 0),
             lienzo: Lienzo::default(),
             visto: false,
-            ultimo: Instant::now(),
+            // SAFETY: dos zonas vacías propias; se sueltan en `drop`.
+            recorte: (false, unsafe { CreateRectRgn(0, 0, 0, 0) }),
+            otro: unsafe { CreateRectRgn(0, 0, 0, 0) },
+            entera: Instant::now(),
         })
     }
 
@@ -114,6 +120,21 @@ impl Papel {
         true
     }
 
+    /// Si ha cambiado la parte de la ventana que se ve. Windows no guarda lo que se pinta fuera de ella: lo que se
+    /// acaba de destapar enseña restos hasta que se le pasa de nuevo.
+    fn destapada(&mut self) -> bool {
+        // SAFETY: copia el recorte de la ventana propia en una zona propia.
+        unsafe {
+            let hay = GetWindowRgn(self.hwnd, self.otro) != RGN_ERROR;
+            let igual = hay == self.recorte.0 && (!hay || EqualRgn(self.otro, self.recorte.1).as_bool());
+            if !igual {
+                std::mem::swap(&mut self.otro, &mut self.recorte.1);
+                self.recorte.0 = hay;
+            }
+            !igual
+        }
+    }
+
     fn pintar(
         &mut self,
         tam: (i32, i32),
@@ -144,14 +165,15 @@ impl Papel {
             // Windows pudo tirar lo que había (al esconderla, por ejemplo): entonces se le da todo otra vez.
             let visto = IsWindowVisible(self.hwnd).as_bool();
             let pide = GetUpdateRect(self.hwnd, None, false).as_bool();
-            if nuevo || pide || visto != self.visto || self.ultimo.elapsed() > Duration::from_secs(1) {
+            let destapada = self.destapada();
+            if nuevo || pide || destapada || visto != self.visto || self.entera.elapsed() > Duration::from_secs(1) {
+                self.entera = Instant::now();
                 z = Zona { x0: 0, y0: 0, x1: tam.0, y1: tam.1 };
             }
             self.visto = visto;
             if z.vacia() {
                 return;
             }
-            self.ultimo = Instant::now();
             let dc = GetDC(Some(self.hwnd));
             let _ = BitBlt(dc, z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0, Some(self.dc), z.x0, z.y0, SRCCOPY);
             ReleaseDC(Some(self.hwnd), dc);
@@ -167,6 +189,8 @@ impl Drop for Papel {
             if !self.mapa.is_invalid() {
                 let _ = DeleteObject(self.mapa.into());
             }
+            let _ = DeleteObject(self.recorte.1.into());
+            let _ = DeleteObject(self.otro.into());
         }
     }
 }
@@ -531,7 +555,7 @@ impl Corredor<'_> {
                 el.exit();
             }
         } else if repinta {
-            self.cuando(w, self.pintado + RITMO_RATON);
+            self.cuando(w, self.pintado + RITMO);
         }
     }
 }
