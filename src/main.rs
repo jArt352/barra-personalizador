@@ -142,9 +142,10 @@ fn vidrio(p: &Painter, r: Rect, radio: u8) {
 
 fn vidrio_con(p: &Painter, r: Rect, radio: u8, sombra: bool) {
     for k in 1..=(if sombra { 7u8 } else { 0 }) {
-        let e = k as f32 * 1.8;
+        // No pasa de SEPARACION: si cruzara el límite, se vería una línea sobre la ventana de al lado.
+        let e = k as f32 * 0.8;
         p.rect_filled(
-            r.expand(e).translate(vec2(0.0, k as f32 * 0.9)),
+            r.expand(e).translate(vec2(0.0, k as f32 * 0.2)),
             CornerRadius::same(radio.saturating_add((e as u8).min(30))),
             Color32::from_black_alpha(11),
         );

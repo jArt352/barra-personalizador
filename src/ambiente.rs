@@ -1,8 +1,9 @@
 //! Fondo adaptable: una franja detrás de la barra que toma los colores de la ventana abierta.
 //!
-//! La franja ocupa el espacio que la barra reserva. Por el lado de la ventana continúa sus
-//! colores; hacia el borde de la pantalla se oscurece y deja ver el fondo de escritorio.
-//! Solo se guardan en memoria unos pocos colores promedio: nunca una imagen de la pantalla.
+//! La franja ocupa el espacio que la barra reserva. Nace del color exacto que tiene la ventana en
+//! su límite, lo mantiene un poco y desde ahí se difumina: hacia el borde de la pantalla se oscurece
+//! y deja ver el fondo de escritorio. Así no se nota dónde acaba una y empieza la otra.
+//! Solo se guardan en memoria los colores de ese canto: nunca una imagen de la pantalla.
 
 use crate::Borde;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -15,8 +16,11 @@ use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-/// Muestras de color a lo largo de la franja.
-const N: usize = 48;
+/// Píxeles de la ventana que se miran junto al límite, y cuántos se saltan (su borde fino).
+const CANTO: i32 = 3;
+const SALTO: i32 = 1;
+/// Parte de la franja, junto a la ventana, que conserva su color sin oscurecerse.
+const IGUAL: f32 = 0.30;
 /// Lado de la miniatura de la que sale el color dominante.
 const M: usize = 24;
 
@@ -214,10 +218,75 @@ fn suave(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 
-#[derive(Clone, Copy)]
+/// El canto de la ventana, píxel a píxel a lo largo de la franja, y el mismo cada vez más difuminado.
+#[derive(Clone, PartialEq)]
+struct Canto([Vec<Rgb>; 3]);
+
+impl Canto {
+    fn liso(largo: usize, c: Rgb) -> Self {
+        Canto([vec![c; largo], vec![c; largo], vec![c; largo]])
+    }
+
+    fn nuevo(v: Vec<Rgb>) -> Self {
+        let poco = difuminar(&v, 10);
+        let mucho = difuminar(&poco, 44);
+        Canto([v, poco, mucho])
+    }
+}
+
+/// Difumina a lo largo: tres pasadas de media móvil, que casi son una campana de Gauss.
+fn difuminar(v: &[Rgb], radio: usize) -> Vec<Rgb> {
+    let n = v.len();
+    let mut a = v.to_vec();
+    if n == 0 {
+        return a;
+    }
+    for _ in 0..3 {
+        let en = |i: isize| a[i.clamp(0, n as isize - 1) as usize];
+        let r = radio as isize;
+        let mut suma = [0.0f32; 3];
+        for i in -r..=r {
+            let c = en(i);
+            (0..3).for_each(|k| suma[k] += c[k]);
+        }
+        let ancho = (2 * radio + 1) as f32;
+        let mut b = Vec::with_capacity(n);
+        for i in 0..n as isize {
+            b.push([suma[0] / ancho, suma[1] / ancho, suma[2] / ancho]);
+            let (entra, sale) = (en(i + r + 1), en(i - r));
+            (0..3).for_each(|k| suma[k] += entra[k] - sale[k]);
+        }
+        a = b;
+    }
+    a
+}
+
+/// Rellena lo que tapa la propia barra: con lo que se vio antes ahí o, si no, enlazando los extremos.
+fn destapar(v: &mut [Rgb], tapado: (i32, i32), antes: Option<&[Rgb]>) {
+    let n = v.len();
+    let (a, b) = (tapado.0.clamp(0, n as i32) as usize, tapado.1.clamp(0, n as i32) as usize);
+    if a >= b {
+        return;
+    }
+    if let Some(q) = antes.filter(|q| q.len() == n) {
+        v[a..b].copy_from_slice(&q[a..b]);
+        return;
+    }
+    let (i, f) = match (a > 0, b < n) {
+        (true, true) => (v[a - 1], v[b]),
+        (true, false) => (v[a - 1], v[a - 1]),
+        (false, true) => (v[b], v[b]),
+        (false, false) => return,
+    };
+    for k in a..b {
+        v[k] = mezcla(i, f, (k - a + 1) as f32 / (b - a + 1) as f32);
+    }
+}
+
+#[derive(Clone)]
 struct Tono {
     /// Color del canto de la ventana, a lo largo de la franja.
-    canto: [Rgb; N],
+    canto: Canto,
     /// Color dominante de la ventana (el más vivo).
     tinte: Rgb,
     /// 1 si la ventana llega hasta la franja; 0 si flota.
@@ -231,7 +300,7 @@ impl Tono {
         for i in 0..3 {
             d = d.max((self.tinte[i] - o.tinte[i]).abs());
         }
-        for (a, b) in self.canto.iter().zip(&o.canto) {
+        for (a, b) in self.canto.0[0].iter().zip(&o.canto.0[0]) {
             for i in 0..3 {
                 d = d.max((a[i] - b[i]).abs());
             }
@@ -239,17 +308,79 @@ impl Tono {
         d
     }
 
+    /// Cambia algo que afecta a toda la franja.
+    fn otro_ambiente(&self, o: &Tono) -> bool {
+        (self.presencia - o.presencia).abs().max((self.pegada - o.pegada).abs()) > 0.001
+            || (0..3).any(|i| (self.tinte[i] - o.tinte[i]).abs() > 0.4)
+            || self.canto.0[0].len() != o.canto.0[0].len()
+    }
+
+    /// Se nota la diferencia en ese punto del canto.
+    fn cambia(&self, o: &Tono, i: usize) -> bool {
+        (0..3).any(|n| (0..3).any(|k| (self.canto.0[n][i][k] - o.canto.0[n][i][k]).abs() > 0.4))
+    }
+
+    /// Copia lo que se acaba de pintar en ese punto.
+    fn anotar(&mut self, o: &Tono, i: usize) {
+        (0..3).for_each(|n| self.canto.0[n][i] = o.canto.0[n][i]);
+    }
+
     fn acercar(&mut self, o: &Tono, k: f32) {
         self.presencia += (o.presencia - self.presencia) * k;
         self.pegada += (o.pegada - self.pegada) * k;
         self.tinte = mezcla(self.tinte, o.tinte, k);
-        for (a, b) in self.canto.iter_mut().zip(&o.canto) {
-            *a = mezcla(*a, *b, k);
+        for (v, w) in self.canto.0.iter_mut().zip(&o.canto.0) {
+            for (a, b) in v.iter_mut().zip(w) {
+                *a = mezcla(*a, *b, k);
+            }
         }
     }
 }
 
-unsafe fn muestrear(e: &Escena, r: RECT, canto: &mut Lienzo, mini: &mut Lienzo) -> Option<Tono> {
+/// Partes del límite que tapa la propia barra, a lo largo de la franja: el icono crecido y la
+/// etiqueta bajo el ratón, y sus menús.
+unsafe fn tapado(e: &Escena, ventana: HWND) -> Vec<(i32, i32)> {
+    let (x0, y0, x1, y1) = e.franja;
+    let vertical = matches!(e.borde, Borde::Izquierda | Borde::Derecha);
+    let mut v = vec![];
+    let mut h = GetTopWindow(None).ok();
+    for _ in 0..600 {
+        let Some(q) = h.filter(|q| *q != ventana) else { break };
+        h = GetWindow(q, GW_HWNDNEXT).ok();
+        let (mut pid, mut r) = (0u32, RECT::default());
+        GetWindowThreadProcessId(q, Some(&mut pid));
+        if pid != std::process::id()
+            || q.0 as isize == e.barra
+            || !IsWindowVisible(q).as_bool()
+            || GetWindowLongPtrW(q, GWL_EXSTYLE) as u32 & WS_EX_TRANSPARENT.0 != 0
+            || GetWindowRect(q, &mut r).is_err()
+        {
+            continue;
+        }
+        let toca = match e.borde {
+            Borde::Izquierda => r.left < x1 + 8 && r.right > x1,
+            Borde::Derecha => r.right > x0 - 8 && r.left < x0,
+            Borde::Arriba => r.top < y1 + 8 && r.bottom > y1,
+            Borde::Abajo => r.bottom > y0 - 8 && r.top < y0,
+        };
+        if toca {
+            v.push(if vertical { (r.top - y0, r.bottom - y0) } else { (r.left - x0, r.right - x0) });
+        }
+    }
+    let mut p = POINT::default();
+    let _ = GetCursorPos(&mut p);
+    let cerca = (if vertical { x1 - x0 } else { y1 - y0 }) / 2;
+    if p.x >= x0 - cerca && p.x < x1 + cerca && p.y >= y0 - cerca && p.y < y1 + cerca {
+        let (s, medio) = if vertical { (p.y - y0, 2 * cerca) } else { (p.x - x0, 4 * cerca) };
+        if s >= e.tramo.0 - medio && s <= e.tramo.1 + medio {
+            v.push((s - medio, s + medio));
+        }
+    }
+    v
+}
+
+/// Mira la ventana. `antes`: lo último que se vio de ella; con `rapido` se conserva su color dominante.
+unsafe fn muestrear(e: &Escena, (ventana, r): (HWND, RECT), canto: &mut Lienzo, mini: &mut Lienzo, antes: Option<&Tono>, rapido: bool) -> Option<Tono> {
     let (sw, sh) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
     let (fx0, fy0, fx1, fy1) = e.franja;
     let vertical = matches!(e.borde, Borde::Izquierda | Borde::Derecha);
@@ -280,31 +411,57 @@ unsafe fn muestrear(e: &Escena, r: RECT, canto: &mut Lienzo, mini: &mut Lienzo) 
     let cubre = if vertical { vh as f32 / sh as f32 } else { vw as f32 / sw as f32 };
     let pegada = hueco <= 12 && cubre > 0.8;
 
-    let pantalla = GetDC(None);
-    SetStretchBltMode(mini.dc, HALFTONE);
-    let ok_mini = StretchBlt(
-        mini.dc, 0, 0, M as i32, M as i32, Some(pantalla), v.left, v.top, vw, vh, SRCCOPY,
-    )
-    .as_bool();
-    SetStretchBltMode(canto.dc, HALFTONE);
-    const FONDO: i32 = 36;
-    let (x, y, w, h) = match e.borde {
-        Borde::Izquierda => (v.left + 3, v.top, FONDO, vh),
-        Borde::Derecha => (v.right - 3 - FONDO, v.top, FONDO, vh),
-        Borde::Arriba => (v.left, v.top + 3, vw, FONDO),
-        Borde::Abajo => (v.left, v.bottom - 3 - FONDO, vw, FONDO),
+    // El canto se copia a tamaño real, alineado con la franja.
+    let (x, y) = match e.borde {
+        Borde::Izquierda => (v.left + SALTO, fy0),
+        Borde::Derecha => (v.right - SALTO - CANTO, fy0),
+        Borde::Arriba => (fx0, v.top + SALTO),
+        Borde::Abajo => (fx0, v.bottom - SALTO - CANTO),
     };
-    let (dw, dh) = if vertical { (1, N as i32) } else { (N as i32, 1) };
-    let ok_canto = StretchBlt(canto.dc, 0, 0, dw, dh, Some(pantalla), x, y, w, h, SRCCOPY).as_bool();
+    let pantalla = GetDC(None);
+    let ok_canto = BitBlt(canto.dc, 0, 0, canto.w, canto.h, Some(pantalla), x, y, SRCCOPY).is_ok();
+    let ok_mini = rapido && antes.is_some() || {
+        SetStretchBltMode(mini.dc, HALFTONE);
+        StretchBlt(mini.dc, 0, 0, M as i32, M as i32, Some(pantalla), v.left, v.top, vw, vh, SRCCOPY).as_bool()
+    };
     ReleaseDC(None, pantalla);
     let _ = GdiFlush();
     if !ok_mini || !ok_canto {
         return None;
     }
 
-    // El color dominante: pesan más los colores vivos que los grises.
+    let tinte = match antes {
+        Some(a) if rapido => a.tinte,
+        _ => dominante(mini.pixeles()),
+    };
+
+    let (ancho, largo) = (canto.w as usize, if vertical { canto.h } else { canto.w } as usize);
+    let crudo = canto.pixeles();
+    // Lo que quede fuera de la ventana (o en sus esquinas redondas) repite su último color.
+    let (a, b) = if vertical { (v.top - fy0, v.bottom - fy0) } else { (v.left - fx0, v.right - fx0) };
+    let esquina = |libre: bool| if libre { 10 } else { 0 };
+    let (a, b) = (a + esquina(hueco > 0 || a > 0), b - 1 - esquina(hueco > 0 || b < largo as i32));
+    let mut c: Vec<Rgb> = (0..largo)
+        .map(|i| {
+            let i = (i as i32).clamp(a, b).clamp(0, largo as i32 - 1) as usize;
+            let mut s = [0.0f32; 3];
+            for k in 0..CANTO as usize {
+                let q = rgb(crudo[if vertical { i * ancho + k } else { k * ancho + i }]);
+                (0..3).for_each(|j| s[j] += q[j] / CANTO as f32);
+            }
+            s
+        })
+        .collect();
+    for t in tapado(e, ventana) {
+        destapar(&mut c, t, antes.map(|q| &q.canto.0[0][..]));
+    }
+    Some(Tono { canto: Canto::nuevo(c), tinte, pegada: pegada as u8 as f32, presencia: 1.0 })
+}
+
+/// El color dominante: pesan más los colores vivos que los grises.
+fn dominante(px: &[u32]) -> Rgb {
     let (mut suma, mut peso) = ([0.0f32; 3], 0.0f32);
-    for p in mini.pixeles().iter() {
+    for p in px {
         let c = rgb(*p);
         let max = c[0].max(c[1]).max(c[2]);
         let min = c[0].min(c[1]).min(c[2]);
@@ -315,41 +472,42 @@ unsafe fn muestrear(e: &Escena, r: RECT, canto: &mut Lienzo, mini: &mut Lienzo) 
         }
         peso += p;
     }
-    let tinte = [suma[0] / peso, suma[1] / peso, suma[2] / peso];
+    [suma[0] / peso, suma[1] / peso, suma[2] / peso]
+}
 
-    let ancho = canto.w as usize;
-    let crudo = canto.pixeles();
-    let mut c = [[0.0f32; 3]; N];
-    for (i, d) in c.iter_mut().enumerate() {
-        *d = rgb(if vertical { crudo[i * ancho] } else { crudo[i] });
-    }
-    // Se difumina a lo largo: que se lean manchas de luz, no letras ni iconos.
-    for _ in 0..6 {
-        let previo = c;
-        for i in 0..N {
-            let a = previo[i.saturating_sub(1)];
-            let b = previo[(i + 1).min(N - 1)];
-            for j in 0..3 {
-                c[i][j] = (a[j] + previo[i][j] * 2.0 + b[j]) / 4.0;
-            }
-        }
-    }
-    Some(Tono { canto: c, tinte, pegada: pegada as u8 as f32, presencia: 1.0 })
+/// Cómo se mezcla a cada distancia de la ventana (0 junto a ella, 1 en el borde de la pantalla).
+#[derive(Clone, Copy)]
+struct Paso {
+    /// Del canto exacto al poco difuminado, y de este al muy difuminado.
+    poco: f32,
+    mucho: f32,
+    /// Cuánto queda del color de la ventana.
+    cerca: f32,
+}
+
+fn paso(u: f32) -> Paso {
+    Paso { poco: suave(u / 0.25), mucho: suave((u - 0.12) / 0.6), cerca: 1.0 - suave((u - IGUAL) / (1.0 - IGUAL)) }
+}
+
+/// Lo que hay pintado en la franja, para tocar solo lo que cambie.
+struct Pintado {
+    tono: Tono,
+    luces: Vec<f32>,
 }
 
 /// Dibuja la franja y la entrega a Windows con transparencia por píxel.
-unsafe fn pintar(h: HWND, l: &mut Lienzo, e: &Escena, t: &Tono) {
+unsafe fn pintar(h: HWND, l: &mut Lienzo, e: &Escena, t: &Tono, puesto: &mut Option<Pintado>) {
     let vertical = matches!(e.borde, Borde::Izquierda | Borde::Derecha);
     let (w, al) = (l.w, l.h);
     let (largo, grueso) = if vertical { (al, w) } else { (w, al) };
     let centro = (e.tramo.0 + e.tramo.1) as f32 / 2.0;
     let radio = ((e.tramo.1 - e.tramo.0) as f32 * 0.62).max(120.0);
 
-    // A lo ancho: 0 en el borde de la pantalla, 1 junto a la ventana.
-    let fondo: Vec<f32> = (0..grueso)
+    // A lo ancho, desde la ventana hacia el borde de la pantalla.
+    let pasos: Vec<Paso> = (0..grueso)
         .map(|c| {
-            let t = (c as f32 + 0.5) / grueso as f32;
-            if matches!(e.borde, Borde::Derecha | Borde::Abajo) { 1.0 - t } else { t }
+            let t = c as f32 / (grueso - 1).max(1) as f32;
+            paso(if matches!(e.borde, Borde::Derecha | Borde::Abajo) { t } else { 1.0 - t })
         })
         .collect();
     // Tinte legible: ni apagado ni fosforescente.
@@ -361,20 +519,28 @@ unsafe fn pintar(h: HWND, l: &mut Lienzo, e: &Escena, t: &Tono) {
         [v(t.tinte[0]), v(t.tinte[1]), v(t.tinte[2])]
     };
 
-    let mut luz_total = 0.0;
+    if puesto.as_ref().is_none_or(|p| p.tono.otro_ambiente(t)) {
+        *puesto = None;
+    }
+    let nuevo = puesto.is_none();
+    let hecho = puesto.get_or_insert_with(|| Pintado { tono: t.clone(), luces: vec![0.0; largo as usize] });
     let px = l.pixeles();
     for a in 0..largo {
-        let s = (a as f32 + 0.5) / largo as f32 * N as f32 - 0.5;
-        let i = (s.max(0.0) as usize).min(N - 1);
-        let base = mezcla(t.canto[i], t.canto[(i + 1).min(N - 1)], (s - i as f32).clamp(0.0, 1.0));
+        let i = (a as usize).min(t.canto.0[0].len() - 1);
+        if !nuevo {
+            if !hecho.tono.cambia(t, i) {
+                continue;
+            }
+            hecho.tono.anotar(t, i);
+        }
+        let (exacto, poco, mucho) = (t.canto.0[0][i], t.canto.0[1][i], t.canto.0[2][i]);
         let d = (a as f32 - centro) / radio;
         let halo = (-d * d * 1.6).exp();
+        // Pegada: lejos de la ventana se hunde, con un halo del tinte.
+        let hondo = mezcla([mucho[0] * 0.5, mucho[1] * 0.5, mucho[2] * 0.5], viva, 0.18 + 0.42 * halo);
         for c in 0..grueso {
-            let f = fondo[c as usize];
-            let cerca = suave(f);
-            // Pegada: sigue el color de la ventana y se hunde hacia el borde, con un halo del tinte.
-            let hondo = mezcla([base[0] * 0.5, base[1] * 0.5, base[2] * 0.5], viva, 0.18 + 0.42 * halo);
-            let col = mezcla(hondo, base, cerca);
+            let Paso { poco: q1, mucho: q2, cerca } = pasos[c as usize];
+            let col = mezcla(hondo, mezcla(mezcla(exacto, poco, q1), mucho, q2), cerca);
             let alfa_p = 0.80 + 0.20 * cerca;
             // Flotante: solo un velo del tinte sobre el fondo de escritorio.
             let alfa_f = (0.16 + 0.34 * halo) * (1.0 - cerca);
@@ -389,13 +555,14 @@ unsafe fn pintar(h: HWND, l: &mut Lienzo, e: &Escena, t: &Tono) {
             let aa = ((alfa * 255.0).round() as u32).min(255);
             let (r, g, b) = (v(0).min(aa), v(1).min(aa), v(2).min(aa));
             px[(y * w + x) as usize] = (aa << 24) | (r << 16) | (g << 8) | b;
-            if c == grueso / 2 && a >= e.tramo.0 && a <= e.tramo.1 {
-                luz_total += brillo(col);
+            if c == grueso / 2 {
+                hecho.luces[a as usize] = brillo(col);
             }
         }
     }
-    let largo_tramo = (e.tramo.1.min(largo - 1) - e.tramo.0.max(0) + 1).max(1) as f32;
-    LUZ.store((luz_total / largo_tramo).clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
+    let (a, b) = (e.tramo.0.clamp(0, largo - 1) as usize, e.tramo.1.clamp(0, largo - 1) as usize);
+    let tramo = &hecho.luces[a.min(b)..=b];
+    LUZ.store((tramo.iter().sum::<f32>() / tramo.len() as f32).clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
     PRESENCIA.store((t.presencia * t.pegada).to_bits(), Ordering::Relaxed);
 
     let pos = POINT { x: e.franja.0, y: e.franja.1 };
@@ -414,14 +581,13 @@ unsafe fn pintar(h: HWND, l: &mut Lienzo, e: &Escena, t: &Tono) {
 
 unsafe fn bucle() {
     let Some(h) = crear() else { return };
-    let (Some(mut canto), Some(mut mini)) = (Lienzo::nuevo(N as i32, N as i32), Lienzo::nuevo(M as i32, M as i32))
-    else {
-        return;
-    };
+    let Some(mut mini) = Lienzo::nuevo(M as i32, M as i32) else { return };
     let mut lienzo: Option<Lienzo> = None;
+    let mut canto: Option<Lienzo> = None;
+    let mut pintado: Option<Pintado> = None;
     let mut puesta: Option<Escena> = None;
-    let vacio = Tono { canto: [[24.0; 3]; N], tinte: [60.0; 3], pegada: 0.0, presencia: 0.0 };
-    let (mut actual, mut meta) = (vacio, vacio);
+    let vacio = Tono { canto: Canto::liso(1, [24.0; 3]), tinte: [60.0; 3], pegada: 0.0, presencia: 0.0 };
+    let (mut actual, mut meta) = (vacio.clone(), vacio);
     let mut ultima: isize = 0;
     let mut desde = Instant::now();
     let mut tomadas = 0u32;
@@ -446,8 +612,12 @@ unsafe fn bucle() {
                 std::thread::sleep(Duration::from_millis(60));
                 continue;
             }
+            let vertical = matches!(e.borde, Borde::Izquierda | Borde::Derecha);
             actual.presencia = 0.0;
+            actual.canto = Canto::liso(if vertical { al } else { w } as usize, [24.0; 3]);
+            meta = actual.clone();
             lienzo = Lienzo::nuevo(w, al);
+            canto = if vertical { Lienzo::nuevo(CANTO, al) } else { Lienzo::nuevo(w, CANTO) };
             ultima = 0;
         }
         let tramo = puesta.is_none_or(|p| p.tramo != e.tramo);
@@ -472,16 +642,19 @@ unsafe fn bucle() {
                     0 => true,
                     1 => pasado > 180,
                     2 => pasado > 450,
-                    _ => muestra.elapsed().as_millis() > 600,
+                    _ => muestra.elapsed().as_millis() > 250,
                 };
                 if toca {
-                    tomadas += 1;
+                    tomadas = tomadas.wrapping_add(1).max(1);
                     muestra = Instant::now();
-                    match muestrear(&e, r, &mut canto, &mut mini) {
+                    // El canto se sigue de cerca (si no, al desplazar la página se vería la línea);
+                    // el color dominante, que cuesta más, de vez en cuando.
+                    let vista = (tomadas > 1 && meta.presencia > 0.0).then_some(&meta);
+                    match canto.as_mut().and_then(|l| muestrear(&e, (v, r), l, &mut mini, vista, tomadas > 3 && tomadas % 4 != 0)) {
                         Some(t) => {
                             // Si aún no se veía nada, aparece ya con su color (sin pasar por gris).
                             if actual.presencia < 0.02 {
-                                actual = Tono { presencia: actual.presencia, ..t };
+                                actual = Tono { presencia: actual.presencia, ..t.clone() };
                             }
                             meta = t;
                         }
@@ -498,14 +671,19 @@ unsafe fn bucle() {
         let dt = reloj.elapsed().as_secs_f32().min(0.05);
         reloj = Instant::now();
         let d = actual.distancia(&meta);
+        if mover || tramo {
+            pintado = None;
+        }
         if d > 0.6 || mover || tramo {
             if d > 0.6 {
-                actual.acercar(&meta, 1.0 - (-dt / 0.17).exp());
+                // Entre ventanas, con calma; dentro de la misma, casi al momento.
+                let tarda = if desde.elapsed().as_millis() < 900 { 0.17 } else { 0.07 };
+                actual.acercar(&meta, 1.0 - (-dt / tarda).exp());
             } else {
-                actual = meta;
+                actual = meta.clone();
             }
             if let Some(l) = lienzo.as_mut() {
-                pintar(h, l, &e, &actual);
+                pintar(h, l, &e, &actual, &mut pintado);
             }
             if mover {
                 // Justo debajo de la barra y por encima de las ventanas.
@@ -519,9 +697,50 @@ unsafe fn bucle() {
                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
                 );
             }
-            std::thread::sleep(Duration::from_millis(14));
+            // Dentro de la misma ventana bastan menos pasos.
+            std::thread::sleep(Duration::from_millis(if desde.elapsed().as_millis() < 900 { 14 } else { 28 }));
         } else {
             std::thread::sleep(Duration::from_millis(90));
         }
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn junto_a_la_ventana_es_su_color() {
+        let p = paso(0.0);
+        assert_eq!((p.poco, p.mucho, p.cerca), (0.0, 0.0, 1.0));
+        // Sigue igual un tramo y luego baja sin saltos hasta el borde de la pantalla.
+        assert_eq!(paso(IGUAL).cerca, 1.0);
+        assert_eq!(paso(1.0).cerca, 0.0);
+        let v: Vec<f32> = (0..=84).map(|i| paso(i as f32 / 84.0).cerca).collect();
+        assert!(v.windows(2).all(|w| w[1] <= w[0] && w[0] - w[1] < 0.04));
+    }
+
+    #[test]
+    fn difuminar_conserva_lo_liso() {
+        let v = vec![[10.0, 200.0, 30.0]; 300];
+        for c in difuminar(&v, 44) {
+            assert!((0..3).all(|i| (c[i] - v[0][i]).abs() < 0.1));
+        }
+        assert!(difuminar(&[], 5).is_empty());
+    }
+
+    #[test]
+    fn lo_tapado_se_rellena() {
+        let mut v = vec![[0.0; 3]; 10];
+        v[8..].fill([90.0; 3]);
+        v[3..8].fill([255.0; 3]); // la etiqueta de un icono
+        let mut q = v.clone();
+        destapar(&mut q, (3, 8), None);
+        assert!(q.windows(2).all(|w| w[0][0] <= w[1][0]) && q[7][0] < 90.0);
+        // Si ya se había visto, se queda lo que había; fuera de los límites no falla.
+        destapar(&mut v, (3, 8), Some(&[[7.0; 3]; 10]));
+        assert_eq!((v[2][0], v[5][0], v[8][0]), (0.0, 7.0, 90.0));
+        destapar(&mut v, (-50, 400), None);
+        destapar(&mut v, (20, 30), None);
     }
 }
