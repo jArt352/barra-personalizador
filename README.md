@@ -8,6 +8,13 @@ Una barra de tareas flotante, de vidrio y adaptable para Windows. La original no
 - Idioma, wifi, volumen, batería, reloj y calendario.
 - Si falla varias veces seguidas, devuelve la barra de Windows.
 
+<img src="docs/img/colores.png" alt="La barra con tres ventanas distintas: toma los colores de cada una" width="100%">
+
+La misma barra con tres ventanas distintas detrás. Los iconos en pixel art son de
+[Personalizador](https://github.com/jArt352/personalizador); sin él, usa los de cada programa.
+
+<img src="docs/img/configuracion.png" alt="Configuración: elegir barra, posición, tamaño y fondo adaptable" width="620">
+
 ## Instalar
 
 1. Descarga **[Barra-Personalizador.exe](https://github.com/jArt352/barra-personalizador/releases/latest/download/Barra-Personalizador.exe)** y ábrelo.
