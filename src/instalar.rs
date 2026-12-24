@@ -107,6 +107,7 @@ pub fn desinstalar() {
     modo::usar_windows();
     modo::quitar_registro();
     let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey_all(QUITAR);
+    crate::tono::olvidar();
     let _ = std::fs::remove_dir_all(crate::iconos::carpeta_copias());
     let exe = instalada();
     if let (true, Some(carpeta)) = (exe.exists(), exe.parent()) {

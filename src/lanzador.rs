@@ -1,7 +1,8 @@
 //! El lanzador: se escribe y se abre. Sale con el botón de los cuatro cuadros o con su atajo.
 
 use crate::buscador::{self, Hallado, Orden, Uso, ORDENES};
-use crate::{blanco, datos, iconos, tiene_foco, velo, vestir_panel, vidrio_con, Entrada, ACENTO, TENUE, TEXTO};
+use crate::tono::{acento, oscuro};
+use crate::{blanco, datos, iconos, tiene_foco, velo, vestir_panel, vidrio_con, Entrada, TENUE, TEXTO};
 use eframe::egui::{self, pos2, vec2, Align2, Color32, Context, CornerRadius, FontFamily, FontId, Key, Modifiers, Rect, Sense, TextureHandle};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -379,7 +380,7 @@ impl Lanzador {
         egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
             let r = ui.max_rect();
             // Opaco: lo que haya detrás no debe estorbar al leer.
-            ui.painter().rect_filled(r, CornerRadius::same(20), Color32::from_rgb(19, 21, 27));
+            ui.painter().rect_filled(r, CornerRadius::same(20), oscuro(Color32::from_rgb(19, 21, 27)));
             vidrio_con(ui.painter(), r, 20, false);
             let dibujo = |c: char| (c, FontFamily::Name("iconos".into()));
 
@@ -440,7 +441,7 @@ impl Lanzador {
                     let p = ui.painter();
                     if mia {
                         p.rect_filled(fila, CornerRadius::same(11), velo(24));
-                        p.rect_filled(Rect::from_center_size(pos2(fila.left() + 2.0, fila.center().y), vec2(3.0, 20.0)), CornerRadius::same(2), ACENTO);
+                        p.rect_filled(Rect::from_center_size(pos2(fila.left() + 2.0, fila.center().y), vec2(3.0, 20.0)), CornerRadius::same(2), acento());
                     }
                     let ico = Rect::from_center_size(pos2(fila.left() + 32.0, fila.center().y), vec2(32.0, 32.0));
                     let mut seria = false;
@@ -479,7 +480,7 @@ impl Lanzador {
                     };
                     if let Some(c) = c {
                         let (c, letra) = dibujo(c);
-                        let tono = if seria { AVISO } else { ACENTO };
+                        let tono = if seria { AVISO } else { acento() };
                         p.rect_filled(ico, CornerRadius::same(9), tono.gamma_multiply(0.16));
                         p.text(ico.center(), Align2::CENTER_CENTER, c, FontId::new(16.0, letra), tono);
                     }

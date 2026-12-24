@@ -10,7 +10,7 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Qué trae esta versión, en una o dos frases (Windows corta a los 255).
-const TEXTO: &str = "Gasta mucho menos: solo trabaja cuando algo cambia. Y desde ahora te avisa de lo nuevo cada vez que se actualiza.";
+const TEXTO: &str = "La barra toma los colores de tu fondo de pantalla. Y con la tecla Windows se abre un buscador de apps, cuentas y ajustes.";
 const PAGINA: PCWSTR = w!("https://github.com/jArt352/barra-personalizador/releases/latest");
 const AVISO: u32 = WM_APP + 1;
 

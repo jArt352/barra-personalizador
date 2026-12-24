@@ -24,6 +24,7 @@ mod novedades;
 mod nueva;
 mod programas;
 mod sistema;
+mod tono;
 mod vigia;
 mod win;
 
@@ -34,6 +35,7 @@ mod idioma {
     }
 }
 
+use tono::{acento, oscuro};
 use eframe::egui::{
     self, pos2, vec2, Color32, Context, CornerRadius, FontFamily, FontId, Id, Painter, Rect, Sense,
     Stroke, StrokeKind, TextureHandle,
@@ -119,7 +121,6 @@ fn transparencia_del_sistema() -> bool {
 }
 const CRISTAL: Color32 = Color32::from_rgb(20, 22, 28);
 const LINEA: Color32 = Color32::from_rgba_premultiplied(26, 26, 26, 26);
-const ACENTO: Color32 = Color32::from_rgb(130, 177, 255);
 const TEXTO: Color32 = Color32::from_rgb(236, 239, 246);
 const TENUE: Color32 = Color32::from_rgb(150, 157, 174);
 
@@ -152,7 +153,7 @@ fn vidrio_con(p: &Painter, r: Rect, radio: u8, sombra: bool) {
         cristal_barra(p, r, radio);
         return;
     }
-    p.rect_filled(r, CornerRadius::same(radio), PANEL_ETIQUETA);
+    p.rect_filled(r, CornerRadius::same(radio), oscuro(PANEL_ETIQUETA));
     p.rect_stroke(r, CornerRadius::same(radio), Stroke::new(1.0f32, blanco(30)), StrokeKind::Inside);
     p.rect_stroke(
         r.shrink(1.0),
@@ -238,8 +239,9 @@ fn cristal_barra(p: &Painter, r: Rect, radio: u8) {
     let sin_ventana = if desenfoque_real() { 0.30 } else { 0.70 };
     let con_ventana = 0.34 + 0.40 * (luz * 1.6).min(1.0);
     let a = sin_ventana + (con_ventana - sin_ventana) * hay;
+    let tinte = oscuro(Color32::from_rgb(12, 14, 20));
     let tono = |k: f32| {
-        Color32::from_rgba_unmultiplied(12, 14, 20, ((a * k).clamp(0.0, 1.0) * 255.0) as u8)
+        Color32::from_rgba_unmultiplied(tinte.r(), tinte.g(), tinte.b(), ((a * k).clamp(0.0, 1.0) * 255.0) as u8)
     };
     let rad = radio as f32;
     let dentro = r.shrink(0.5);
@@ -624,29 +626,43 @@ fn poner_estilo(ctx: &Context) {
         f.families.insert(FontFamily::Name("iconos".into()), lista);
         ctx.set_fonts(f);
     }
+    colores(ctx);
+}
+
+/// El color del kit, y al día si cambia el fondo de pantalla.
+fn seguir_fondo(ctx: &Context) {
+    let c = ctx.clone();
+    tono::vigilar(move || {
+        colores(&c);
+        c.request_repaint();
+    });
+}
+
+/// Los colores de los controles. Otra vez cuando cambia el fondo de pantalla.
+fn colores(ctx: &Context) {
     let mut v = egui::Visuals::dark();
-    v.window_fill = CRISTAL;
-    v.panel_fill = CRISTAL;
+    v.window_fill = oscuro(CRISTAL);
+    v.panel_fill = oscuro(CRISTAL);
     v.window_stroke = Stroke::new(1.0f32, blanco(28));
     v.window_corner_radius = CornerRadius::same(12);
     v.menu_corner_radius = CornerRadius::same(12);
-    v.extreme_bg_color = Color32::from_rgb(14, 15, 20);
+    v.extreme_bg_color = oscuro(Color32::from_rgb(14, 15, 20));
     for w in [
         &mut v.widgets.inactive,
         &mut v.widgets.noninteractive,
     ] {
-        w.bg_fill = Color32::from_rgb(30, 32, 40);
-        w.weak_bg_fill = Color32::from_rgb(30, 32, 40);
+        w.bg_fill = oscuro(Color32::from_rgb(30, 32, 40));
+        w.weak_bg_fill = oscuro(Color32::from_rgb(30, 32, 40));
         w.corner_radius = CornerRadius::same(8);
     }
-    v.widgets.hovered.bg_fill = Color32::from_rgb(44, 48, 62);
-    v.widgets.hovered.weak_bg_fill = Color32::from_rgb(44, 48, 62);
+    v.widgets.hovered.bg_fill = oscuro(Color32::from_rgb(44, 48, 62));
+    v.widgets.hovered.weak_bg_fill = oscuro(Color32::from_rgb(44, 48, 62));
     v.widgets.hovered.corner_radius = CornerRadius::same(8);
-    v.widgets.active.bg_fill = Color32::from_rgb(58, 66, 90);
-    v.widgets.active.weak_bg_fill = Color32::from_rgb(58, 66, 90);
+    v.widgets.active.bg_fill = oscuro(Color32::from_rgb(58, 66, 90));
+    v.widgets.active.weak_bg_fill = oscuro(Color32::from_rgb(58, 66, 90));
     v.widgets.active.corner_radius = CornerRadius::same(8);
-    v.selection.bg_fill = Color32::from_rgb(52, 70, 112);
-    v.selection.stroke = Stroke::new(1.0f32, ACENTO);
+    v.selection.bg_fill = oscuro(Color32::from_rgb(52, 70, 112));
+    v.selection.stroke = Stroke::new(1.0f32, acento());
     v.override_text_color = Some(TEXTO);
     ctx.set_visuals(v);
 }
@@ -1967,7 +1983,7 @@ impl Barra {
                                             egui::Align2::RIGHT_CENTER,
                                             "añadida",
                                             FontId::proportional(13.0),
-                                            ACENTO,
+                                            acento(),
                                         );
                                     } else if resp.clicked() {
                                         elegida = Some(c.clone());
@@ -2057,7 +2073,7 @@ fn deslizador(ui: &mut egui::Ui, v: &mut f32, ancho: f32) -> (bool, bool) {
     p.rect_filled(
         Rect::from_min_max(pista.min, pos2(x, pista.max.y)),
         CornerRadius::same(3),
-        ACENTO,
+        acento(),
     );
     let sobre = resp.hovered() || resp.dragged();
     p.circle_filled(pos2(x, pista.center().y), if sobre { 9.0 } else { 8.0 }, Color32::from_rgb(244, 247, 255));
@@ -2070,7 +2086,7 @@ fn ficha(ui: &mut egui::Ui, ancho: f32, titulo: &str, sub: &str, activa: bool) -
     let (rc, resp) = ui.allocate_exact_size(vec2(ancho, 58.0), Sense::click());
     let p = ui.painter();
     let fondo = if activa {
-        ACENTO.gamma_multiply(if resp.hovered() { 0.40 } else { 0.30 })
+        acento().gamma_multiply(if resp.hovered() { 0.40 } else { 0.30 })
     } else {
         blanco(if resp.hovered() { 22 } else { 12 })
     };
@@ -2078,7 +2094,7 @@ fn ficha(ui: &mut egui::Ui, ancho: f32, titulo: &str, sub: &str, activa: bool) -
     p.rect_stroke(
         rc,
         CornerRadius::same(14),
-        Stroke::new(1.0f32, if activa { ACENTO.gamma_multiply(0.55) } else { blanco(18) }),
+        Stroke::new(1.0f32, if activa { acento().gamma_multiply(0.55) } else { blanco(18) }),
         StrokeKind::Inside,
     );
     p.text(rc.left_center() + vec2(14.0, -9.0), egui::Align2::LEFT_CENTER, titulo, FontId::proportional(14.5), TEXTO);
@@ -2234,7 +2250,7 @@ impl Barra {
                 },
                 st.wifi.is_some(),
             );
-            let tono = if st.wifi.is_some() { ACENTO } else { TENUE };
+            let tono = if st.wifi.is_some() { acento() } else { TENUE };
             icono_wifi(ui.painter(), pos2(rc.right() - 26.0, rc.center().y), st.wifi, st.hay_wifi, tono);
             if r.clicked() {
                 abrir = Some("ms-settings:network-wifi");
@@ -2458,7 +2474,7 @@ impl Barra {
                 let c = celda.center();
                 let p = ui.painter();
                 if es_hoy {
-                    p.circle_filled(c, 16.0, ACENTO);
+                    p.circle_filled(c, 16.0, acento());
                 } else if resp.hovered() {
                     p.circle_filled(c, 16.0, blanco(20));
                 }
@@ -3172,7 +3188,7 @@ impl eframe::App for Barra {
                                         + vec2(dx * m / 2.0, dy * m / 2.0),
                                     vec2(m * 1.55, m * 1.55),
                                 );
-                                p.rect_filled(q, CornerRadius::same(2), ACENTO);
+                                p.rect_filled(q, CornerRadius::same(2), acento());
                             }
                         }
                         Tipo::Mas => {
@@ -3217,7 +3233,7 @@ impl eframe::App for Barra {
                         ui.painter().rect_filled(
                             ind,
                             CornerRadius::same(2),
-                            if h.activa { ACENTO } else { blanco(150) },
+                            if h.activa { acento() } else { blanco(150) },
                         );
                     }
 
@@ -3320,7 +3336,7 @@ impl eframe::App for Barra {
                             1 => icono_wifi(p, c, st.wifi, st.hay_wifi, tono),
                             2 => icono_volumen(p, c, st.volumen, st.silencio, tono),
                             4 | 5 => {
-                                let t = if sobre { tono } else if programas::TODOS[k - 4].visible() { ACENTO } else { TEXTO };
+                                let t = if sobre { tono } else if programas::TODOS[k - 4].visible() { acento() } else { TEXTO };
                                 if k == 4 { icono_nota(p, c, t) } else { icono_uso(p, c, t) }
                             }
                             _ => {
@@ -3708,6 +3724,7 @@ fn main() -> eframe::Result {
         "--barra" => return barra(),
         "--guardian" => modo::guardian(),
         "--iconos" => iconos::ayudar(),
+        "--tono" => tono::mirar(),
         // Al iniciar sesión: solo si es la barra elegida.
         "--inicio" => {
             if modo::actual() == modo::Modo::Propia {
@@ -3795,6 +3812,7 @@ fn barra() -> eframe::Result {
         "Personalizador Dock",
         opciones,
         Box::new(|cc| {
+            seguir_fondo(&cc.egui_ctx);
             poner_estilo(&cc.egui_ctx);
             modo::escuchar_salida(cc.egui_ctx.clone());
             buscar_apps(4);

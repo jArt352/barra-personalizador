@@ -1,9 +1,10 @@
 //! Ventana de configuración de la barra: elegir barra, posición, tamaño y fondo.
 
+use crate::tono::{self, acento, oscuro};
 use crate::programas::TODOS;
 use crate::modo::{self, Modo};
 use crate::{
-    blanco, cargar_ajustes, deslizador, guardar_todo, poner_estilo, Ajustes, Borde, ACENTO, TENUE, TEXTO,
+    blanco, cargar_ajustes, deslizador, guardar_todo, poner_estilo, Ajustes, Borde, TENUE, TEXTO,
     ZOOM_MAX, ZOOM_MIN,
 };
 use eframe::egui::{
@@ -22,7 +23,8 @@ struct Ventana {
     modo: Modo,
     ajustes: Ajustes,
     ocupado: Arc<AtomicBool>,
-    titulo_pintado: bool,
+    /// El color que tiene puesto.
+    titulo: Option<Color32>,
     programas: [bool; 2],
     /// El otro programa tarda un momento en apuntar el cambio.
     cambiado: std::time::Instant,
@@ -31,15 +33,27 @@ struct Ventana {
 }
 
 /// La barra de título, del mismo color que la ventana.
-fn pintar_titulo() -> bool {
+fn pintar_titulo(f: Color32) -> bool {
     use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CAPTION_COLOR, DWMWA_BORDER_COLOR};
     unsafe {
         let Ok(h) = FindWindowW(PCWSTR::null(), &HSTRING::from(TITULO)) else { return false };
-        let fondo = FONDO.r() as u32 | (FONDO.g() as u32) << 8 | (FONDO.b() as u32) << 16;
+        let fondo = f.r() as u32 | (f.g() as u32) << 8 | (f.b() as u32) << 16;
         let canto = 0x0040_3A36u32;
         let _ = DwmSetWindowAttribute(h, DWMWA_CAPTION_COLOR, &fondo as *const u32 as *const _, 4);
         let _ = DwmSetWindowAttribute(h, DWMWA_BORDER_COLOR, &canto as *const u32 as *const _, 4);
         true
+    }
+}
+
+/// Lo que cabe en la pantalla, sin la barra de título.
+fn alto_libre() -> f32 {
+    use windows::Win32::Graphics::Gdi::{GetDC, GetDeviceCaps, ReleaseDC, LOGPIXELSY};
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CYSCREEN};
+    unsafe {
+        let d = GetDC(None);
+        let ppp = GetDeviceCaps(Some(d), LOGPIXELSY) as f32 / 96.0;
+        ReleaseDC(None, d);
+        GetSystemMetrics(SM_CYSCREEN) as f32 / ppp.max(1.0) - 48.0
     }
 }
 
@@ -57,11 +71,12 @@ pub fn abrir() -> eframe::Result {
         let i = i.to_rgba8();
         icono = egui::IconData { width: i.width(), height: i.height(), rgba: i.into_raw() };
     }
+    let alto = 644.0 + 62.0 * TODOS.iter().filter(|p| p.instalado()).count() as f32;
     let opciones = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(TITULO)
             .with_icon(icono)
-            .with_inner_size([600.0, 574.0 + 62.0 * TODOS.iter().filter(|p| p.instalado()).count() as f32])
+            .with_inner_size([600.0, alto.min(alto_libre())])
             .with_resizable(false)
             .with_maximize_button(false),
         centered: true,
@@ -72,6 +87,7 @@ pub fn abrir() -> eframe::Result {
         opciones,
         Box::new(|cc| {
             cc.egui_ctx.set_theme(egui::Theme::Dark);
+            crate::seguir_fondo(&cc.egui_ctx);
             poner_estilo(&cc.egui_ctx);
             let vorz = image::load_from_memory(include_bytes!("../assets/vorz.png")).ok().map(|i| crate::textura(&cc.egui_ctx, "vorz", 0, &i.to_rgba8()));
             Ok(Box::new(Ventana {
@@ -79,7 +95,7 @@ pub fn abrir() -> eframe::Result {
                 modo: modo::actual(),
                 ajustes: cargar_ajustes(),
                 ocupado: Arc::new(AtomicBool::new(false)),
-                titulo_pintado: false,
+                titulo: None,
                 programas: TODOS.map(|p| p.activo()),
                 cambiado: std::time::Instant::now(),
             }))
@@ -120,7 +136,7 @@ fn miniatura(p: &Painter, r: Rect, propia: bool, borde: Borde) {
         for i in 0..4 {
             let d = (i as f32 - 1.5) * 12.0;
             let q = if vertical { c + vec2(0.0, d) } else { c + vec2(d, 0.0) };
-            let tono = [ACENTO, Color32::from_rgb(255, 176, 92), Color32::from_rgb(120, 224, 160), blanco(200)][i];
+            let tono = [acento(), Color32::from_rgb(255, 176, 92), Color32::from_rgb(120, 224, 160), blanco(200)][i];
             p.rect_filled(Rect::from_center_size(q, vec2(7.0, 7.0)), CornerRadius::same(2), tono);
         }
     } else {
@@ -140,10 +156,10 @@ fn miniatura(p: &Painter, r: Rect, propia: bool, borde: Borde) {
 fn tarjeta(ui: &mut egui::Ui, titulo: &str, sub: &str, elegida: bool, propia: bool, borde: Borde) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(270.0, 206.0), Sense::click());
     let p = ui.painter();
-    let fondo = if elegida { Color32::from_rgb(38, 47, 68) } else { TARJETA };
+    let fondo = if elegida { oscuro(TARJETA).lerp_to_gamma(acento(), 0.12) } else { oscuro(TARJETA) };
     p.rect_filled(r, CornerRadius::same(14), fondo);
     let canto = if elegida {
-        Stroke::new(2.0f32, ACENTO)
+        Stroke::new(2.0f32, acento())
     } else {
         Stroke::new(1.0f32, blanco(if resp.hovered() { 60 } else { 22 }))
     };
@@ -151,9 +167,9 @@ fn tarjeta(ui: &mut egui::Ui, titulo: &str, sub: &str, elegida: bool, propia: bo
     let m = Rect::from_min_size(r.min + vec2(16.0, 16.0), vec2(r.width() - 32.0, 118.0));
     miniatura(p, m, propia, borde);
     let c = pos2(r.left() + 27.0, m.bottom() + 28.0);
-    p.circle_stroke(c, 8.0, Stroke::new(1.6f32, if elegida { ACENTO } else { TENUE }));
+    p.circle_stroke(c, 8.0, Stroke::new(1.6f32, if elegida { acento() } else { TENUE }));
     if elegida {
-        p.circle_filled(c, 4.2, ACENTO);
+        p.circle_filled(c, 4.2, acento());
     }
     p.text(c + vec2(18.0, 0.0), Align2::LEFT_CENTER, titulo, FontId::proportional(15.5), TEXTO);
     p.text(c + vec2(18.0, 21.0), Align2::LEFT_CENTER, sub, FontId::proportional(12.5), TENUE);
@@ -163,7 +179,7 @@ fn tarjeta(ui: &mut egui::Ui, titulo: &str, sub: &str, elegida: bool, propia: bo
 fn fila<R>(ui: &mut egui::Ui, titulo: &str, sub: &str, contenido: impl FnOnce(&mut egui::Ui) -> R) -> R {
     let (r, _) = ui.allocate_exact_size(vec2(552.0, 54.0), Sense::hover());
     let p = ui.painter();
-    p.rect_filled(r, CornerRadius::same(12), TARJETA);
+    p.rect_filled(r, CornerRadius::same(12), oscuro(TARJETA));
     p.rect_stroke(r, CornerRadius::same(12), Stroke::new(1.0f32, blanco(16)), StrokeKind::Inside);
     p.text(r.left_center() + vec2(16.0, -9.0), Align2::LEFT_CENTER, titulo, FontId::proportional(14.5), TEXTO);
     p.text(r.left_center() + vec2(16.0, 11.0), Align2::LEFT_CENTER, sub, FontId::proportional(12.0), TENUE);
@@ -182,7 +198,7 @@ fn interruptor(ui: &mut egui::Ui, v: &mut bool) -> bool {
     }
     let t = ui.ctx().animate_bool(resp.id, *v);
     let p = ui.painter();
-    p.rect_filled(r, CornerRadius::same(11), if *v { ACENTO } else { blanco(36) });
+    p.rect_filled(r, CornerRadius::same(11), if *v { acento() } else { blanco(36) });
     let x = r.left() + 11.0 + t * (r.width() - 22.0);
     p.circle_filled(pos2(x, r.center().y), 7.5, if *v { Color32::from_rgb(18, 22, 32) } else { blanco(220) });
     resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
@@ -208,100 +224,110 @@ impl Ventana {
 
 impl eframe::App for Ventana {
     fn update(&mut self, ctx: &Context, _f: &mut eframe::Frame) {
-        if !self.titulo_pintado {
-            self.titulo_pintado = pintar_titulo();
+        let fondo = oscuro(FONDO);
+        if self.titulo != Some(fondo) && pintar_titulo(fondo) {
+            self.titulo = Some(fondo);
         }
-        let marco = egui::Frame::NONE.fill(FONDO).inner_margin(egui::Margin::same(24));
+        let marco = egui::Frame::NONE.fill(fondo).inner_margin(egui::Margin::same(24));
         egui::CentralPanel::default().frame(marco).show(ctx, |ui| {
-            ui.spacing_mut().item_spacing = vec2(12.0, 8.0);
-            if let Some(v) = &self.vorz {
-                let tam = v.size_vec2() * (36.0 / v.size_vec2().y);
-                let r = Rect::from_min_size(pos2(ui.max_rect().right() - tam.x, ui.max_rect().top() - 6.0), tam);
-                ui.painter().image(v.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-            }
-            ui.label(egui::RichText::new("Barra de tareas").size(24.0).color(TEXTO));
-            ui.label(
-                egui::RichText::new("Elige qué barra usa este equipo. El cambio se aplica al momento y se mantiene al reiniciar.")
-                    .size(13.0)
-                    .color(TENUE),
-            );
-            ui.add_space(6.0);
-            let mut elegir = None;
-            ui.horizontal(|ui| {
-                let propia = self.modo == Modo::Propia;
-                if tarjeta(ui, "Personalizador", "Flotante, de vidrio y adaptable", propia, true, self.ajustes.borde) {
-                    elegir = Some(Modo::Propia);
+            // Solo se desplaza si la pantalla es baja.
+            egui::ScrollArea::vertical().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+                ui.spacing_mut().item_spacing = vec2(12.0, 8.0);
+                if let Some(v) = &self.vorz {
+                    let tam = v.size_vec2() * (36.0 / v.size_vec2().y);
+                    let r = Rect::from_min_size(pos2(ui.max_rect().right() - tam.x, ui.max_rect().top() - 6.0), tam);
+                    ui.painter().image(v.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
                 }
-                if tarjeta(ui, "Windows", "La barra normal del sistema", !propia, false, self.ajustes.borde) {
-                    elegir = Some(Modo::Windows);
+                ui.label(egui::RichText::new("Barra de tareas").size(24.0).color(TEXTO));
+                ui.label(
+                    egui::RichText::new("Elige qué barra usa este equipo. El cambio se aplica al momento y se mantiene al reiniciar.")
+                        .size(13.0)
+                        .color(TENUE),
+                );
+                ui.add_space(6.0);
+                let mut elegir = None;
+                ui.horizontal(|ui| {
+                    let propia = self.modo == Modo::Propia;
+                    if tarjeta(ui, "Personalizador", "Flotante, de vidrio y adaptable", propia, true, self.ajustes.borde) {
+                        elegir = Some(Modo::Propia);
+                    }
+                    if tarjeta(ui, "Windows", "La barra normal del sistema", !propia, false, self.ajustes.borde) {
+                        elegir = Some(Modo::Windows);
+                    }
+                });
+                if let Some(m) = elegir {
+                    self.elegir(m, ctx);
                 }
-            });
-            if let Some(m) = elegir {
-                self.elegir(m, ctx);
-            }
-            ui.add_space(8.0);
+                ui.add_space(8.0);
 
-            let mut guardar = false;
-            let activa = self.modo == Modo::Propia;
-            ui.add_enabled_ui(activa, |ui| {
-                if !activa {
-                    ui.set_opacity(0.45);
-                }
-                fila(ui, "Posición", "Borde de la pantalla", |ui| {
-                    ui.spacing_mut().item_spacing.x = 6.0;
-                    // De derecha a izquierda.
-                    for (b, t) in [
-                        (Borde::Derecha, "Derecha"),
-                        (Borde::Arriba, "Arriba"),
-                        (Borde::Abajo, "Abajo"),
-                        (Borde::Izquierda, "Izquierda"),
-                    ] {
-                        let mia = self.ajustes.borde == b;
-                        let (r, resp) = ui.allocate_exact_size(vec2(78.0, 32.0), Sense::click());
-                        let p = ui.painter();
-                        let f = if mia { ACENTO } else { blanco(if resp.hovered() { 28 } else { 14 }) };
-                        p.rect_filled(r, CornerRadius::same(9), f);
-                        let c = if mia { Color32::from_rgb(18, 22, 32) } else { TEXTO };
-                        p.text(r.center(), Align2::CENTER_CENTER, t, FontId::proportional(13.0), c);
-                        if resp.clicked() && !mia {
-                            self.ajustes.borde = b;
-                            guardar = true;
+                let mut guardar = false;
+                let activa = self.modo == Modo::Propia;
+                ui.add_enabled_ui(activa, |ui| {
+                    if !activa {
+                        ui.set_opacity(0.45);
+                    }
+                    fila(ui, "Posición", "Borde de la pantalla", |ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        // De derecha a izquierda.
+                        for (b, t) in [
+                            (Borde::Derecha, "Derecha"),
+                            (Borde::Arriba, "Arriba"),
+                            (Borde::Abajo, "Abajo"),
+                            (Borde::Izquierda, "Izquierda"),
+                        ] {
+                            let mia = self.ajustes.borde == b;
+                            let (r, resp) = ui.allocate_exact_size(vec2(78.0, 32.0), Sense::click());
+                            let p = ui.painter();
+                            let f = if mia { acento() } else { blanco(if resp.hovered() { 28 } else { 14 }) };
+                            p.rect_filled(r, CornerRadius::same(9), f);
+                            let c = if mia { Color32::from_rgb(18, 22, 32) } else { TEXTO };
+                            p.text(r.center(), Align2::CENTER_CENTER, t, FontId::proportional(13.0), c);
+                            if resp.clicked() && !mia {
+                                self.ajustes.borde = b;
+                                guardar = true;
+                            }
                         }
+                    });
+                    let sub = format!("{} %", (self.ajustes.zoom * 100.0).round());
+                    fila(ui, "Tamaño", &sub, |ui| {
+                        let mut v = (self.ajustes.zoom - ZOOM_MIN) / (ZOOM_MAX - ZOOM_MIN);
+                        let (cambia, suelta) = deslizador(ui, &mut v, 324.0);
+                        if cambia {
+                            self.ajustes.zoom = ZOOM_MIN + v * (ZOOM_MAX - ZOOM_MIN);
+                        }
+                        guardar |= suelta;
+                    });
+                    fila(ui, "Fondo adaptable", "Continúa los colores de lo que tenga al lado", |ui| {
+                        guardar |= interruptor(ui, &mut self.ajustes.ambiente);
+                    });
+                });
+                let mut colores = tono::activo();
+                fila(ui, "Colores del fondo de pantalla", "Los mismos en la barra, VorzLetras y VorzTokens", |ui| {
+                    if interruptor(ui, &mut colores) {
+                        tono::poner(colores);
                     }
                 });
-                let sub = format!("{} %", (self.ajustes.zoom * 100.0).round());
-                fila(ui, "Tamaño", &sub, |ui| {
-                    let mut v = (self.ajustes.zoom - ZOOM_MIN) / (ZOOM_MAX - ZOOM_MIN);
-                    let (cambia, suelta) = deslizador(ui, &mut v, 324.0);
-                    if cambia {
-                        self.ajustes.zoom = ZOOM_MIN + v * (ZOOM_MAX - ZOOM_MIN);
-                    }
-                    guardar |= suelta;
-                });
-                fila(ui, "Fondo adaptable", "Continúa los colores de lo que tenga al lado", |ui| {
-                    guardar |= interruptor(ui, &mut self.ajustes.ambiente);
-                });
-            });
-            for (p, puesto) in TODOS.iter().zip(&mut self.programas).filter(|x| x.0.instalado()) {
-                fila(ui, p.que, p.detalle, |ui| {
-                    if interruptor(ui, puesto) {
-                        p.poner(*puesto);
-                        self.cambiado = std::time::Instant::now();
-                    }
-                });
-            }
-            ui.add_enabled_ui(activa, |ui| {
-                if !activa {
-                    ui.set_opacity(0.45);
+                for (p, puesto) in TODOS.iter().zip(&mut self.programas).filter(|x| x.0.instalado()) {
+                    fila(ui, p.que, p.detalle, |ui| {
+                        if interruptor(ui, puesto) {
+                            p.poner(*puesto);
+                            self.cambiado = std::time::Instant::now();
+                        }
+                    });
                 }
-                let sub = concat!("Versión ", env!("CARGO_PKG_VERSION"), ". Las nuevas se ponen cuando no usas el equipo");
-                fila(ui, "Actualizar el programa solo", sub, |ui| {
-                    guardar |= interruptor(ui, &mut self.ajustes.actualizar);
+                ui.add_enabled_ui(activa, |ui| {
+                    if !activa {
+                        ui.set_opacity(0.45);
+                    }
+                    let sub = concat!("Versión ", env!("CARGO_PKG_VERSION"), ". Las nuevas se ponen cuando no usas el equipo");
+                    fila(ui, "Actualizar el programa solo", sub, |ui| {
+                        guardar |= interruptor(ui, &mut self.ajustes.actualizar);
+                    });
                 });
+                if guardar {
+                    guardar_todo(&self.ajustes);
+                }
             });
-            if guardar {
-                guardar_todo(&self.ajustes);
-            }
         });
 
         // Si la barra se mueve o se redimensiona a mano, aquí se refleja.

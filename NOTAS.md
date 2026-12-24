@@ -1,12 +1,12 @@
 Novedades de la **Barra Personalizador**:
 
-- **Lanzador con buscador:** pulsa la **tecla Windows** o el botón de los cuatro cuadros, escribe «spo» y abre Spotify.
-- **También hace cuentas** («15% de 80»), abre páginas y ajustes de Windows, y apaga o reinicia el equipo, preguntando antes.
+- **Los colores de tu fondo de pantalla:** los botones, los paneles y lo elegido toman su color, y cambian solos si cambias de fondo. VorzLetras y VorzTokens usan el mismo. Se apaga en la configuración, para los tres a la vez.
+- **Arreglado:** el aviso de novedades de la 0.4.0 contaba las de una versión anterior.
+
+Y desde la 0.4.0:
+
+- **Lanzador con buscador:** pulsa la **tecla Windows** o el botón de los cuatro cuadros, escribe «spo» y abre Spotify. También hace cuentas, abre ajustes de Windows y apaga o reinicia el equipo, preguntando antes.
 - **¿Prefieres el menú Inicio de Windows?** Clic derecho en el botón de los cuatro cuadros para volver a él.
-
-Y desde la 0.3.1:
-
-- **Arreglado:** al pasar el ratón podía aparecer encima de la barra un trozo repetido de ella.
 
 Desde la 0.2.0 llega sola. Desde una anterior hay que instalar esta a mano una vez.
 

@@ -6,6 +6,7 @@ Una barra de tareas flotante, de vidrio y adaptable para Windows. La original no
 - Apps ancladas y abiertas, que se reordenan arrastrándolas.
 - Se coloca en cualquier borde de la pantalla y se le cambia el tamaño.
 - Continúa los colores de la ventana que tenga al lado, sin que se note el límite.
+- Toma el color de tu fondo de pantalla, el mismo que [VorzLetras](https://github.com/jArt352/vorzletras) y [VorzTokens](https://github.com/jArt352/vorztokens). Se puede apagar.
 - Idioma, wifi, volumen, batería, reloj y calendario.
 - Ligera: unos 23 MB de memoria, y solo se redibuja cuando algo cambia.
 - Se actualiza sola y te cuenta lo que trae cada versión.
@@ -17,6 +18,10 @@ La misma barra con tres ventanas distintas detrás. Los iconos en pixel art son 
 [Personalizador](https://github.com/jArt352/personalizador); sin él, usa los de cada programa.
 
 <img src="docs/img/configuracion.png" alt="Configuración: elegir barra, posición, tamaño y fondo adaptable" width="620">
+
+<img src="docs/img/fondo.png" alt="La misma ventana con cuatro fondos de pantalla: azul, lila, verde y naranja" width="100%">
+
+El color sale de tu fondo de pantalla y cambia con él.
 
 ## Lanzador
 
