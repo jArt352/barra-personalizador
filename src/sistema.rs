@@ -2,6 +2,9 @@
 //! Todo se lee con las API de Windows; no se modifica nada (salvo el volumen, si el
 //! usuario gira la rueda sobre el altavoz).
 
+use std::cell::{Cell, RefCell};
+use std::time::Instant;
+use windows::Win32::Foundation::HANDLE;
 use std::ffi::c_void;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
@@ -16,7 +19,7 @@ use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows::Win32::UI::Input::KeyboardAndMouse::GetKeyboardLayout;
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Estado {
     /// Calidad de la señal wifi (0–100); `None` si no hay conexión wifi.
     pub wifi: Option<u8>,
@@ -64,18 +67,36 @@ pub fn leer() -> Estado {
     e
 }
 
-fn wifi() -> (bool, Option<u8>, Option<String>) {
+type Red = (bool, Option<u8>, Option<String>);
+
+thread_local! {
+    /// Conectar con el servicio wifi es lo más caro de todo esto: se deja abierto.
+    static WLAN: Cell<Option<HANDLE>> = const { Cell::new(None) };
+    static RED: RefCell<Option<(Instant, Red)>> = const { RefCell::new(None) };
+    static ALTAVOZ: RefCell<Option<(Instant, IAudioEndpointVolume)>> = const { RefCell::new(None) };
+}
+
+/// La red cambia poco: basta con mirarla cada pocos segundos.
+fn wifi() -> Red {
+    RED.with_borrow_mut(|g| match g {
+        Some((t, r)) if t.elapsed().as_millis() < 4500 => r.clone(),
+        _ => g.insert((Instant::now(), leer_wifi())).1.clone(),
+    })
+}
+
+fn leer_wifi() -> Red {
     unsafe {
         let mut version = 0u32;
-        let mut cliente = windows::Win32::Foundation::HANDLE::default();
-        if WlanOpenHandle(2, None, &mut version, &mut cliente) != 0 {
+        let mut cliente = WLAN.take().unwrap_or_default();
+        if cliente.is_invalid() && WlanOpenHandle(2, None, &mut version, &mut cliente) != 0 {
             return (false, None, None);
         }
         let mut lista: *mut WLAN_INTERFACE_INFO_LIST = std::ptr::null_mut();
         let mut hay = false;
         let mut senal = None;
         let mut ssid = None;
-        if WlanEnumInterfaces(cliente, None, &mut lista) == 0 && !lista.is_null() {
+        let bien = WlanEnumInterfaces(cliente, None, &mut lista) == 0;
+        if bien && !lista.is_null() {
             let n = (*lista).dwNumberOfItems as usize;
             hay = n > 0;
             let items = std::slice::from_raw_parts((*lista).InterfaceInfo.as_ptr(), n);
@@ -109,7 +130,12 @@ fn wifi() -> (bool, Option<u8>, Option<String>) {
             }
             WlanFreeMemory(lista as *const c_void);
         }
-        let _ = WlanCloseHandle(cliente, None);
+        // Si el servicio se ha reiniciado, la próxima vez se conecta de nuevo.
+        if bien {
+            WLAN.set(Some(cliente));
+        } else {
+            let _ = WlanCloseHandle(cliente, None);
+        }
         (hay, senal, ssid)
     }
 }
@@ -123,8 +149,15 @@ fn punto_final() -> Option<IAudioEndpointVolume> {
 }
 
 fn volumen() -> Option<(f32, bool)> {
+    // El mismo altavoz un rato: si se enchufan unos cascos, se nota enseguida.
+    let v = ALTAVOZ.with_borrow_mut(|g| match g {
+        Some((t, v)) if t.elapsed().as_secs() < 6 => Some(v.clone()),
+        _ => {
+            *g = punto_final().map(|v| (Instant::now(), v));
+            g.as_ref().map(|x| x.1.clone())
+        }
+    })?;
     unsafe {
-        let v = punto_final()?;
         let nivel = v.GetMasterVolumeLevelScalar().ok()?;
         let mudo = v.GetMute().ok()?.as_bool();
         Some((nivel, mudo))
@@ -237,5 +270,29 @@ fn idioma() -> String {
             _ => "···",
         }
         .to_string()
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    /// Lo que cuesta cada cosa.
+    #[test]
+    #[ignore]
+    fn cuanto_cuesta_el_estado() {
+        crate::win::iniciar_com();
+        let mide = |n: &str, f: &dyn Fn()| {
+            f();
+            let t = std::time::Instant::now();
+            (0..40).for_each(|_| f());
+            println!("{n}: {:?}", t.elapsed() / 40);
+        };
+        mide("wifi", &|| drop(leer_wifi()));
+        mide("todo", &|| drop(leer()));
+        mide("volumen", &|| { volumen(); });
+        mide("bateria", &|| { bateria(); });
+        mide("idioma", &|| drop(idioma()));
+        println!("estado: {:?}", leer().wifi.is_some());
     }
 }

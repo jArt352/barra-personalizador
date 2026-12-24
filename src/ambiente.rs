@@ -5,6 +5,7 @@
 //! ninguna ventana llega al límite se ve el fondo de escritorio, que ya es continuo.
 //! Solo se guardan en memoria los colores de ese canto: nunca una imagen de la pantalla.
 
+use crate::vigia::sin_tocar;
 use crate::Borde;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, Once};
@@ -543,6 +544,7 @@ unsafe fn bucle() {
     let mut tomadas = 0u32;
     let mut muestra = Instant::now();
     let mut reloj = Instant::now();
+    let mut distinto = Instant::now(); // la última vez que el límite cambió de color
     loop {
         let mut m = MSG::default();
         while PeekMessageW(&mut m, None, 0, 0, PM_REMOVE).as_bool() {
@@ -590,11 +592,17 @@ unsafe fn bucle() {
             // Al cambiar de ventana se mira enseguida y otra vez cuando termina su animación. Luego se
             // sigue de cerca: si no, al desplazar la página se vería la línea.
             let pasado = desde.elapsed().as_millis();
+            // Si hace rato que no cambia nada, y menos aún si nadie toca el equipo, se mira más despacio.
+            let cada = match () {
+                _ if distinto.elapsed().as_secs() < 3 => 250,
+                _ if sin_tocar() < 2000 => 350,
+                _ => 1000,
+            };
             let toca = match tomadas {
                 0 => true,
                 1 => pasado > 180,
                 2 => pasado > 450,
-                _ => muestra.elapsed().as_millis() > 250,
+                _ => muestra.elapsed().as_millis() > cada,
             };
             if toca {
                 let vista = (tomadas > 0 && meta.presencia > 0.0).then_some(&meta);
@@ -605,6 +613,9 @@ unsafe fn bucle() {
                         // Si aún no se veía nada, aparece ya con su color (sin pasar por gris).
                         if actual.presencia < 0.02 {
                             actual = Tono { presencia: actual.presencia, ..t.clone() };
+                        }
+                        if meta.distancia(&t) > 0.6 {
+                            distinto = Instant::now();
                         }
                         meta = t;
                     }
@@ -645,7 +656,7 @@ unsafe fn bucle() {
             // Dentro de la misma ventana bastan menos pasos.
             std::thread::sleep(Duration::from_millis(if desde.elapsed().as_millis() < 900 { 14 } else { 28 }));
         } else {
-            std::thread::sleep(Duration::from_millis(90));
+            std::thread::sleep(Duration::from_millis(if completa || sin_tocar() > 2000 { 200 } else { 90 }));
         }
     }
 }

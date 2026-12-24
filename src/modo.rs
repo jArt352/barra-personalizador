@@ -106,7 +106,8 @@ pub fn guardian() {
             let inicio = Instant::now();
             while !fin.load(Ordering::Relaxed) && inicio.elapsed().as_secs() < 60 {
                 barra_de_windows(false);
-                std::thread::sleep(Duration::from_millis(3));
+                // Explorer aparece en los primeros segundos; después ya vigila la propia barra.
+                std::thread::sleep(Duration::from_millis(if inicio.elapsed().as_secs() < 15 { 3 } else { 30 }));
             }
         })
     };
@@ -149,7 +150,7 @@ pub fn escuchar_salida(ctx: eframe::egui::Context) {
         ctx.request_repaint();
         std::thread::sleep(Duration::from_secs(3));
         // Si la interfaz no respondió, se sale igualmente sin dejar nada oculto.
-        barra_de_windows(true);
+        crate::soltar();
         iconos_escritorio(true);
         std::process::exit(0);
     });

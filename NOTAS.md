@@ -1,9 +1,9 @@
 Novedades de la **Barra Personalizador**:
 
-- **Fondo sin línea:** nace del color exacto que hay justo al lado, sea de la ventana que sea, lo mantiene un poco y desde ahí se difumina. En los cuatro lados de la pantalla.
-- **Se actualiza sola:** mira si hay una versión nueva, comprueba el archivo y la instala cuando llevas un minuto sin tocar el equipo. Se apaga en la configuración.
+- **Gasta mucho menos:** ya no se redibuja sin parar, solo cuando algo cambia. En reposo usa alrededor del 1 % de un núcleo del procesador, y con una página en movimiento, la tercera parte que antes.
+- **Te cuenta lo nuevo:** al actualizarse, un aviso de Windows dice qué ha cambiado.
 
-Desde la 0.1.2 o anterior hay que instalar esta a mano una vez. Las siguientes llegan solas.
+Desde la 0.2.0 llega sola. Desde una anterior hay que instalar esta a mano una vez.
 
 Para instalarla o actualizarla (tus ajustes se conservan):
 

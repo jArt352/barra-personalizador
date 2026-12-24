@@ -17,9 +17,11 @@ mod iconos;
 mod instalar;
 mod menu;
 mod modo;
+mod novedades;
 mod nueva;
 mod programas;
 mod sistema;
+mod vigia;
 mod win;
 
 /// `win.rs` espera un módulo `idioma`; la barra solo habla español por ahora.
@@ -378,29 +380,46 @@ static VIGILAR_HASTA: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU6
 /// vuelve a enseñar al cambiar el espacio reservado y así se oculta antes de que se vea.
 fn vigilar_barra_de_windows(ms: u64) {
     use std::sync::atomic::Ordering;
-    use std::sync::Once;
+    use std::sync::OnceLock;
     use windows::Win32::System::SystemInformation::GetTickCount64;
-    static HILO: Once = Once::new();
+    static HILO: OnceLock<std::thread::Thread> = OnceLock::new();
     unsafe {
         VIGILAR_HASTA.store(GetTickCount64() + ms, Ordering::Relaxed);
     }
-    HILO.call_once(|| {
-        std::thread::spawn(|| loop {
+    let hilo = HILO.get_or_init(|| {
+        let h = std::thread::spawn(|| loop {
             let ahora = unsafe { GetTickCount64() };
             if ahora < VIGILAR_HASTA.load(Ordering::Relaxed) {
                 barra_de_windows(false);
                 std::thread::sleep(std::time::Duration::from_millis(2));
             } else {
-                std::thread::sleep(std::time::Duration::from_millis(40));
+                std::thread::park(); // hasta que se vuelva a pedir
             }
         });
+        h.thread().clone()
     });
+    hilo.unpark();
+}
+
+/// La barra se está cerrando: la de Windows ya no se vuelve a ocultar.
+static SUELTA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn soltar() {
+    SUELTA.store(true, std::sync::atomic::Ordering::Relaxed);
+    barra_de_windows(true);
+}
+
+fn suelta() -> bool {
+    SUELTA.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// Oculta (o devuelve) la barra de tareas de Windows. Con la nuestra puesta, la de Windows
 /// no debe asomar ni cuando el cursor toca el borde de la pantalla.
 fn barra_de_windows(mostrar: bool) {
     use windows::core::{w, PCWSTR};
+    if !mostrar && suelta() {
+        return;
+    }
     unsafe {
         for clase in [w!("Shell_TrayWnd"), w!("Shell_SecondaryTrayWnd")] {
             if let Ok(h) = FindWindowW(clase, PCWSTR::null()) {
@@ -697,11 +716,8 @@ fn cargar_ajustes() -> Ajustes {
 
 /// Hace un rato que nadie toca el ratón ni el teclado.
 fn sin_nadie() -> bool {
-    use windows::Win32::System::SystemInformation::GetTickCount;
-    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
     const QUIETO: u32 = 60_000;
-    let mut u = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, ..Default::default() };
-    unsafe { GetLastInputInfo(&mut u).as_bool() && GetTickCount().wrapping_sub(u.dwTime) > QUIETO }
+    vigia::sin_tocar() > QUIETO
 }
 
 fn cargar_borde() -> Borde {
@@ -774,7 +790,7 @@ fn hwnd(v: isize) -> HWND {
     HWND(v as *mut std::ffi::c_void)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 struct Ventana {
     id: isize,
     titulo: String,
@@ -1320,8 +1336,9 @@ struct Barra {
     tex: HashMap<String, Option<TextureHandle>>,
     cargador: iconos::Cargador,
     nueva: nueva::Nueva,
-    /// Cuántas veces seguidas ha faltado cada programa flotante, y si llegó a verse.
-    faltan: [(u32, bool); 2],
+    vigia: vigia::Vigia,
+    /// Algún icono está creciendo o encogiendo.
+    anima: bool,
     /// Iconos por volver a pedir: Windows a veces los da a medias mientras la app arranca.
     repaso: Vec<(std::time::Instant, String)>,
     /// Última vez que se miró si cambiaron los iconos puestos con el Personalizador.
@@ -1400,7 +1417,7 @@ impl Barra {
     }
 
     fn nueva(ctx: &Context) -> Self {
-        let ctx = ctx.clone();
+        let (ctx, c2) = (ctx.clone(), ctx.clone());
         Barra {
             apps: cargar_lista(),
             tex: HashMap::new(),
@@ -1409,7 +1426,11 @@ impl Barra {
                 nueva::Nueva::vigilar(cargar_ajustes().actualizar, move || ctx.request_repaint())
             },
             cargador: iconos::Cargador::nuevo(move || ctx.request_repaint()),
-            faltan: [(0, false); 2],
+            vigia: {
+                let ctx = c2;
+                vigia::Vigia::nuevo(move || ctx.request_repaint())
+            },
+            anima: false,
             repaso: vec![],
             iconos_vistos: {
                 iconos::recargar();
@@ -2172,7 +2193,7 @@ impl Barra {
             icono_volumen(ui.painter(), rc.center(), st.volumen, st.silencio, TEXTO);
             if resp.clicked() {
                 sistema::alternar_silencio();
-                self.ultimo_sistema = Instant::now() - std::time::Duration::from_secs(10);
+                self.vigia.ya();
             }
             let mut v = st.volumen;
             let (cambio, _) = deslizador(ui, &mut v, ui.available_width());
@@ -2419,9 +2440,12 @@ impl eframe::App for Barra {
             )
         };
 
-        // Qué hay abierto: se mira cada medio segundo.
-        if self.ultimo_escaneo.elapsed().as_millis() > 500 {
-            self.ventanas = ventanas_abiertas();
+        // Qué hay abierto, wifi, volumen, batería e idioma: lo mira el vigía.
+        if let Some((v, e)) = self.vigia.tomar() {
+            self.ventanas = v;
+            self.sistema = e;
+        }
+        if self.ultimo_escaneo.elapsed().as_millis() > 400 {
             self.ultimo_escaneo = Instant::now();
             // Cambios hechos desde la ventana de configuración.
             let de = std::fs::metadata(archivo_ajustes()).and_then(|m| m.modified()).ok();
@@ -2439,20 +2463,8 @@ impl eframe::App for Barra {
             }
         }
 
-        // Wifi, volumen, batería e idioma: cada segundo y poco.
         if self.ultimo_sistema.elapsed().as_millis() > 1200 {
-            self.sistema = sistema::leer();
             self.ultimo_sistema = Instant::now();
-            for (i, p) in programas::TODOS.iter().enumerate() {
-                PUESTOS[i].store(p.activo(), std::sync::atomic::Ordering::Relaxed);
-                // Si se cerró sin querer, vuelve.
-                let (n, visto) = &mut self.faltan[i];
-                *n = if p.se_ha_caido(visto) && !self.saliendo { *n + 1 } else { 0 };
-                if *n >= 5 {
-                    *n = 0;
-                    p.reabrir();
-                }
-            }
             let t = transparencia_del_sistema();
             if t != self.transparencia {
                 self.transparencia = t;
@@ -2562,6 +2574,7 @@ impl eframe::App for Barra {
         }
         if let Some(h) = self.hwnd {
             estilo_de_sistema(hwnd(h), true);
+            self.vigia.barra(h);
         }
         // Explorer acaba de aparecer (al encender) o se ha reiniciado: hay que volver a reservar.
         let tray = bandeja_de_windows();
@@ -2739,6 +2752,7 @@ impl eframe::App for Barra {
                         && largo >= inicio - MARGEN - GRIP
                         && largo <= inicio + total_reposo + MARGEN
                 });
+                self.anima = false;
                 for (i, h) in huecos.iter().enumerate() {
                     let objetivo = match sobre_barra {
                         Some(p) => {
@@ -2754,6 +2768,7 @@ impl eframe::App for Barra {
                     if (*e - 1.0).abs() < 0.004 && objetivo == 1.0 {
                         *e = 1.0;
                     }
+                    self.anima |= (objetivo - *e).abs() > 0.002;
                     if let Some(t) = self.rebote.get_mut(&h.clave) {
                         *t += dt;
                         if *t > 0.7 {
@@ -3229,7 +3244,7 @@ impl eframe::App for Barra {
                                 let rueda = ui.ctx().input(|i| i.raw_scroll_delta.y);
                                 if rueda != 0.0 {
                                     sistema::cambiar_volumen(if rueda > 0.0 { 0.04 } else { -0.04 });
-                                    self.ultimo_sistema = Instant::now() - std::time::Duration::from_secs(10);
+                                    self.vigia.ya();
                                 }
                             }
                         }
@@ -3430,7 +3445,7 @@ impl eframe::App for Barra {
             Some(Accion::Idioma) => tecla_windows(Some(0x20)), // Win+Espacio
             Some(Accion::Silencio) => {
                 sistema::alternar_silencio();
-                self.ultimo_sistema = Instant::now() - std::time::Duration::from_secs(10);
+                self.vigia.ya();
             }
             Some(Accion::Mas) => {
                 if !self.selector {
@@ -3471,7 +3486,7 @@ impl eframe::App for Barra {
             }
             Some(Accion::Salir) => {
                 self.saliendo = true;
-                barra_de_windows(true);
+                soltar();
                 if let Some(c) = self.cristal.take() {
                     unsafe {
                         let _ = DestroyWindow(hwnd(c));
@@ -3490,10 +3505,16 @@ impl eframe::App for Barra {
         }
         self.panel_ui(ctx);
 
-        if grande || self.selector {
+        // Con el ratón quieto encima ya no hay nada que animar; al moverlo, egui se despierta solo.
+        let posado = grande && !menu && !self.anima && self.rebote.is_empty() && self.arrastre.is_none() && self.panel.is_none();
+        if self.selector || (grande && !posado) {
             ctx.request_repaint();
         } else {
-            ctx.request_repaint_after(std::time::Duration::from_millis(120));
+            // En reposo la despierta el vigía. Lo de aquí es para repasar su sitio y los iconos.
+            let ya = Instant::now();
+            let repaso = self.repaso.iter().map(|r| r.0.saturating_duration_since(ya)).min();
+            let tope = std::time::Duration::from_millis(if posado || self.panel.is_some() { 120 } else { 2000 });
+            ctx.request_repaint_after(repaso.map_or(tope, |r| r.max(std::time::Duration::from_millis(100)).min(tope)));
         }
     }
 }
@@ -3593,6 +3614,7 @@ fn barra() -> eframe::Result {
             poner_estilo(&cc.egui_ctx);
             modo::escuchar_salida(cc.egui_ctx.clone());
             buscar_apps(4);
+            novedades::contar();
             programas::TODOS.iter().for_each(|p| p.adelantar_inicio());
             Ok(Box::new(Barra::nueva(&cc.egui_ctx)))
         }),

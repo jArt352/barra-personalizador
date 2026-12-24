@@ -1,6 +1,6 @@
 //! Instalar, actualizar y quitar la Barra. Todo es del usuario actual, sin permisos de administrador.
 
-use crate::{configuracion, modo};
+use crate::{configuracion, modo, novedades};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::Command;
@@ -85,6 +85,8 @@ pub fn instalar() -> Result<(), String> {
         }
     }
     let _ = Command::new(&exe).arg("--registrar").status();
+    let quitar = RegKey::predef(HKEY_CURRENT_USER).open_subkey(QUITAR);
+    novedades::apuntar(quitar.and_then(|k| k.get_value("DisplayVersion")).ok());
     let entrada = || -> std::io::Result<()> {
         let (k, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(QUITAR)?;
         k.set_value("DisplayName", &NOMBRE)?;
