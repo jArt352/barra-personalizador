@@ -1,5 +1,5 @@
 //! Qué barra se usa (la nuestra o la de Windows) y cómo se integra en el sistema:
-//! arranque al iniciar sesión, guardián que la repone si cae, y entradas en el Panel de
+//! arranque al iniciar sesión, guardián que la repone si falla, y entradas en el Panel de
 //! control, el menú Inicio y el clic derecho del escritorio. Todo es del usuario actual,
 //! sin permisos de administrador, y `quitar_registro` lo deshace.
 
@@ -23,6 +23,8 @@ const CLSID: &str = "{B7C1D0E4-5A3F-4C86-9E1B-6F2D84A7C935}";
 const NOMBRE: &str = "Barra de tareas Personalizador";
 const EVENTO: PCWSTR = w!("Local\\PersonalizadorBarraSalir");
 const MUTEX_GUARDIAN: PCWSTR = w!("Local\\PersonalizadorGuardian");
+/// Con este nombre sale en la lista de inicio.
+const INICIO: &str = "BarraPersonalizador";
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const PANEL: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\ControlPanel\NameSpace";
 const SIN_VENTANA: u32 = 0x0800_0000;
@@ -89,8 +91,14 @@ pub fn en_marcha() -> bool {
     mutex_vivo(MUTEX_GUARDIAN)
 }
 
-/// Mantiene la barra viva: si se cierra sola o la matan, la vuelve a abrir. Si falla varias
-/// veces seguidas, se rinde y devuelve la barra de Windows para no dejar a nadie sin barra.
+/// Se ha caído por un error suyo. Si la cierran a propósito (el Administrador de tareas, el antivirus…), no: quien la
+/// cierra no quiere que vuelva.
+fn fue_un_error(codigo: Option<i32>) -> bool {
+    codigo.is_some_and(|c| c == 101 || c < 0)
+}
+
+/// Abre la barra y espera. Si falla, la vuelve a abrir unas pocas veces. En cuanto se cierra de otra manera, o si
+/// sigue fallando, devuelve la barra de Windows: nadie se queda sin barra.
 pub fn guardian() {
     unsafe {
         let m = CreateMutexW(None, true, MUTEX_GUARDIAN);
@@ -98,16 +106,16 @@ pub fn guardian() {
             return;
         }
     }
-    // Al encender, Explorer dibuja su barra en cuanto puede: se oculta desde el primer momento.
+    // Al iniciar sesión, Explorer puede volver a sacar su barra en los primeros segundos.
     let fin = Arc::new(AtomicBool::new(false));
     let hilo = {
         let fin = fin.clone();
         std::thread::spawn(move || {
             let inicio = Instant::now();
-            while !fin.load(Ordering::Relaxed) && inicio.elapsed().as_secs() < 60 {
+            // Después ya vigila la propia barra.
+            while !fin.load(Ordering::Relaxed) && inicio.elapsed().as_secs() < 20 {
                 barra_de_windows(false);
-                // Explorer aparece en los primeros segundos; después ya vigila la propia barra.
-                std::thread::sleep(Duration::from_millis(if inicio.elapsed().as_secs() < 15 { 3 } else { 30 }));
+                std::thread::sleep(Duration::from_millis(30));
             }
         })
     };
@@ -120,16 +128,16 @@ pub fn guardian() {
             .ok()
             .and_then(|s| s.code());
         match codigo {
-            Some(0) => break,
             Some(YA_ESTABA) => {
                 fin.store(true, Ordering::Relaxed);
                 return;
             }
-            _ => {}
+            c if fue_un_error(c) => {}
+            _ => break,
         }
         caidas.retain(|t| t.elapsed().as_secs() < 60);
         caidas.push(Instant::now());
-        if caidas.len() > 4 {
+        if caidas.len() > 3 {
             break;
         }
         iconos_escritorio(true);
@@ -139,6 +147,8 @@ pub fn guardian() {
     let _ = hilo.join();
     barra_de_windows(true);
     iconos_escritorio(true);
+    // Sin la nuestra, la de Windows tiene que quedarse a la vista. La barra lo vuelve a poner al abrirse.
+    autoocultar(false);
 }
 
 /// La barra espera aquí el aviso de cierre ordenado.
@@ -206,55 +216,12 @@ pub fn usar_windows() {
 
 // ---------------------------------------------------------------- integración en el sistema
 
-fn xml(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
-}
-
-/// Tarea del Programador que arranca al iniciar sesión. Las apps de «Inicio» de Windows
-/// esperan en cola (más de minuto y medio con muchas apps); una tarea, no.
-fn crear_tarea() -> Result<(), String> {
-    let usuario = format!(
-        "{}\\{}",
-        std::env::var("USERDOMAIN").unwrap_or_default(),
-        std::env::var("USERNAME").unwrap_or_default()
-    );
-    let t = format!(
-        r#"<?xml version="1.0" encoding="UTF-16"?>
-<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Abre la barra de tareas del Personalizador al iniciar sesión.</Description></RegistrationInfo>
-  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{u}</UserId></LogonTrigger></Triggers>
-  <Principals><Principal id="Author"><UserId>{u}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
-  <Settings>
-    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
-    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
-    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
-    <AllowHardTerminate>false</AllowHardTerminate>
-    <StartWhenAvailable>true</StartWhenAvailable>
-    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>
-    <Enabled>true</Enabled>
-    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-    <Priority>4</Priority>
-  </Settings>
-  <Actions Context="Author"><Exec><Command>{e}</Command><Arguments>--inicio</Arguments></Exec></Actions>
-</Task>"#,
-        u = xml(&usuario),
-        e = xml(&yo().to_string_lossy())
-    );
-    let ruta = datos().join("tarea.xml");
-    let mut bytes = vec![0xFF, 0xFE];
-    bytes.extend(t.encode_utf16().flat_map(|c| c.to_le_bytes()));
-    std::fs::write(&ruta, bytes).map_err(|e| e.to_string())?;
-    let r = Command::new("schtasks")
-        .args(["/Create", "/F", "/TN", TAREA, "/XML"])
-        .arg(&ruta)
+/// Hasta la 0.5.0 arrancaba con una tarea del Programador. Si queda, se quita.
+fn quitar_tarea() {
+    let _ = Command::new("schtasks")
+        .args(["/Delete", "/F", "/TN", TAREA])
         .creation_flags(SIN_VENTANA)
         .output();
-    let _ = std::fs::remove_file(&ruta);
-    match r {
-        Ok(s) if s.status.success() => Ok(()),
-        Ok(s) => Err(String::from_utf8_lossy(&s.stderr).trim().to_string()),
-        Err(e) => Err(e.to_string()),
-    }
 }
 
 fn valor(ruta: &str, nombre: &str, v: &str) -> Result<(), String> {
@@ -302,17 +269,9 @@ pub fn registrar() -> Vec<String> {
         })
     };
 
-    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let tarea = crear_tarea();
-    if tarea.is_ok() {
-        // Ya no hace falta la cola de inicio.
-        if let Ok(k) = hkcu.open_subkey_with_flags(RUN, winreg::enums::KEY_SET_VALUE) {
-            let _ = k.delete_value("PersonalizadorBarra");
-        }
-    } else {
-        paso("inicio (alternativa)", valor(RUN, "PersonalizadorBarra", &format!("\"{exe}\" --inicio")));
-    }
-    paso("tarea", tarea);
+    // Como cualquier otro programa: sale en Configuración → Aplicaciones → Inicio, y ahí se puede apagar.
+    quitar_tarea();
+    paso("inicio", valor(RUN, INICIO, &format!("\"{exe}\" --inicio")));
 
     let c = format!(r"Software\Classes\CLSID\{CLSID}");
     let panel = valor(&c, "", NOMBRE)
@@ -336,12 +295,9 @@ pub fn registrar() -> Vec<String> {
 
 pub fn quitar_registro() {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-    let _ = Command::new("schtasks")
-        .args(["/Delete", "/F", "/TN", TAREA])
-        .creation_flags(SIN_VENTANA)
-        .output();
+    quitar_tarea();
     if let Ok(k) = hkcu.open_subkey_with_flags(RUN, winreg::enums::KEY_SET_VALUE) {
-        let _ = k.delete_value("PersonalizadorBarra");
+        let _ = k.delete_value(INICIO);
     }
     for r in [
         format!(r"Software\Classes\CLSID\{CLSID}"),
@@ -353,3 +309,15 @@ pub fn quitar_registro() {
     let _ = std::fs::remove_file(acceso_inicio());
 }
 
+#[cfg(test)]
+mod pruebas {
+    use super::fue_un_error;
+
+    #[test]
+    fn solo_insiste_si_fue_un_error() {
+        // Un fallo de Rust y uno de memoria.
+        assert!(fue_un_error(Some(101)) && fue_un_error(Some(0xC000_0005u32 as i32)));
+        // Cierre normal, Administrador de tareas y sin código.
+        assert!(!fue_un_error(Some(0)) && !fue_un_error(Some(1)) && !fue_un_error(None));
+    }
+}

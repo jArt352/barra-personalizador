@@ -10,7 +10,7 @@ Una barra de tareas flotante, de vidrio y adaptable para Windows. La original no
 - Idioma, wifi, volumen, batería, reloj y calendario.
 - Ligera: unos 23 MB de memoria, y solo se redibuja cuando algo cambia.
 - Se actualiza sola y te cuenta lo que trae cada versión.
-- Si falla varias veces seguidas, devuelve la barra de Windows.
+- Si falla varias veces seguidas, o la cierras, devuelve la barra de Windows.
 
 <img src="docs/img/colores.png" alt="La barra con tres ventanas distintas: toma los colores de cada una" width="100%">
 
@@ -49,6 +49,8 @@ guarda ni envía ninguna. Con el menú Inicio elegido no escucha nada.
 - **Cambiar de barra, posición o tamaño:** menú Inicio → **Configuración de la barra de tareas**.
 - **Actualizarla:** se hace sola. Mira si hay versión nueva al abrirse y cada 6 horas, y la instala cuando llevas un
   minuto sin tocar el equipo. Se apaga en la configuración. De la 0.1.2 o anterior hay que pasar a mano una vez.
+- **Que no arranque con Windows:** elige la barra de Windows en su configuración. También está en Configuración →
+  Aplicaciones → **Inicio**.
 - **Quitarla:** Configuración de Windows → **Aplicaciones instaladas**. Vuelve la barra de Windows.
 
 Para Windows 10 y 11. De momento solo está probada en Windows 11 con una pantalla.

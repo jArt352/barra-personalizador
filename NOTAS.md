@@ -1,10 +1,12 @@
 Novedades de la **Barra Personalizador**:
 
-- **Los colores de tu fondo de pantalla:** los botones, los paneles y lo elegido toman su color, y cambian solos si cambias de fondo. VorzLetras y VorzTokens usan el mismo. Se apaga en la configuración, para los tres a la vez.
-- **Arreglado:** el aviso de novedades de la 0.4.0 contaba las de una versión anterior.
+- **Arranca como cualquier otro programa:** está en Configuración → Aplicaciones → **Inicio**, y ahí se puede apagar. Antes usaba una tarea programada. Al encender el equipo puede tardar algo más en salir.
+- **Si la cierras, se queda cerrada** y vuelve la barra de Windows. Solo se abre sola si falla.
+- **Antivirus:** Windows Defender puso la 0.5.0 en cuarentena en un equipo (`Behavior:Win32/Persistence.A!ml`), seguramente por su manera de arrancar. Si te pasó, vuelve a salir la barra de Windows al llevar el ratón al borde de abajo.
 
 Y desde la 0.4.0:
 
+- **Los colores de tu fondo de pantalla:** los botones, los paneles y lo elegido toman su color, y cambian solos si cambias de fondo. VorzLetras y VorzTokens usan el mismo. Se apaga en la configuración, para los tres a la vez.
 - **Lanzador con buscador:** pulsa la **tecla Windows** o el botón de los cuatro cuadros, escribe «spo» y abre Spotify. También hace cuentas, abre ajustes de Windows y apaga o reinicia el equipo, preguntando antes.
 - **¿Prefieres el menú Inicio de Windows?** Clic derecho en el botón de los cuatro cuadros para volver a él.
 
