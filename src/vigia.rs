@@ -44,7 +44,10 @@ pub struct Vigia {
 
 impl Vigia {
     pub fn nuevo(avisar: impl Fn() + Send + 'static) -> Self {
-        // Lo primero que se ve ya sale completo.
+        // Lo primero que se ve ya sale completo, también los botones de los programas flotantes.
+        for (i, p) in programas::TODOS.iter().enumerate() {
+            PUESTOS[i].store(p.activo(), Ordering::Relaxed);
+        }
         let comun = Arc::new(Comun { visto: Mutex::new((ventanas_abiertas(), sistema::leer())), vez: AtomicU64::new(1), ..Default::default() });
         let c = comun.clone();
         let hilo = std::thread::spawn(move || {
@@ -100,7 +103,7 @@ fn bucle(c: &Comun, avisar: impl Fn()) {
     let mut antes = huella();
     let mut antes_archivos = archivos();
     let mut luz = (ambiente::luz(), ambiente::presencia());
-    let mut puestos = [false; 2];
+    let mut puestos = [0, 1].map(|i| PUESTOS[i].load(Ordering::Relaxed));
     let (mut escaneo, mut estado, mut flotantes) = (Instant::now(), Instant::now(), Instant::now() - Duration::from_secs(10));
     // Cuántas veces seguidas ha faltado cada programa flotante, y si llegó a verse.
     let mut faltan = [(0u32, false); 2];

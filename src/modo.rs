@@ -3,7 +3,7 @@
 //! control, el menú Inicio y el clic derecho del escritorio. Todo es del usuario actual,
 //! sin permisos de administrador, y `quitar_registro` lo deshace.
 
-use crate::{barra_de_windows, datos, iconos_escritorio};
+use crate::{a_la_vista, barra_de_windows, datos, iconos_escritorio};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::Command;
@@ -114,7 +114,10 @@ pub fn guardian() {
             let inicio = Instant::now();
             // Después ya vigila la propia barra.
             while !fin.load(Ordering::Relaxed) && inicio.elapsed().as_secs() < 20 {
-                barra_de_windows(false);
+                // La de Windows se queda hasta que la nuestra se vea: así no hay un rato sin ninguna.
+                if a_la_vista() {
+                    barra_de_windows(false);
+                }
                 std::thread::sleep(Duration::from_millis(30));
             }
         })

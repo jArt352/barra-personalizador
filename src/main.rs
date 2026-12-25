@@ -47,7 +47,7 @@ use std::sync::Arc;
 use std::time::Instant;
 use windows::core::{BOOL, HSTRING, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT, WPARAM};
-use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
+use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_CLOAK, DWMWA_CLOAKED};
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -443,6 +443,25 @@ fn soltar() {
     barra_de_windows(true);
 }
 
+/// La nuestra se está preparando y aún no se ve: mientras tanto se queda la de Windows.
+static PREPARANDO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Con `si`, Windows da la ventana por abierta pero no la enseña. Dice si lo ha aceptado.
+fn tapar(h: HWND, si: bool) -> bool {
+    let v = BOOL::from(si);
+    unsafe { DwmSetWindowAttribute(h, DWMWA_CLOAK, &v as *const _ as *const _, 4) }.is_ok()
+}
+
+/// ¿Se ve ya nuestra barra?
+fn a_la_vista() -> bool {
+    let Some(h) = mi_ventana() else { return false };
+    let mut oculta = 0u32;
+    unsafe {
+        let _ = DwmGetWindowAttribute(h, DWMWA_CLOAKED, &mut oculta as *mut _ as *mut _, 4);
+        IsWindowVisible(h).as_bool() && oculta == 0
+    }
+}
+
 fn suelta() -> bool {
     SUELTA.load(std::sync::atomic::Ordering::Relaxed)
 }
@@ -451,7 +470,7 @@ fn suelta() -> bool {
 /// no debe asomar ni cuando el cursor toca el borde de la pantalla.
 fn barra_de_windows(mostrar: bool) {
     use windows::core::{w, PCWSTR};
-    if !mostrar && suelta() {
+    if !mostrar && (suelta() || PREPARANDO.load(std::sync::atomic::Ordering::Relaxed)) {
         return;
     }
     unsafe {
@@ -1233,6 +1252,16 @@ fn mi_ventana() -> Option<HWND> {
     unsafe { FindWindowW(None, &HSTRING::from("Personalizador Dock")).ok() }
 }
 
+/// La franja que ocupa la barra en ese borde, en píxeles físicos.
+fn franja_de(borde: Borde, grosor: i32, (w, al): (i32, i32)) -> RECT {
+    match borde {
+        Borde::Izquierda => RECT { left: 0, top: 0, right: grosor, bottom: al },
+        Borde::Derecha => RECT { left: w - grosor, top: 0, right: w, bottom: al },
+        Borde::Abajo => RECT { left: 0, top: al - grosor, right: w, bottom: al },
+        Borde::Arriba => RECT { left: 0, top: 0, right: w, bottom: grosor },
+    }
+}
+
 /// Le dice a Windows que este borde es nuestro: las ventanas maximizadas no lo pisan.
 /// Devuelve la franja reservada, en píxeles físicos.
 fn reservar(h: HWND, nueva: bool, borde: Borde, grosor: i32, pantalla: (i32, i32)) -> Option<RECT> {
@@ -1251,19 +1280,13 @@ fn reservar(h: HWND, nueva: bool, borde: Borde, grosor: i32, pantalla: (i32, i32
                 }
             }
         }
-        let (w, al) = pantalla;
         abd.uEdge = match borde {
             Borde::Izquierda => ABE_LEFT,
             Borde::Abajo => ABE_BOTTOM,
             Borde::Derecha => ABE_RIGHT,
             Borde::Arriba => ABE_TOP,
         };
-        abd.rc = match borde {
-            Borde::Izquierda => RECT { left: 0, top: 0, right: grosor, bottom: al },
-            Borde::Derecha => RECT { left: w - grosor, top: 0, right: w, bottom: al },
-            Borde::Abajo => RECT { left: 0, top: al - grosor, right: w, bottom: al },
-            Borde::Arriba => RECT { left: 0, top: 0, right: w, bottom: grosor },
-        };
+        abd.rc = franja_de(borde, grosor, pantalla);
         SHAppBarMessage(ABM_QUERYPOS, &mut abd);
         match borde {
             Borde::Izquierda => abd.rc.right = abd.rc.left + grosor,
@@ -1468,6 +1491,10 @@ struct Barra {
     /// Aún se ve también la zona anterior, y con qué tamaño de ventana se recortó.
     region_doble: bool,
     region_de: (i32, i32),
+    /// Desde cuándo está tapada, al arrancar. Se destapa entera y en su sitio.
+    tapada: Option<Instant>,
+    /// Cuándo se reservó el borde por primera vez.
+    asentada: Option<Instant>,
     zoom: f32,
     zoom_aplicado: bool,
     asa: bool,
@@ -1568,6 +1595,8 @@ impl Barra {
             region: None,
             region_doble: false,
             region_de: (0, 0),
+            tapada: None,
+            asentada: None,
             zoom: cargar_ajustes().zoom,
             zoom_aplicado: false,
             asa: false,
@@ -2558,6 +2587,9 @@ impl eframe::App for Barra {
         if !self.zoom_aplicado && ctx.input(|i| i.viewport().native_pixels_per_point.is_some()) {
             ctx.set_zoom_factor(self.zoom);
             self.zoom_aplicado = true;
+            // Al volver de aquí la ventana se enseña, y aún le faltan el tamaño, el sitio y el recorte.
+            self.tapada = mi_ventana().is_some_and(|h| tapar(h, true)).then(Instant::now);
+            PREPARANDO.store(self.tapada.is_some(), std::sync::atomic::Ordering::Relaxed);
             ctx.request_repaint();
             return;
         }
@@ -2725,7 +2757,8 @@ impl eframe::App for Barra {
             self.vigia.barra(h);
         }
         // Explorer acaba de aparecer (al encender) o se ha reiniciado: hay que volver a reservar.
-        let tray = bandeja_de_windows();
+        // Reservar el borde tarda y mueve las ventanas: al arrancar, primero se enseña la barra.
+        let tray = if self.tapada.is_some() { 0 } else { bandeja_de_windows() };
         if tray != self.tray {
             self.tray = tray;
             self.tray_desde = Instant::now();
@@ -2744,6 +2777,13 @@ impl eframe::App for Barra {
             }
         }
         let grosor_reserva = ((panel + 2.0 * SEPARACION) * nativo * zoom_ef).round() as i32;
+        let pantalla = ((monitor.x * ppp).round() as i32, (monitor.y * ppp).round() as i32);
+        let en_pixeles = |r: RECT| {
+            Rect::from_min_max(pos2(r.left as f32, r.top as f32), pos2(r.right as f32, r.bottom as f32))
+        };
+        if self.tapada.is_some() {
+            self.franja = Some(en_pixeles(franja_de(borde, grosor_reserva, pantalla)));
+        }
         if let Some(h) = self.hwnd {
             if self.tray != 0 && self.reservado != Some((borde, grosor_reserva)) && self.redim.is_none() {
                 let nueva_reserva = self.reservado.is_none();
@@ -2752,12 +2792,9 @@ impl eframe::App for Barra {
                 }
                 // Windows recoloca los iconos del escritorio: se repone el orden que tenían.
                 escritorio::antes();
-                let pantalla = ((monitor.x * ppp).round() as i32, (monitor.y * ppp).round() as i32);
                 if let Some(rc) = reservar(hwnd(h), nueva_reserva, borde, grosor_reserva, pantalla) {
-                    self.franja = Some(Rect::from_min_max(
-                        pos2(rc.left as f32, rc.top as f32),
-                        pos2(rc.right as f32, rc.bottom as f32),
-                    ));
+                    self.franja = Some(en_pixeles(rc));
+                    self.asentada.get_or_insert_with(Instant::now);
                     self.reservado = Some((borde, grosor_reserva));
                     escritorio::despues(nueva_reserva);
                 }
@@ -2829,7 +2866,7 @@ impl eframe::App for Barra {
         }
 
         // Fondo adaptable, detrás de la barra.
-        if let (Some(h), Some(fr)) = (self.hwnd, self.franja) {
+        if let (Some(h), Some(fr), None) = (self.hwnd, self.franja, self.tapada) {
             let medio = (reposo - 2.0 * PAD) * ppp / 2.0;
             let c = if vertical { fr.height() / 2.0 } else { fr.width() / 2.0 };
             ambiente::poner(ambiente::Escena {
@@ -3532,7 +3569,9 @@ impl eframe::App for Barra {
                 )
             };
             // Con un vídeo o un juego a pantalla completa la barra se aparta, como la de Windows.
-            let k = if ambiente::pantalla_completa() { ((0, 0, 0, 0), None) } else { (px(reg), et.map(px)) };
+            // Recién reservado el borde, las ventanas maximizadas aún ocupan la pantalla entera: eso no cuenta.
+            let asentada = self.asentada.is_some_and(|t| t.elapsed().as_millis() > 1500);
+            let k = if asentada && ambiente::pantalla_completa() { ((0, 0, 0, 0), None) } else { (px(reg), et.map(px)) };
             let toda = px(Rect::from_min_size(egui::Pos2::ZERO, ctx.screen_rect().size()));
             let otro_tam = self.region_de != (toda.2, toda.3);
             if self.region != Some(k) || otro_tam {
@@ -3550,8 +3589,24 @@ impl eframe::App for Barra {
             }
         }
 
+        // ---- al arrancar se destapa cuando el dibujo anterior ya era el definitivo
+        if let Some(desde) = self.tapada {
+            let medida = (ctx.screen_rect().size() - nueva).abs().max_elem() < 1.5;
+            let recortada = self.region.is_some() && !self.region_doble;
+            // Si algo tarda, mejor a medias que sin barra.
+            if (medida && recortada) || desde.elapsed().as_millis() > 1500 {
+                if let Some(h) = self.hwnd.map(hwnd).or_else(mi_ventana) {
+                    tapar(h, false);
+                }
+                self.tapada = None;
+                PREPARANDO.store(false, std::sync::atomic::Ordering::Relaxed);
+                barra_de_windows(false);
+            }
+            ctx.request_repaint();
+        }
+
         // ---- desenfoque real del fondo, en una ventana auxiliar justo bajo el panel
-        if let (Some(h), Some(pr), true) = (self.hwnd, panel_vista, self.transparencia) {
+        if let (Some(h), Some(pr), true) = (self.hwnd, panel_vista, self.transparencia && self.tapada.is_none()) {
             if self.cristal.is_none() {
                 self.cristal = crear_cristal();
             }
@@ -3758,6 +3813,7 @@ fn barra() -> eframe::Result {
     if !una_sola_vez() {
         std::process::exit(modo::YA_ESTABA);
     }
+    PREPARANDO.store(true, std::sync::atomic::Ordering::Relaxed);
     // Si algo falla: se apunta qué pasó y se devuelve la barra de Windows.
     std::panic::set_hook(Box::new(|info| {
         barra_de_windows(true);
