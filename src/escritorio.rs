@@ -161,7 +161,7 @@ struct Memoria {
     area: Area,
     /// Cómo se pasó de `casa` a lo puesto.
     #[serde(default)]
-    ajuste: (Ajuste, Ajuste),
+    ejes: (Eje, Eje),
     /// La barra apagó «Alinear a la cuadrícula» (y tiene que volver a encenderla).
     apagada: bool,
 }
@@ -209,52 +209,93 @@ fn paso(v: impl Iterator<Item = i32>, normal: i32) -> i32 {
     v.windows(2).map(|p| p[1] - p[0]).filter(|d| *d >= normal / 2).min().unwrap_or(normal).min(normal * 2)
 }
 
-/// Cómo se pasa de `casa` a otra área en un eje: sumar y, si falta sitio, juntar un poco.
+/// Un grupo de columnas (o filas) seguidas, que se mueve junto: sumar y, si falta sitio, juntar un poco.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-struct Ajuste {
+struct Tramo {
+    /// Lo que ocupa en `casa`.
+    de: (i32, i32),
     suma: f32,
     por: f32,
 }
 
-impl Default for Ajuste {
-    fn default() -> Self {
-        Self { suma: 0.0, por: 1.0 }
-    }
-}
-
-impl Ajuste {
-    fn ida(self, v: i32) -> i32 {
+impl Tramo {
+    fn ida(&self, v: i32) -> i32 {
         (v as f32 * self.por + self.suma).round() as i32
     }
-    fn vuelta(self, v: i32) -> i32 {
+    fn vuelta(&self, v: i32) -> i32 {
         ((v as f32 - self.suma) / self.por).round() as i32
     }
+}
+
+/// Cómo se pasa de `casa` a otra área en un eje.
+#[derive(Clone, Default, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+struct Eje {
+    tramos: Vec<Tramo>,
+    /// Lo que se movió cada borde del área, y dónde está ahora.
+    borde: (i32, i32),
+    a: (i32, i32),
+    paso: i32,
+}
+
+impl Eje {
+    /// Cada grupo conserva la distancia al borde que tiene más cerca, como hace Windows con su barra.
     /// `antes` y `tras`: lo que ocupa la celda a cada lado del punto del icono.
     fn nuevo(v: &[i32], de: (i32, i32), a: (i32, i32), antes: i32, tras: i32) -> Self {
-        let fuera = |d: i32| v.iter().filter(|x| **x + d - antes < a.0 || **x + d + tras > a.1).count();
-        let d = [0, a.0 - de.0, a.1 - de.1].into_iter().min_by_key(|d| (fuera(*d), d.abs())).unwrap_or(0);
-        let normal = Self { suma: d as f32, por: 1.0 };
-        let (Some(min), Some(max)) = (v.iter().min(), v.iter().max()) else { return normal };
-        if fuera(d) == 0 || max == min {
-            return normal;
+        let (paso, borde) = (antes + tras, (a.0 - de.0, a.1 - de.1));
+        // Con un hueco menor, separar dos grupos podría encimarlos.
+        let hueco = paso + (borde.1 - borde.0).abs();
+        let mut v = v.to_vec();
+        v.sort_unstable();
+        let mut grupos: Vec<(i32, i32)> = vec![];
+        for x in v {
+            match grupos.last_mut() {
+                Some(g) if x - g.1 <= hueco => g.1 = x,
+                _ => grupos.push((x, x)),
+            }
         }
-        // No caben: el primero junto al borde y los demás, un poco más juntos.
-        let primero = a.0 + (min - de.0).clamp(antes, antes + tras);
-        let por = (a.1 - tras - primero) as f32 / (max - min) as f32;
-        if (0.78..1.0).contains(&por) {
-            Self { suma: primero as f32 - *min as f32 * por, por }
-        } else {
-            normal
+        let tramos = grupos
+            .into_iter()
+            .map(|(min, max)| {
+                let cabe = |d: i32| min + d - antes >= a.0 && max + d + tras <= a.1;
+                let (cerca, lejos) = if min - antes - de.0 <= de.1 - max - tras { borde } else { (borde.1, borde.0) };
+                let normal = |d: i32| Tramo { de: (min, max), suma: d as f32, por: 1.0 };
+                if let Some(d) = [cerca, lejos, 0].into_iter().find(|d| cabe(*d)) {
+                    return normal(d);
+                }
+                // No caben: el primero junto al borde y los demás, un poco más juntos.
+                let primero = a.0 + (min - de.0).clamp(antes, paso);
+                let por = (a.1 - tras - primero) as f32 / (max - min).max(1) as f32;
+                if max > min && (0.78..1.0).contains(&por) {
+                    Tramo { de: (min, max), suma: primero as f32 - min as f32 * por, por }
+                } else {
+                    normal(cerca)
+                }
+            })
+            .collect();
+        Self { tramos, borde, a, paso }
+    }
+
+    fn ida(&self, v: i32) -> i32 {
+        self.tramos.iter().find(|t| (t.de.0..=t.de.1).contains(&v)).map_or(v, |t| t.ida(v))
+    }
+
+    /// De dónde vendría algo que ahora está en `v`: con el grupo de al lado o, suelto, con su borde.
+    fn vuelta(&self, v: i32) -> i32 {
+        let lejos = |t: &Tramo| (t.ida(t.de.0) - v).max(v - t.ida(t.de.1)).max(0);
+        match self.tramos.iter().min_by_key(|t| lejos(t)).filter(|t| lejos(t) <= self.paso) {
+            Some(t) => t.vuelta(v),
+            None if v - self.a.0 <= self.a.1 - v => v - self.borde.0,
+            None => v - self.borde.1,
         }
     }
 }
 
-/// El mismo orden dentro de otra área: no se mueve nada si cabe; si no, se desplaza todo junto, y
-/// si aun así falta sitio se juntan un poco las filas. Solo cuando ni eso basta (barra muy gruesa)
+/// El mismo orden dentro de otra área: cada grupo sigue a su borde y, si falta sitio, se juntan un
+/// poco las filas. Solo cuando ni eso basta (barra muy gruesa)
 /// los que quedarían bajo la barra pasan al hueco libre más cercano.
 ///
 /// Tiene que caber la celda entera: si no, Explorer los recoloca en cuanto se toca un icono.
-fn encajar(casa: &[Icono], de: Area, a: Area) -> (Vec<Icono>, (Ajuste, Ajuste)) {
+fn encajar(casa: &[Icono], de: Area, a: Area) -> (Vec<Icono>, (Eje, Eje)) {
     let (px, py) = (paso(casa.iter().map(|i| i.x), 100), paso(casa.iter().map(|i| i.y), 110));
     // Medido: abajo Explorer pide algo más que una celda (136 px con filas cada 130).
     let (ax, tx, ay, ty) = (px / 3, px - px / 3, 2, py + 8);
@@ -262,8 +303,8 @@ fn encajar(casa: &[Icono], de: Area, a: Area) -> (Vec<Icono>, (Ajuste, Ajuste)) 
     let dentro_y = |y: i32| y - ay >= a.1 && y + ty <= a.3;
     let xs: Vec<i32> = casa.iter().map(|i| i.x).collect();
     let ys: Vec<i32> = casa.iter().map(|i| i.y).collect();
-    let mx = Ajuste::nuevo(&xs, (de.0, de.2), (a.0, a.2), ax, tx);
-    let my = Ajuste::nuevo(&ys, (de.1, de.3), (a.1, a.3), ay, ty);
+    let mx = Eje::nuevo(&xs, (de.0, de.2), (a.0, a.2), ax, tx);
+    let my = Eje::nuevo(&ys, (de.1, de.3), (a.1, a.3), ay, ty);
     let mut r: Vec<Icono> =
         casa.iter().map(|i| Icono { id: i.id.clone(), x: mx.ida(i.x), y: my.ida(i.y) }).collect();
     let (x0, y0) = match (r.iter().map(|i| i.x).min(), r.iter().map(|i| i.y).min()) {
@@ -306,7 +347,7 @@ impl Memoria {
             self.area_casa = area;
             self.puesto = ahora.to_vec();
             self.area = area;
-            self.ajuste = Default::default();
+            self.ejes = Default::default();
             return cambia;
         }
         if area != self.area || self.puesto == ahora {
@@ -315,7 +356,7 @@ impl Memoria {
         for i in ahora {
             if !self.puesto.contains(i) {
                 // Se movió estando la barra en otro borde: ese es ahora su sitio.
-                let i = Icono { id: i.id.clone(), x: self.ajuste.0.vuelta(i.x), y: self.ajuste.1.vuelta(i.y) };
+                let i = Icono { id: i.id.clone(), x: self.ejes.0.vuelta(i.x), y: self.ejes.1.vuelta(i.y) };
                 match self.casa.iter_mut().find(|c| c.id == i.id) {
                     Some(c) => *c = i,
                     None => self.casa.push(i),
@@ -431,8 +472,8 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
         if !m.casa.is_empty()
             && (m.area != area || lista_para.is_none() || (cuanto > 3000 && preparada_en.elapsed().as_secs() >= 1))
         {
-            let (sitios, ajuste) = encajar(&m.casa, m.area_casa, area);
-            m.ajuste = ajuste;
+            let (sitios, ejes) = encajar(&m.casa, m.area_casa, area);
+            m.ejes = ejes;
             m.puesto = sitios.clone();
             m.area = area;
             lista_para = Preparada::nueva(&sitios);
@@ -495,19 +536,47 @@ mod pruebas {
         }
     }
 
-    #[test]
-    fn cabe_y_no_se_mueve() {
-        let c = malla(6, 7);
-        assert_eq!(encajar(&c, IZQ, IZQ).0, c);
-        assert_eq!(encajar(&c, IZQ, (0, 0, 1920, 996)).0, c);
-        assert_eq!(encajar(&malla(15, 8), IZQ, IZQ).0, malla(15, 8));
+    fn movido(r: &[Icono], dx: i32, dy: i32) -> Vec<Icono> {
+        r.iter().map(|i| Icono { id: i.id.clone(), x: i.x + dx, y: i.y + dy }).collect()
     }
 
     #[test]
-    fn derecha_desplaza_todo_junto() {
-        let c = malla(15, 8);
-        let (r, _) = encajar(&c, IZQ, (0, 0, 1836, 1080));
-        assert!(c.iter().zip(&r).all(|(a, b)| a.x - 84 == b.x && a.y == b.y));
+    fn en_el_mismo_borde_no_se_mueven() {
+        for c in [malla(6, 7), malla(15, 8), movido(&malla(2, 3), 1573, 0)] {
+            assert_eq!(encajar(&c, IZQ, IZQ).0, c);
+        }
+    }
+
+    #[test]
+    fn ocupan_el_hueco_que_deja_la_barra() {
+        let c = malla(3, 3);
+        assert_eq!(encajar(&c, IZQ, (0, 0, 1920, 996)).0, movido(&c, -84, 0));
+        assert_eq!(encajar(&c, IZQ, (0, 0, 1836, 1080)).0, movido(&c, -84, 0));
+        assert_eq!(encajar(&c, IZQ, (0, 84, 1920, 1080)).0, movido(&c, -84, 84));
+        // Y se apartan si engorda.
+        assert_eq!(encajar(&c, IZQ, (126, 0, 1920, 1080)).0, movido(&c, 42, 0));
+    }
+
+    #[test]
+    fn cada_grupo_sigue_a_su_borde() {
+        // La papelera a la izquierda y lo demás arriba a la derecha.
+        let (a, b) = (malla(1, 1), movido(&malla(2, 3), 1573, 0));
+        let c = [a.clone(), b.clone()].concat();
+        let va = |area: Area| encajar(&c, IZQ, area).0;
+        assert_eq!(va((0, 0, 1920, 996)), [movido(&a, -84, 0), b.clone()].concat());
+        assert_eq!(va((0, 0, 1836, 1080)), movido(&c, -84, 0));
+        assert_eq!(va((0, 84, 1920, 1080)), [movido(&a, -84, 84), movido(&b, 0, 84)].concat());
+        // Abajo del todo: sube con la barra abajo y se queda con la barra arriba.
+        let d = movido(&a, 0, 930);
+        assert_eq!(encajar(&d, IZQ, (0, 0, 1920, 996)).0, movido(&d, -84, -84));
+        assert_eq!(encajar(&d, IZQ, (0, 84, 1920, 1080)).0, movido(&d, -84, 0));
+    }
+
+    #[test]
+    fn el_archivo_de_antes_sigue_valiendo() {
+        let t = r#"{"pantalla":[1920,1080],"casa":[{"id":"a","x":124,"y":2}],"area_casa":[84,0,1920,1080],"puesto":[],"area":[84,0,1920,1080],"ajuste":[{"suma":0.0,"por":1.0},{"suma":0.0,"por":1.0}],"apagada":false}"#;
+        let m: Memoria = serde_json::from_str(t).unwrap();
+        assert_eq!((m.casa.len(), m.ejes), (1, Default::default()));
     }
 
     #[test]
@@ -518,7 +587,7 @@ mod pruebas {
             assert!(r.iter().all(|i| i.y >= a.1 && i.y + 136 <= a.3), "{a:?}");
             sin_encimar(&r, 100);
             // Mismo orden, misma columna, y se puede deshacer.
-            assert!(c.iter().zip(&r).all(|(a, b)| a.x == b.x && (my.vuelta(b.y) - a.y).abs() <= 1 && mx.vuelta(b.x) == a.x));
+            assert!(c.iter().zip(&r).all(|(a, b)| a.x - 84 == b.x && (my.vuelta(b.y) - a.y).abs() <= 1 && mx.vuelta(b.x) == a.x));
         }
     }
 
@@ -527,7 +596,7 @@ mod pruebas {
         let c = malla(6, 8);
         let (r, _) = encajar(&c, IZQ, (0, 0, 1920, 800));
         assert!(r.iter().all(|i| i.y + 136 <= 800));
-        assert_eq!(c.iter().zip(&r).filter(|(a, b)| a != b).count(), 12);
+        assert_eq!(c.iter().zip(&r).filter(|(a, b)| (a.x - 84, a.y) != (b.x, b.y)).count(), 12);
         sin_encimar(&r, 90);
     }
 
@@ -536,11 +605,12 @@ mod pruebas {
         let c = malla(3, 8);
         let a = (0, 84, 1920, 1080);
         let mut m = Memoria { pantalla: pantalla(), casa: c.clone(), area_casa: IZQ, area: a, ..Default::default() };
-        (m.puesto, m.ajuste) = encajar(&c, IZQ, a);
+        (m.puesto, m.ejes) = encajar(&c, IZQ, a);
         let mut ahora = m.puesto.clone();
         assert!(!m.anotar(&ahora, a));
         (ahora[0].x, ahora[0].y) = (1000, m.puesto[3].y);
         assert!(m.anotar(&ahora, a));
+        // Suelto y más cerca del borde derecho, que no se movió.
         assert_eq!(m.casa[0].x, 1000);
         assert!((m.casa[0].y - c[3].y).abs() <= 1);
         assert_eq!(m.casa[1..], c[1..]);

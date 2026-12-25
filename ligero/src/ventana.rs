@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::HWND;
+use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::WindowsAndMessaging::IsWindowVisible;
 use winit::application::ApplicationHandler;
@@ -206,6 +207,8 @@ struct Vista {
     papel: Option<Papel>,
     entrada: Option<egui_winit::State>,
     ventana: Option<Rc<Window>>,
+    /// Aún no se ha dibujado nada en ella: Windows no la enseña.
+    tapada: bool,
 }
 
 struct Ventanas {
@@ -243,6 +246,7 @@ impl Ventanas {
                 papel: None,
                 entrada: None,
                 ventana: None,
+                tapada: false,
             },
         );
     }
@@ -252,7 +256,17 @@ impl Ventanas {
         if v.ventana.is_some() {
             return Ok(());
         }
-        let w = egui_winit::create_window(&self.ctx, el, &v.builder)?;
+        // Recién creada saldría un instante en blanco y con el marco de Windows: nace oculta y tapada,
+        // y se destapa con el primer dibujo. La principal ya se enseña por su cuenta.
+        let tapar = id != ViewportId::ROOT && v.builder.visible != Some(false);
+        let w = if tapar {
+            let w = egui_winit::create_window(&self.ctx, el, &v.builder.clone().with_visible(false))?;
+            v.tapada = tapar_ventana(&w, true);
+            w.set_visible(true);
+            w
+        } else {
+            egui_winit::create_window(&self.ctx, el, &v.builder)?
+        };
         egui_winit::update_viewport_info(&mut v.info, &self.ctx, &w, true);
         // Sin icono propio, el del programa.
         let icono = match v.builder.icon.as_deref() {
@@ -305,6 +319,9 @@ impl Ventanas {
                     s.shapes,
                     &self.texturas,
                 );
+                if std::mem::take(&mut v.tapada) {
+                    tapar_ventana(w, false);
+                }
                 e.handle_platform_output(w, s.platform_output);
                 for a in v.acciones.drain() {
                     let evento = match a {
@@ -350,6 +367,14 @@ impl Ventanas {
         self.vistas.retain(|id, _| vivas.contains(id));
         self.de.retain(|_, id| vivas.contains(id));
     }
+}
+
+/// Con `si`, Windows trata la ventana como abierta pero no la enseña. Dice si lo ha aceptado.
+fn tapar_ventana(w: &Window, si: bool) -> bool {
+    let Ok(RawWindowHandle::Win32(h)) = w.window_handle().map(|h| h.as_raw()) else { return false };
+    let v = windows::core::BOOL::from(si);
+    // SAFETY: la ventana está viva y `v` dura toda la llamada.
+    unsafe { DwmSetWindowAttribute(HWND(h.hwnd.get() as *mut _), DWMWA_CLOAK, &v as *const _ as *const _, 4) }.is_ok()
 }
 
 thread_local! {

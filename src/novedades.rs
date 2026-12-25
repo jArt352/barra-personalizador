@@ -10,7 +10,7 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Qué trae esta versión, en una o dos frases (Windows corta a los 255).
-const TEXTO: &str = "Arranca como cualquier programa, desde la lista de Inicio de Windows, y toma los colores de tu fondo. Con la tecla Windows se abre un buscador de apps, cuentas y ajustes.";
+const TEXTO: &str = "Al mover la barra, los iconos del escritorio ocupan el sitio que deja libre, sin cambiar de orden. El buscador y los menús se abren ya dibujados, sin parpadeo blanco.";
 const PAGINA: PCWSTR = w!("https://github.com/jArt352/barra-personalizador/releases/latest");
 const AVISO: u32 = WM_APP + 1;
 
