@@ -2738,15 +2738,14 @@ impl eframe::App for Barra {
         } else {
             (reposo, panel + 2.0 * PAD)
         };
-        // La ventana tiene siempre el tamaño máximo (así no se redimensiona ni parpadea);
-        // lo que se ve y se puede pulsar lo limita una región que sí cambia.
+        // La ventana tiene siempre el tamaño máximo y recorre todo el borde: así no se mueve ni parpadea, tampoco
+        // cuando se abre un programa y la barra crece. Lo que se ve y se puede pulsar lo limita una región.
         let libre = if vertical { LADO_LIBRE } else { ARRIBA_LIBRE };
-        let largo_max = reposo + BASE * (ESCALA_MAX - 1.0) * 3.0 + MENU_LIBRE;
         let grosor_max = BASE * ESCALA_MAX + 2.0 * MARGEN + 2.0 * PAD + libre + MENU_LIBRE;
-        let nueva = if vertical { vec2(grosor_max, largo_max) } else { vec2(largo_max, grosor_max) };
         // Siempre del tamaño que tendría con el zoom máximo, en píxeles: al cambiar el zoom la
         // ventana no se redimensiona (eso era lo que hacía parpadear).
-        let nueva = nueva * (ZOOM_MAX / ctx.zoom_factor());
+        let grosor_max = grosor_max * (ZOOM_MAX / ctx.zoom_factor());
+        let nueva = if vertical { vec2(grosor_max, monitor.y) } else { vec2(monitor.x, grosor_max) };
 
         // Reservar el borde (cuando la ventana ya existe).
         if self.hwnd.is_none() {
@@ -3571,6 +3570,9 @@ impl eframe::App for Barra {
             // Con un vídeo o un juego a pantalla completa la barra se aparta, como la de Windows.
             // Recién reservado el borde, las ventanas maximizadas aún ocupan la pantalla entera: eso no cuenta.
             let asentada = self.asentada.is_some_and(|t| t.elapsed().as_millis() > 1500);
+            if !asentada && ambiente::pantalla_completa() {
+                ctx.request_repaint_after(std::time::Duration::from_millis(250));
+            }
             let k = if asentada && ambiente::pantalla_completa() { ((0, 0, 0, 0), None) } else { (px(reg), et.map(px)) };
             let toda = px(Rect::from_min_size(egui::Pos2::ZERO, ctx.screen_rect().size()));
             let otro_tam = self.region_de != (toda.2, toda.3);
@@ -3874,6 +3876,8 @@ fn barra() -> eframe::Result {
             buscar_apps(4);
             novedades::contar();
             programas::TODOS.iter().for_each(|p| p.adelantar_inicio());
+            let ctx = cc.egui_ctx.clone();
+            ambiente::al_cambiar(move || ctx.request_repaint());
             Ok(Box::new(Barra::nueva(&cc.egui_ctx)))
         }),
     )

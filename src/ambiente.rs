@@ -62,6 +62,15 @@ pub fn pantalla_completa() -> bool {
     COMPLETA.load(Ordering::Relaxed)
 }
 
+/// A quién se avisa en cuanto algo pasa a ocupar toda la pantalla, o deja de hacerlo.
+static AVISO: Mutex<Option<Box<dyn Fn() + Send>>> = Mutex::new(None);
+
+pub fn al_cambiar(f: impl Fn() + Send + 'static) {
+    if let Ok(mut a) = AVISO.lock() {
+        *a = Some(Box::new(f));
+    }
+}
+
 pub fn poner(e: Escena) {
     static HILO: Once = Once::new();
     if let Ok(mut m) = ESCENA.lock() {
@@ -187,6 +196,26 @@ unsafe fn marco(h: HWND) -> Option<RECT> {
         return None;
     }
     (r.right - r.left > 220 && r.bottom - r.top > 160).then_some(r)
+}
+
+/// La ventana de delante ocupa toda la pantalla.
+unsafe fn es_completa() -> bool {
+    let (sw, sh) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+    marco(GetForegroundWindow()).is_some_and(|r| r.left <= 0 && r.top <= 0 && r.right >= sw && r.bottom >= sh)
+}
+
+/// Espera, pero no más de lo que tarde algo en ocupar toda la pantalla o en dejarla.
+unsafe fn esperar(ms: u64, completa: bool) {
+    let paso = if completa || sin_tocar() < 2000 { 40 } else { 100 };
+    let mut queda = ms;
+    while queda > 0 {
+        let t = queda.min(paso);
+        std::thread::sleep(Duration::from_millis(t));
+        queda -= t;
+        if es_completa() != completa {
+            return;
+        }
+    }
 }
 
 /// Una ventana que llega al límite de la franja: por dónde y a qué distancia.
@@ -544,6 +573,8 @@ unsafe fn bucle() {
     let mut tomadas = 0u32;
     let mut muestra = Instant::now();
     let mut reloj = Instant::now();
+    // La franja está escondida y hay que volver a ponerla.
+    let mut falta = false;
     let mut distinto = Instant::now(); // la última vez que el límite cambió de color
     loop {
         let mut m = MSG::default();
@@ -575,11 +606,29 @@ unsafe fn bucle() {
         let tramo = puesta.is_none_or(|p| p.tramo != e.tramo);
         puesta = Some(e);
 
-        let (sw, sh) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
-        let completa = marco(GetForegroundWindow())
-            .is_some_and(|r| r.left <= 0 && r.top <= 0 && r.right >= sw && r.bottom >= sh);
-        COMPLETA.store(completa, Ordering::Relaxed);
-        let ahora = if e.activo && !completa { vecinas(&e) } else { vec![] };
+        falta |= mover;
+        let completa = es_completa();
+        if COMPLETA.swap(completa, Ordering::Relaxed) != completa {
+            if completa {
+                let _ = ShowWindow(h, SW_HIDE);
+            } else {
+                // Vuelve con los colores que tenía, y se miran otra vez cuando acabe la animación.
+                desde = Instant::now();
+                tomadas = tomadas.min(1);
+            }
+            falta = true;
+            if let Some(f) = AVISO.lock().ok().as_ref().and_then(|a| a.as_ref()) {
+                f();
+            }
+            // Explorer aprovecha el cambio para enseñar su barra.
+            crate::vigilar_barra_de_windows(1500);
+        }
+        if completa {
+            esperar(500, true);
+            reloj = Instant::now();
+            continue;
+        }
+        let ahora = if e.activo { vecinas(&e) } else { vec![] };
         if ahora.is_empty() {
             meta.presencia = 0.0;
             ultimas.clear();
@@ -627,10 +676,10 @@ unsafe fn bucle() {
         let dt = reloj.elapsed().as_secs_f32().min(0.05);
         reloj = Instant::now();
         let d = actual.distancia(&meta);
-        if mover || tramo {
+        if falta || tramo {
             pintado = None;
         }
-        if d > 0.6 || mover || tramo {
+        if d > 0.6 || falta || tramo {
             if d > 0.6 {
                 // Entre ventanas, con calma; dentro de la misma, casi al momento.
                 let tarda = if desde.elapsed().as_millis() < 900 { 0.17 } else { 0.07 };
@@ -641,7 +690,7 @@ unsafe fn bucle() {
             if let Some(l) = lienzo.as_mut() {
                 pintar(h, l, &e, &actual, &mut pintado);
             }
-            if mover {
+            if std::mem::take(&mut falta) {
                 // Justo debajo de la barra y por encima de las ventanas.
                 let _ = SetWindowPos(
                     h,
@@ -656,7 +705,7 @@ unsafe fn bucle() {
             // Dentro de la misma ventana bastan menos pasos.
             std::thread::sleep(Duration::from_millis(if desde.elapsed().as_millis() < 900 { 14 } else { 28 }));
         } else {
-            std::thread::sleep(Duration::from_millis(if completa || sin_tocar() > 2000 { 200 } else { 90 }));
+            esperar(if sin_tocar() > 2000 { 200 } else { 90 }, false);
         }
     }
 }
