@@ -1,5 +1,9 @@
 Novedades de la **Barra Personalizador**:
 
+- **Los clics junto a la barra ya no se pierden:** al apartar despacio el ratón de un icono, la zona de al lado se quedaba tapada aunque el icono ya se hubiera achicado. Ahora se libera al momento.
+
+Desde la 0.5.4:
+
 - **Las ventanas maximizadas respetan la barra:** a veces un programa como ChatGPT se quedaba ocupando toda la pantalla, con los botones cortados, y la barra se escondía. Ahora la ventana vuelve sola a su sitio y la barra sigue a la vista.
 
 Desde la 0.5.3:

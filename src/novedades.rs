@@ -10,7 +10,7 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Qué trae esta versión, en una o dos frases (Windows corta a los 255).
-const TEXTO: &str = "Si una ventana maximizada se queda ocupando el sitio de la barra, vuelve sola a su tamaño. La barra ya no se esconde por error en ese caso.";
+const TEXTO: &str = "Al apartar el ratón de un icono ya se puede hacer clic enseguida en lo que hay junto a la barra. Antes esa zona se quedaba tapada.";
 const PAGINA: PCWSTR = w!("https://github.com/jArt352/barra-personalizador/releases/latest");
 const AVISO: u32 = WM_APP + 1;
 
