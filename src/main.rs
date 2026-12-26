@@ -2573,6 +2573,16 @@ fn hora_y_fecha() -> (String, String) {
     )
 }
 
+/// Distancia del cursor al panel, hacia fuera de su borde, y a lo largo desde el centro de la barra.
+fn desde_el_borde(borde: Borde, r: Rect, p: egui::Pos2) -> (f32, f32) {
+    match borde {
+        Borde::Abajo => (r.bottom() - PAD - p.y, p.x - r.center().x),
+        Borde::Izquierda => (p.x - r.left() - PAD, p.y - r.center().y),
+        Borde::Derecha => (r.right() - PAD - p.x, p.y - r.center().y),
+        Borde::Arriba => (p.y - r.top() - PAD, p.x - r.center().x),
+    }
+}
+
 impl eframe::App for Barra {
     fn clear_color(&self, _v: &egui::Visuals) -> [f32; 4] {
         [0.0, 0.0, 0.0, 0.0]
@@ -2725,18 +2735,33 @@ impl eframe::App for Barra {
 
         // ---- tamaño y sitio de la ventana: justa en reposo, mayor mientras se usa
         let moviendo = huecos.iter().any(|h| {
-            self.escala.get(&h.clave).is_some_and(|s| *s > 1.01) || self.rebote.contains_key(&h.clave)
+            self.escala.get(&h.clave).is_some_and(|s| *s > 1.01)
         });
-        let grande = puntero.is_some() || menu || moviendo;
         let reposo = largo_reposo(n);
         let panel = BASE + 2.0 * MARGEN;
-        let (largo, grosor) = if grande {
+        // Solo cuenta el ratón sobre lo que se ve. El sitio de la etiqueta y del saltito también es de la ventana: si
+        // contara, al salir despacio la barra seguiría grande y taparía los clics de lo que tiene al lado.
+        let max_esc = huecos.iter().filter_map(|h| self.escala.get(&h.clave)).fold(1.0f32, |a, b| a.max(*b));
+        let alcance_icono = panel.max(MARGEN + BASE * max_esc) + 1.0;
+        let (encima, asomado) = puntero.map_or((false, false), |p| {
+            let (cruz, desvio) = desde_el_borde(borde, ctx.screen_rect(), p);
+            let a_lo_largo = desvio.abs() <= reposo / 2.0;
+            ((a_lo_largo && cruz <= panel) || ctx.input(|i| i.pointer.any_down()), a_lo_largo && cruz <= alcance_icono)
+        });
+        let saltando = huecos.iter().any(|h| self.rebote.contains_key(&h.clave));
+        let holgada = encima || menu || saltando || self.arrastre.is_some();
+        let grande = holgada || asomado || moviendo;
+        let quieta = panel + 2.0 * PAD;
+        let (largo, grosor) = if holgada {
             (
                 reposo + BASE * (ESCALA_MAX - 1.0) * 3.0 + if menu { MENU_LIBRE } else { 0.0 },
                 BASE * ESCALA_MAX + 2.0 * MARGEN + 2.0 * PAD + ARRIBA_LIBRE + if menu { MENU_LIBRE } else { 0.0 },
             )
+        } else if grande {
+            // Lo justo para el icono ampliado.
+            (reposo, quieta.max(PAD + MARGEN + BASE * ESCALA_MAX + 4.0))
         } else {
-            (reposo, panel + 2.0 * PAD)
+            (reposo, quieta)
         };
         // La ventana tiene siempre el tamaño máximo y recorre todo el borde: así no se mueve ni parpadea, tampoco
         // cuando se abre un programa y la barra crece. Lo que se ve y se puede pulsar lo limita una región.
@@ -2916,23 +2941,13 @@ impl eframe::App for Barra {
 
                 // Distancia del cursor hacia fuera desde el borde del panel: solo se amplía
                 // cuando está sobre la barra, no sobre un menú o una etiqueta.
-                let hacia_fuera = |p: egui::Pos2| match borde {
-                    Borde::Abajo => r.bottom() - PAD - p.y,
-                    Borde::Izquierda => p.x - r.left() - PAD,
-                    Borde::Derecha => r.right() - PAD - p.x,
-                    Borde::Arriba => p.y - r.top() - PAD,
-                };
-                let max_esc = huecos
-                    .iter()
-                    .map(|h| *self.escala.get(&h.clave).unwrap_or(&1.0))
-                    .fold(1.0f32, f32::max);
                 let sobre_barra = puntero.filter(|p| {
-                    let cruz = hacia_fuera(*p);
+                    let cruz = desde_el_borde(borde, r, *p).0;
                     let largo = a_lo_largo(*p);
                     !self.asa
                         && self.arrastre.is_none()
                         && cruz >= -2.0
-                        && cruz <= panel + BASE * (max_esc - 1.0) + 2.0
+                        && cruz <= alcance_icono
                         && largo >= inicio - MARGEN - GRIP
                         && largo <= inicio + total_reposo + MARGEN
                 });
