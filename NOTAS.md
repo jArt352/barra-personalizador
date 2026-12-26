@@ -1,5 +1,11 @@
 Novedades de la **Barra Personalizador**:
 
+- **Pantalla completa sin esperas:** cuando un programa ocupa toda la pantalla, la barra se aparta enseguida, y vuelve al momento al salir. Antes tardaba más de medio segundo.
+- **No salta al abrir o cerrar programas:** la barra crece y encoge en su sitio, sin verse cortada.
+- **Aparece entera al arrancar:** se enseña cuando ya tiene su tamaño y su sitio, y hasta entonces sigue la barra de Windows.
+
+Desde la 0.5.2:
+
 - **Los iconos del escritorio se adaptan al mover la barra:** cada grupo conserva el orden y su distancia al borde más cercano. Antes volvían al sitio anterior y quedaba un hueco donde había estado la barra.
 - **Sin parpadeo blanco:** el buscador, los menús y «Añadir a la barra» se abren ya dibujados.
 
@@ -7,7 +13,7 @@ Desde la 0.5.1:
 
 - **Arranca como cualquier otro programa:** está en Configuración → Aplicaciones → **Inicio**, y ahí se puede apagar. Antes usaba una tarea programada. Al encender el equipo puede tardar algo más en salir.
 - **Si la cierras, se queda cerrada** y vuelve la barra de Windows. Solo se abre sola si falla.
-- **Antivirus:** Windows Defender puso la 0.5.0 en cuarentena en un equipo (`Behavior:Win32/Persistence.A!ml`), seguramente por su manera de arrancar. Si te pasó, vuelve a salir la barra de Windows al llevar el ratón al borde de abajo.
+- **Antivirus:** Windows Defender puso la 0.5.0 y la 0.5.2 en cuarentena en un equipo. Microsoft revisó la 0.5.2, respondió que **no es malware** y retiró la detección. Si te pasó, actualiza Defender e instala esta versión. Mientras tanto, la barra de Windows vuelve a salir al llevar el ratón al borde de abajo.
 
 Y desde la 0.4.0:
 

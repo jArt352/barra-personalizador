@@ -1,6 +1,6 @@
 [package]
 name = "personalizador-dock"
-version = "0.5.2"
+version = "0.5.3"
 edition = "2021"
 description = "Barra de tareas flotante, de vidrio y adaptable para Windows. La original se recupera con un clic."
 license = "MIT"
