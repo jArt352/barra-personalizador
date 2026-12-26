@@ -7,7 +7,7 @@
 
 use crate::vigia::sin_tocar;
 use crate::Borde;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 use std::sync::{Mutex, Once};
 use std::time::{Duration, Instant};
 use windows::core::w;
@@ -198,10 +198,103 @@ unsafe fn marco(h: HWND) -> Option<RECT> {
     (r.right - r.left > 220 && r.bottom - r.top > 160).then_some(r)
 }
 
+/// Una ventana que no se dejó recolocar: se queda como está.
+static REBELDE: AtomicIsize = AtomicIsize::new(0);
+
+/// Dónde debería estar una ventana maximizada que pisa el borde de la barra, o nada si está bien.
+/// Pasa cuando el borde se reserva y el programa va lento: Windows no llega a encogerla.
+unsafe fn descolocada(h: HWND) -> Option<RECT> {
+    if !IsZoomed(h).as_bool() || !IsWindowVisible(h).as_bool() || REBELDE.load(Ordering::Relaxed) == h.0 as isize {
+        return None;
+    }
+    // A pantalla completa de verdad se quitan el marco, y algunas solo el título: esas no se tocan.
+    let estilo = GetWindowLongW(h, GWL_STYLE) as u32;
+    if estilo & WS_THICKFRAME.0 == 0 {
+        return None;
+    }
+    let mut clase = [0u16; 32];
+    let n = GetClassNameW(h, &mut clase) as usize;
+    let clase = String::from_utf16_lossy(&clase[..n]);
+    if clase == "ApplicationFrameWindow" {
+        return None;
+    }
+    // Chrome y los programas hechos con Electron siempre quitan el marco a pantalla completa.
+    if estilo & WS_CAPTION.0 != WS_CAPTION.0 && !clase.starts_with("Chrome_WidgetWin") {
+        let mut recorte = RECT::default();
+        if GetWindowRgnBox(h, &mut recorte).0 <= NULLREGION.0 {
+            return None;
+        }
+    }
+    let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+    let mut r = RECT::default();
+    if !GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mut mi).as_bool() || GetWindowRect(h, &mut r).is_err() {
+        return None;
+    }
+    encajar(r, mi.rcMonitor, mi.rcWork)
+}
+
+/// El sitio de una ventana maximizada que ocupa el monitor entero cuando hay un borde reservado.
+fn encajar(r: RECT, m: RECT, t: RECT) -> Option<RECT> {
+    let llena = r.left <= m.left && r.top <= m.top && r.right >= m.right && r.bottom >= m.bottom;
+    (llena && t != m).then(|| RECT {
+        left: r.left + t.left - m.left,
+        top: r.top + t.top - m.top,
+        right: r.right + t.right - m.right,
+        bottom: r.bottom + t.bottom - m.bottom,
+    })
+}
+
+/// Las descolocadas que se van viendo: desde cuándo y cuántas veces se han movido ya.
+#[derive(Default)]
+struct Descolocadas(Vec<(isize, Instant, u32)>);
+
+impl Descolocadas {
+    unsafe fn mirar(&mut self, h: HWND) {
+        let id = h.0 as isize;
+        let Some(r) = descolocada(h) else {
+            self.0.retain(|d| d.0 != id);
+            return;
+        };
+        let Some(d) = self.0.iter_mut().find(|d| d.0 == id) else {
+            self.0.push((id, Instant::now(), 0));
+            return;
+        };
+        // Se le da tiempo a Windows, que normalmente lo hace solo.
+        if d.1.elapsed().as_millis() < 350 {
+            return;
+        }
+        if d.2 >= 4 {
+            REBELDE.store(id, Ordering::Relaxed);
+            return;
+        }
+        (d.1, d.2) = (Instant::now(), d.2 + 1);
+        let _ = SetWindowPos(
+            h,
+            None,
+            r.left,
+            r.top,
+            r.right - r.left,
+            r.bottom - r.top,
+            SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS,
+        );
+    }
+
+    unsafe fn mirar_todas(&mut self) {
+        let mut h = GetTopWindow(None).ok();
+        for _ in 0..600 {
+            let Some(q) = h else { break };
+            self.mirar(q);
+            h = GetWindow(q, GW_HWNDNEXT).ok();
+        }
+        self.0.retain(|d| IsWindow(Some(HWND(d.0 as *mut _))).as_bool());
+    }
+}
+
 /// La ventana de delante ocupa toda la pantalla.
 unsafe fn es_completa() -> bool {
     let (sw, sh) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
-    marco(GetForegroundWindow()).is_some_and(|r| r.left <= 0 && r.top <= 0 && r.right >= sw && r.bottom >= sh)
+    let h = GetForegroundWindow();
+    marco(h).is_some_and(|r| r.left <= 0 && r.top <= 0 && r.right >= sw && r.bottom >= sh) && descolocada(h).is_none()
 }
 
 /// Espera, pero no más de lo que tarde algo en ocupar toda la pantalla o en dejarla.
@@ -575,6 +668,8 @@ unsafe fn bucle() {
     let mut reloj = Instant::now();
     // La franja está escondida y hay que volver a ponerla.
     let mut falta = false;
+    let mut descolocadas = Descolocadas::default();
+    let (mut reservada, mut repaso) = (Instant::now(), Instant::now());
     let mut distinto = Instant::now(); // la última vez que el límite cambió de color
     loop {
         let mut m = MSG::default();
@@ -607,6 +702,15 @@ unsafe fn bucle() {
         puesta = Some(e);
 
         falta |= mover;
+        if mover {
+            reservada = Instant::now();
+        }
+        // Tras reservar el borde se repasan todas las ventanas; después basta con la de delante.
+        if reservada.elapsed().as_secs() < 15 && repaso.elapsed().as_millis() > 400 {
+            repaso = Instant::now();
+            descolocadas.mirar_todas();
+        }
+        descolocadas.mirar(GetForegroundWindow());
         let completa = es_completa();
         if COMPLETA.swap(completa, Ordering::Relaxed) != completa {
             if completa {
@@ -713,6 +817,19 @@ unsafe fn bucle() {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn la_maximizada_vuelve_a_su_sitio() {
+        let r = |left, top, right, bottom| RECT { left, top, right, bottom };
+        let m = r(0, 0, 1920, 1080);
+        // Con el marco por fuera de la pantalla y sin él; la barra a la derecha, a la izquierda y arriba.
+        assert_eq!(encajar(r(-9, -9, 1929, 1089), m, r(0, 0, 1836, 1080)), Some(r(-9, -9, 1845, 1089)));
+        assert_eq!(encajar(m, m, r(84, 0, 1920, 1080)), Some(r(84, 0, 1920, 1080)));
+        assert_eq!(encajar(m, m, r(0, 84, 1920, 1080)), Some(r(0, 84, 1920, 1080)));
+        // Ya en su sitio, o sin ningún borde reservado.
+        assert_eq!(encajar(r(-9, -9, 1845, 1089), m, r(0, 0, 1836, 1080)), None);
+        assert_eq!(encajar(m, m, m), None);
+    }
 
     #[test]
     fn junto_a_la_ventana_es_su_color() {
