@@ -10,7 +10,7 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Qué trae esta versión, en una o dos frases (Windows corta a los 255).
-const TEXTO: &str = "Con un programa a pantalla completa, la barra se aparta y vuelve al momento. Ya no salta al abrir o cerrar programas, y al encender el equipo aparece entera y en su sitio.";
+const TEXTO: &str = "Si una ventana maximizada se queda ocupando el sitio de la barra, vuelve sola a su tamaño. La barra ya no se esconde por error en ese caso.";
 const PAGINA: PCWSTR = w!("https://github.com/jArt352/barra-personalizador/releases/latest");
 const AVISO: u32 = WM_APP + 1;
 

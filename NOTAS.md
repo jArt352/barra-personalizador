@@ -1,5 +1,9 @@
 Novedades de la **Barra Personalizador**:
 
+- **Las ventanas maximizadas respetan la barra:** a veces un programa como ChatGPT se quedaba ocupando toda la pantalla, con los botones cortados, y la barra se escondía. Ahora la ventana vuelve sola a su sitio y la barra sigue a la vista.
+
+Desde la 0.5.3:
+
 - **Pantalla completa sin esperas:** cuando un programa ocupa toda la pantalla, la barra se aparta enseguida, y vuelve al momento al salir. Antes tardaba más de medio segundo.
 - **No salta al abrir o cerrar programas:** la barra crece y encoge en su sitio, sin verse cortada.
 - **Aparece entera al arrancar:** se enseña cuando ya tiene su tamaño y su sitio, y hasta entonces sigue la barra de Windows.
