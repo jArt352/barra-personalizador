@@ -106,7 +106,7 @@ fn reparto(n: usize, vertical: bool, pantalla: egui::Vec2) -> (usize, usize) {
 
 /// Al pulsar en una ventana recortada que no toma el foco, Windows le pinta encima su barra de título. Aquí no hay
 /// marco que pintar ni que activar.
-unsafe extern "system" fn sin_marco(h: HWND, msg: u32, w: WPARAM, l: LPARAM, _: usize, _: usize) -> LRESULT {
+pub unsafe extern "system" fn sin_marco(h: HWND, msg: u32, w: WPARAM, l: LPARAM, _: usize, _: usize) -> LRESULT {
     // Sin nombre en la documentación: con ellos el tema dibuja el título y el borde.
     const TITULO_DEL_TEMA: u32 = 0xAE;
     const BORDE_DEL_TEMA: u32 = 0xAF;
@@ -173,6 +173,10 @@ impl Abiertas {
 impl Miniaturas {
     pub fn de(&self, clave: &str) -> bool {
         self.abiertas.as_ref().is_some_and(|a| a.clave == clave)
+    }
+
+    pub fn a_la_vista(&self) -> bool {
+        self.abiertas.is_some()
     }
 
     fn cerrar(&mut self) {

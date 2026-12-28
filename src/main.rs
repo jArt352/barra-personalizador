@@ -1572,6 +1572,7 @@ struct Barra {
     saliendo: bool,
     menu_abierto: Option<menu::Abierto>,
     miniaturas: miniaturas::Miniaturas,
+    novedades: novedades::Novedades,
     panel_cierre: Option<(Panel, Instant)>,
     mes: (i32, u32),
     ancla_reloj: egui::Pos2,
@@ -1671,6 +1672,7 @@ impl Barra {
             saliendo: false,
             menu_abierto: None,
             miniaturas: Default::default(),
+            novedades: Default::default(),
             panel_cierre: None,
             mes: (2026, 1),
             ancla_reloj: pos2(0.0, 0.0),
@@ -3869,6 +3871,8 @@ impl eframe::App for Barra {
             && self.tapada.is_none()
             && !ambiente::pantalla_completa();
         self.miniaturas_ui(ctx, &huecos, icono_sobre, pulsado, libre);
+        let libre = libre && !self.miniaturas.a_la_vista();
+        self.novedades_ui(ctx, libre);
         if self.lanzador.abierto() {
             if let Ok(g) = APPS.lock() {
                 self.lanzador.poner_apps(&g);
@@ -4003,7 +4007,6 @@ fn barra() -> eframe::Result {
             poner_estilo(&cc.egui_ctx);
             modo::escuchar_salida(cc.egui_ctx.clone());
             buscar_apps(4);
-            novedades::contar();
             programas::TODOS.iter().for_each(|p| p.adelantar_inicio());
             let ctx = cc.egui_ctx.clone();
             ambiente::al_cambiar(move || ctx.request_repaint());
