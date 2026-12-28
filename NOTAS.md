@@ -1,5 +1,11 @@
 Novedades de la **Barra Personalizador**:
 
+- **Menú completo en cada icono:** el clic derecho ofrece las tareas propias del programa («Nueva ventana de incógnito»), lo abierto hace poco, ejecutar como administrador, abrir la ubicación del archivo, propiedades y «Finalizar tarea».
+- **Elegir ventana:** si un programa tiene varias abiertas, al pulsar su icono sale la lista para ir a la que se quiera.
+- **Etiquetas enteras en la bandeja:** las del wifi, el volumen y las demás ya no se cortan con la barra en un lateral.
+
+Desde la 0.5.5:
+
 - **Los clics junto a la barra ya no se pierden:** al apartar despacio el ratón de un icono, la zona de al lado se quedaba tapada aunque el icono ya se hubiera achicado. Ahora se libera al momento.
 
 Desde la 0.5.4:
