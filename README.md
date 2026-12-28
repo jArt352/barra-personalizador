@@ -4,6 +4,7 @@ Una barra de tareas flotante, de vidrio y adaptable para Windows. La original no
 
 - Lanzador con buscador: apps, cuentas, ajustes de Windows, apagar o reiniciar.
 - Apps ancladas y abiertas, que se reordenan arrastrándolas.
+- Miniaturas en vivo de las ventanas abiertas al pasar el ratón por un icono.
 - Se coloca en cualquier borde de la pantalla y se le cambia el tamaño.
 - Continúa los colores de la ventana que tenga al lado, sin que se note el límite.
 - Toma el color de tu fondo de pantalla, el mismo que [VorzLetras](https://github.com/jArt352/vorzletras) y [VorzTokens](https://github.com/jArt352/vorztokens). Se puede apagar.

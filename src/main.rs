@@ -19,6 +19,7 @@ mod iconos;
 mod instalar;
 mod lanzador;
 mod menu;
+mod miniaturas;
 mod modo;
 mod novedades;
 mod nueva;
@@ -45,7 +46,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use windows::core::{BOOL, HSTRING, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_CLOAK, DWMWA_CLOAKED};
@@ -426,7 +427,7 @@ fn vigilar_barra_de_windows(ms: u64) {
             let ahora = unsafe { GetTickCount64() };
             if ahora < VIGILAR_HASTA.load(Ordering::Relaxed) {
                 barra_de_windows(false);
-                std::thread::sleep(std::time::Duration::from_millis(2));
+                std::thread::sleep(Duration::from_millis(2));
             } else {
                 std::thread::park(); // hasta que se vuelva a pedir
             }
@@ -1223,21 +1224,26 @@ fn estilo_de_sistema(h: HWND, sin_foco: bool) {
 /// Recorta un panel con esquinas redondeadas, lo saca de Alt+Tab y le da el foco (la barra no
 /// lo toma nunca): así se cierra al pulsar fuera o con Escape.
 fn vestir_panel(titulo: &str, ancho: f32, alto: f32, radio: f32) -> bool {
-    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
     unsafe {
         let Ok(h) = FindWindowW(windows::core::PCWSTR::null(), &HSTRING::from(titulo)) else { return false };
-        let d = radio.round() as i32 * 2;
-        let rgn = CreateRoundRectRgn(0, 0, ancho.round() as i32 + 1, alto.round() as i32 + 1, d, d);
+        recortar_panel(h, ancho.round() as i32, alto.round() as i32, radio.round() as i32, false);
+        let _ = SetForegroundWindow(h);
+        true
+    }
+}
+
+fn recortar_panel(h: HWND, ancho: i32, alto: i32, radio: i32, sin_foco: bool) {
+    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
+    unsafe {
+        let rgn = CreateRoundRectRgn(0, 0, ancho + 1, alto + 1, radio * 2, radio * 2);
         let _ = SetWindowRgn(h, Some(rgn), true);
-        estilo_de_sistema(h, false);
+        estilo_de_sistema(h, sin_foco);
         // Con la ventana recortada, Windows pinta a veces una barra de título antigua por encima: sin título, no.
         let e = GetWindowLongPtrW(h, GWL_STYLE) as u32;
         let n = e & !(WS_CAPTION | WS_SYSMENU | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX).0;
         if n != e {
             SetWindowLongPtrW(h, GWL_STYLE, n as isize);
         }
-        let _ = SetForegroundWindow(h);
-        true
     }
 }
 
@@ -1377,7 +1383,7 @@ static APPS: std::sync::Mutex<Vec<Entrada>> = std::sync::Mutex::new(Vec::new());
 
 fn buscar_apps(espera: u64) {
     std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_secs(espera));
+        std::thread::sleep(Duration::from_secs(espera));
         win::iniciar_com();
         let v = apps_instaladas();
         if let Ok(mut g) = APPS.lock() {
@@ -1458,8 +1464,6 @@ enum Accion {
     Quitar(String),
     Anclar(String, String),
     CerrarVentanas(Vec<isize>),
-    /// Traer delante una ventana concreta.
-    Traer(isize),
     /// Terminar el programa de esas ventanas sin esperar a que responda.
     Finalizar(Vec<isize>),
     Tarea(tareas::Tarea),
@@ -1567,8 +1571,7 @@ struct Barra {
     ajustes_de: Option<std::time::SystemTime>,
     saliendo: bool,
     menu_abierto: Option<menu::Abierto>,
-    /// Qué icono enseñó su lista de ventanas y cuándo se cerró: otro clic en él la cierra, no la reabre.
-    lista_de: (String, Option<Instant>),
+    miniaturas: miniaturas::Miniaturas,
     panel_cierre: Option<(Panel, Instant)>,
     mes: (i32, u32),
     ancla_reloj: egui::Pos2,
@@ -1616,7 +1619,7 @@ impl Barra {
             escala: HashMap::new(),
             rebote: HashMap::new(),
             ventanas: vec![],
-            ultimo_escaneo: Instant::now() - std::time::Duration::from_secs(10),
+            ultimo_escaneo: Instant::now() - Duration::from_secs(10),
             ventana: vec2(0.0, 0.0),
             posicion: pos2(-1.0, -1.0),
             franja: None,
@@ -1636,7 +1639,7 @@ impl Barra {
             cand_tex: HashMap::new(),
             busca: String::new(),
             sistema: sistema::Estado::default(),
-            ultimo_sistema: Instant::now() - std::time::Duration::from_secs(10),
+            ultimo_sistema: Instant::now() - Duration::from_secs(10),
             desenfoque: None,
             cristal: None,
             transparencia: false,
@@ -1667,7 +1670,7 @@ impl Barra {
             ajustes_de: None,
             saliendo: false,
             menu_abierto: None,
-            lista_de: Default::default(),
+            miniaturas: Default::default(),
             panel_cierre: None,
             mes: (2026, 1),
             ancla_reloj: pos2(0.0, 0.0),
@@ -1704,26 +1707,9 @@ impl Barra {
         d
     }
 
-    /// Arma la lista de huecos: Inicio, ancladas, abiertas sin anclar y «+».
-    /// Las ventanas abiertas de un programa, con la que está en uso marcada.
-    fn menu_ventanas(&self, h: &Hueco) -> Vec<menu::Nodo> {
-        let frente = unsafe { GetForegroundWindow().0 as isize };
-        let mut v = vec![];
-        for id in &h.ventanas {
-            let titulo = self.ventanas.iter().find(|w| w.id == *id).map_or(h.nombre.as_str(), |w| &w.titulo);
-            let (t, a) = (corto(titulo, 56), Accion::Traer(*id));
-            v.push(if *id == frente { menu::Nodo::Marcada(t, a) } else { menu::Nodo::Orden(t, a) });
-        }
-        v
-    }
-
     /// El menú de un programa: lo mismo que ofrece la barra de Windows.
     fn menu_app(&mut self, h: &Hueco) -> Vec<menu::Nodo> {
         let mut v = vec![];
-        if h.ventanas.len() > 1 {
-            v = self.menu_ventanas(h);
-            v.push(menu::Nodo::Raya);
-        }
         let suya = h.ventanas.first().and_then(|id| self.ventanas.iter().find(|w| w.id == *id)).map(|w| w.exe.clone());
         let destino = self.destino(&h.ruta);
         let exe = suya.unwrap_or_else(|| destino.clone());
@@ -1770,6 +1756,7 @@ impl Barra {
         v
     }
 
+    /// Arma la lista de huecos: Inicio, ancladas, abiertas sin anclar y «+».
     fn huecos(&mut self) -> Vec<Hueco> {
         // Windows las da según cuál está encima; aquí, siempre en el orden en que aparecieron.
         let mut ventanas = self.ventanas.clone();
@@ -2360,7 +2347,7 @@ impl Barra {
                 if !self.panel_recortado {
                     self.panel_recortado = vestir_panel(&titulo, ix * ppp, iy * ppp, 20.0 * ppp);
                 }
-                ctx.request_repaint_after(std::time::Duration::from_millis(500));
+                ctx.request_repaint_after(Duration::from_millis(500));
             },
         );
         if cerrar {
@@ -2819,7 +2806,7 @@ impl eframe::App for Barra {
                 self.cargador.pedir(&h.ruta, iconos::LADO);
                 let ya = std::time::Instant::now();
                 for ms in [500, 3000, 15000] {
-                    self.repaso.push((ya + std::time::Duration::from_millis(ms), h.ruta.clone()));
+                    self.repaso.push((ya + Duration::from_millis(ms), h.ruta.clone()));
                 }
             }
         }
@@ -3025,6 +3012,8 @@ impl eframe::App for Barra {
         let mut menu_nuevo: Option<Vec<menu::Nodo>> = None;
         let mut panel_vista: Option<Rect> = None;
         let mut region_vista: Option<(Rect, Option<Rect>)> = None;
+        let mut icono_sobre: Option<(usize, Rect)> = None;
+        let mut pulsado: Option<(usize, Rect)> = None;
         let (hora, fecha) = hora_y_fecha();
 
         egui::CentralPanel::default()
@@ -3405,14 +3394,11 @@ impl eframe::App for Barra {
                     if resp.hovered() && self.arrastre.is_none() {
                         etiqueta = Some((i, rect));
                     }
-                    if resp.clicked() && h.ventanas.len() > 1 {
-                        // Con varias abiertas se elige cuál, como en la barra de Windows.
-                        let recien = self.lista_de.1.is_none_or(|t| t.elapsed().as_millis() < 400);
-                        if self.lista_de.0 != h.clave || !recien {
-                            menu_nuevo = Some(self.menu_ventanas(h));
-                            self.lista_de = (h.clave.clone(), None);
-                        }
-                    } else if resp.clicked() {
+                    if resp.clicked() {
+                        pulsado = Some((i, rect));
+                    }
+                    // Con varias abiertas se elige cuál en las miniaturas.
+                    if resp.clicked() && h.ventanas.len() < 2 {
                         accion = Some(match h.tipo {
                             Tipo::Inicio if self.boton_lanzador => Accion::Lanzador,
                             Tipo::Inicio => Accion::Inicio,
@@ -3616,7 +3602,9 @@ impl eframe::App for Barra {
                 // ---- etiqueta: nombre y, si lo hay, el título de la ventana debajo
                 // Ella misma dice cuánto sitio ocupa, y ese sitio se añade a la zona que se ve.
                 let mut etiqueta_caja: Option<Rect> = None;
-                let etiqueta = etiqueta.map(|(i, rect)| {
+                icono_sobre = etiqueta;
+                // Con las miniaturas a la vista, el nombre sobra.
+                let etiqueta = etiqueta.filter(|(i, _)| !self.miniaturas.de(&huecos[*i].clave)).map(|(i, rect)| {
                     let h = &huecos[i];
                     let mut titulo: Option<String> = None;
                     if let Some(w) = h.ventanas.first().and_then(|id| self.ventanas.iter().find(|w| w.id == *id)) {
@@ -3695,7 +3683,7 @@ impl eframe::App for Barra {
             // Recién reservado el borde, las ventanas maximizadas aún ocupan la pantalla entera: eso no cuenta.
             let asentada = self.asentada.is_some_and(|t| t.elapsed().as_millis() > 1500);
             if !asentada && ambiente::pantalla_completa() {
-                ctx.request_repaint_after(std::time::Duration::from_millis(250));
+                ctx.request_repaint_after(Duration::from_millis(250));
             }
             let k = if asentada && ambiente::pantalla_completa() { ((0, 0, 0, 0), None) } else { (px(reg), et.map(px)) };
             let toda = px(Rect::from_min_size(egui::Pos2::ZERO, ctx.screen_rect().size()));
@@ -3762,7 +3750,6 @@ impl eframe::App for Barra {
         }
         if let Some(r) = self.menu_abierto.as_mut().and_then(|m| m.elegida()) {
             self.menu_abierto = None;
-            self.lista_de.1 = Some(Instant::now());
             if r.is_some() {
                 accion = r;
             }
@@ -3815,7 +3802,6 @@ impl eframe::App for Barra {
                 self.rebote.insert(huecos[i].clave.clone(), 0.0);
             }
             Some(Accion::Activar(i)) => activar(huecos[i].ventanas[0]),
-            Some(Accion::Traer(id)) => traer(id),
             Some(Accion::Finalizar(ids)) => finalizar(&ids),
             Some(Accion::Tarea(t)) => tareas::ejecutar(&t, windows::core::PCWSTR::null()),
             Some(Accion::ComoAdministrador(ruta)) => tareas::ejecutar(
@@ -3874,6 +3860,15 @@ impl eframe::App for Barra {
             self.selector_ui(ctx);
         }
         self.panel_ui(ctx);
+        let libre = self.menu_abierto.is_none()
+            && self.arrastre.is_none()
+            && self.panel.is_none()
+            && !self.asa
+            && !self.selector
+            && !self.lanzador.abierto()
+            && self.tapada.is_none()
+            && !ambiente::pantalla_completa();
+        self.miniaturas_ui(ctx, &huecos, icono_sobre, pulsado, libre);
         if self.lanzador.abierto() {
             if let Ok(g) = APPS.lock() {
                 self.lanzador.poner_apps(&g);
@@ -3903,8 +3898,8 @@ impl eframe::App for Barra {
             // En reposo la despierta el vigía. Lo de aquí es para repasar su sitio y los iconos.
             let ya = Instant::now();
             let repaso = self.repaso.iter().map(|r| r.0.saturating_duration_since(ya)).min();
-            let tope = std::time::Duration::from_millis(if posado || self.panel.is_some() || self.lanzador.abierto() { 120 } else { 2000 });
-            ctx.request_repaint_after(repaso.map_or(tope, |r| r.max(std::time::Duration::from_millis(100)).min(tope)));
+            let tope = Duration::from_millis(if posado || self.panel.is_some() || self.lanzador.abierto() { 120 } else { 2000 });
+            ctx.request_repaint_after(repaso.map_or(tope, |r| r.max(Duration::from_millis(100)).min(tope)));
         }
     }
 }
