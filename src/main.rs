@@ -24,6 +24,7 @@ mod novedades;
 mod nueva;
 mod programas;
 mod sistema;
+mod tareas;
 mod tono;
 mod vigia;
 mod win;
@@ -50,7 +51,7 @@ use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_CLOAK, DWMWA_CLOAKED};
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::System::Threading::{
-    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    OpenProcess, TerminateProcess, PROCESS_TERMINATE, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{keybd_event, KEYEVENTF_KEYUP};
 use windows::Win32::UI::Shell::{
@@ -901,6 +902,7 @@ fn exe_del_proceso(pid: u32) -> String {
 
 struct Hija {
     pid_marco: u32,
+    pid: u32,
     exe: String,
 }
 
@@ -912,6 +914,7 @@ unsafe extern "system" fn cada_hija(h: HWND, lp: LPARAM) -> BOOL {
         let e = exe_del_proceso(pid);
         if !e.is_empty() {
             b.exe = e;
+            b.pid = pid;
             return BOOL(0);
         }
     }
@@ -919,12 +922,12 @@ unsafe extern "system" fn cada_hija(h: HWND, lp: LPARAM) -> BOOL {
 }
 
 /// Las apps de la Tienda viven dentro de «ApplicationFrameHost»: la real es una ventana hija.
-fn exe_real_de_marco(h: HWND, pid_marco: u32) -> String {
-    let mut b = Hija { pid_marco, exe: String::new() };
+fn real_de_marco(h: HWND, pid_marco: u32) -> Hija {
+    let mut b = Hija { pid_marco, pid: 0, exe: String::new() };
     unsafe {
         let _ = EnumChildWindows(Some(h), Some(cada_hija), LPARAM(&mut b as *mut Hija as isize));
     }
-    b.exe
+    b
 }
 
 /// Nombre «de verdad» de un programa (la descripción que trae el propio .exe).
@@ -1018,7 +1021,7 @@ unsafe extern "system" fn cada_ventana(h: HWND, lp: LPARAM) -> BOOL {
     if exe.ends_with("applicationframehost.exe") {
         // Minimizada, una app de la Store deja de decir quién es: se recuerda.
         static VISTAS: std::sync::Mutex<Vec<(isize, String)>> = std::sync::Mutex::new(Vec::new());
-        let real = exe_real_de_marco(h, pid).to_lowercase();
+        let real = real_de_marco(h, pid).exe.to_lowercase();
         if let Ok(mut m) = VISTAS.lock() {
             let id = h.0 as isize;
             if !real.is_empty() && !real.ends_with("applicationframehost.exe") {
@@ -1050,28 +1053,63 @@ fn ventanas_abiertas() -> Vec<Ventana> {
 }
 
 /// Trae la ventana al frente; si ya está al frente, la minimiza.
-fn activar(ids: &[isize]) {
+fn activar(id: isize) {
     unsafe {
-        let frente = GetForegroundWindow().0 as isize;
-        let pos = ids.iter().position(|&i| i == frente);
-        let objetivo = match pos {
-            Some(p) if ids.len() > 1 => ids[(p + 1) % ids.len()],
-            Some(p) => {
-                let h = hwnd(ids[p]);
-                if !IsIconic(h).as_bool() {
-                    let _ = ShowWindow(h, SW_MINIMIZE);
-                    return;
-                }
-                ids[p]
-            }
-            None => ventanas_abiertas().iter().map(|w| w.id).find(|i| ids.contains(i)).unwrap_or(ids[0]),
-        };
-        let h = hwnd(objetivo);
+        let h = hwnd(id);
+        if GetForegroundWindow() == h && !IsIconic(h).as_bool() {
+            let _ = ShowWindow(h, SW_MINIMIZE);
+            return;
+        }
+    }
+    traer(id);
+}
+
+fn traer(id: isize) {
+    unsafe {
+        let h = hwnd(id);
         if IsIconic(h).as_bool() {
             let _ = ShowWindow(h, SW_RESTORE);
         }
         let _ = SetForegroundWindow(h);
     }
+}
+
+/// El Explorador es también el escritorio: terminarlo dejaría a Windows sin él. Lo mismo el marco que
+/// comparten las apps de la Tienda.
+fn se_puede_finalizar(exe: &str) -> bool {
+    let n = exe.rsplit('\\').next().unwrap_or_default().to_lowercase();
+    !n.is_empty() && !matches!(n.as_str(), "explorer.exe" | "applicationframehost.exe")
+}
+
+/// Como «Finalizar tarea» de Windows: termina los programas de esas ventanas aunque no respondan.
+fn finalizar(ids: &[isize]) {
+    let mut pids: HashSet<u32> = HashSet::new();
+    for &i in ids {
+        let mut pid = 0u32;
+        unsafe { GetWindowThreadProcessId(hwnd(i), Some(&mut pid)) };
+        let mut exe = exe_del_proceso(pid);
+        if exe.to_lowercase().ends_with("\\applicationframehost.exe") {
+            let b = real_de_marco(hwnd(i), pid);
+            (pid, exe) = (b.pid, b.exe);
+        }
+        if pid != 0 && pid != std::process::id() && se_puede_finalizar(&exe) {
+            pids.insert(pid);
+        }
+    }
+    for pid in pids {
+        unsafe {
+            if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, pid) {
+                let _ = TerminateProcess(h, 1);
+                let _ = CloseHandle(h);
+            }
+        }
+    }
+}
+
+/// Un texto que quepa en un menú.
+fn corto(t: &str, max: usize) -> String {
+    let t = t.replace(['\t', '\n', '\r'], " ");
+    if t.chars().count() > max { t.chars().take(max - 1).collect::<String>().trim_end().to_string() + "…" } else { t }
 }
 
 fn cerrar_ventanas(ids: &[isize]) {
@@ -1420,6 +1458,14 @@ enum Accion {
     Quitar(String),
     Anclar(String, String),
     CerrarVentanas(Vec<isize>),
+    /// Traer delante una ventana concreta.
+    Traer(isize),
+    /// Terminar el programa de esas ventanas sin esperar a que responda.
+    Finalizar(Vec<isize>),
+    Tarea(tareas::Tarea),
+    ComoAdministrador(String),
+    MostrarEnCarpeta(String),
+    Propiedades(String),
     Borde(Borde),
     Zoom(f32),
     Reloj,
@@ -1521,6 +1567,8 @@ struct Barra {
     ajustes_de: Option<std::time::SystemTime>,
     saliendo: bool,
     menu_abierto: Option<menu::Abierto>,
+    /// Qué icono enseñó su lista de ventanas y cuándo se cerró: otro clic en él la cierra, no la reabre.
+    lista_de: (String, Option<Instant>),
     panel_cierre: Option<(Panel, Instant)>,
     mes: (i32, u32),
     ancla_reloj: egui::Pos2,
@@ -1619,6 +1667,7 @@ impl Barra {
             ajustes_de: None,
             saliendo: false,
             menu_abierto: None,
+            lista_de: Default::default(),
             panel_cierre: None,
             mes: (2026, 1),
             ancla_reloj: pos2(0.0, 0.0),
@@ -1656,6 +1705,71 @@ impl Barra {
     }
 
     /// Arma la lista de huecos: Inicio, ancladas, abiertas sin anclar y «+».
+    /// Las ventanas abiertas de un programa, con la que está en uso marcada.
+    fn menu_ventanas(&self, h: &Hueco) -> Vec<menu::Nodo> {
+        let frente = unsafe { GetForegroundWindow().0 as isize };
+        let mut v = vec![];
+        for id in &h.ventanas {
+            let titulo = self.ventanas.iter().find(|w| w.id == *id).map_or(h.nombre.as_str(), |w| &w.titulo);
+            let (t, a) = (corto(titulo, 56), Accion::Traer(*id));
+            v.push(if *id == frente { menu::Nodo::Marcada(t, a) } else { menu::Nodo::Orden(t, a) });
+        }
+        v
+    }
+
+    /// El menú de un programa: lo mismo que ofrece la barra de Windows.
+    fn menu_app(&mut self, h: &Hueco) -> Vec<menu::Nodo> {
+        let mut v = vec![];
+        if h.ventanas.len() > 1 {
+            v = self.menu_ventanas(h);
+            v.push(menu::Nodo::Raya);
+        }
+        let suya = h.ventanas.first().and_then(|id| self.ventanas.iter().find(|w| w.id == *id)).map(|w| w.exe.clone());
+        let destino = self.destino(&h.ruta);
+        let exe = suya.unwrap_or_else(|| destino.clone());
+        let id = tareas::identificador(h.ventanas.first().map(|i| hwnd(*i)), &h.ruta, &destino, &exe);
+        v.push(menu::Nodo::DelPrograma(id, exe.clone()));
+        if !h.ruta.is_empty() {
+            v.push(menu::orden(&h.nombre, Accion::AbrirRuta(h.ruta.clone())));
+        }
+        let es = |n: &str| h.nombre.to_lowercase().contains(n) || h.ruta.to_lowercase().contains(n);
+        let suyo = if es("spotify") {
+            Some(&programas::LETRAS)
+        } else if es("claude") || es("chatgpt") {
+            Some(&programas::USO)
+        } else {
+            None
+        };
+        if let Some(p) = suyo.filter(|p| p.instalado()) {
+            v.push(menu::orden(&format!("{} {}", if p.visible() { "Ocultar" } else { "Mostrar" }, p.corto), Accion::VerPrograma(p)));
+        }
+        // Los archivos de las apps de la Tienda no se pueden abrir por su cuenta.
+        if exe.ends_with(".exe") && !exe.contains("\\windowsapps\\") && !exe.ends_with("\\applicationframehost.exe") {
+            v.push(menu::Nodo::Grupo(
+                "Más opciones".into(),
+                vec![
+                    menu::orden("Ejecutar como administrador", Accion::ComoAdministrador(exe.clone())),
+                    menu::orden("Abrir ubicación del archivo", Accion::MostrarEnCarpeta(exe.clone())),
+                    menu::orden("Propiedades", Accion::Propiedades(exe.clone())),
+                ],
+            ));
+        }
+        if h.anclado {
+            v.push(menu::orden("Desanclar de la barra", Accion::Quitar(h.ruta.clone())));
+        } else if !h.ruta.is_empty() {
+            v.push(menu::orden("Anclar a la barra", Accion::Anclar(h.nombre.clone(), h.ruta.clone())));
+        }
+        if !h.ventanas.is_empty() {
+            v.push(menu::Nodo::Raya);
+            if se_puede_finalizar(&exe) {
+                v.push(menu::orden("Finalizar tarea", Accion::Finalizar(h.ventanas.clone())));
+            }
+            let t = if h.ventanas.len() == 1 { "Cerrar ventana" } else { "Cerrar todas las ventanas" };
+            v.push(menu::orden(t, Accion::CerrarVentanas(h.ventanas.clone())));
+        }
+        v
+    }
+
     fn huecos(&mut self) -> Vec<Hueco> {
         // Windows las da según cuál está encima; aquí, siempre en el orden en que aparecieron.
         let mut ventanas = self.ventanas.clone();
@@ -3291,7 +3405,14 @@ impl eframe::App for Barra {
                     if resp.hovered() && self.arrastre.is_none() {
                         etiqueta = Some((i, rect));
                     }
-                    if resp.clicked() {
+                    if resp.clicked() && h.ventanas.len() > 1 {
+                        // Con varias abiertas se elige cuál, como en la barra de Windows.
+                        let recien = self.lista_de.1.is_none_or(|t| t.elapsed().as_millis() < 400);
+                        if self.lista_de.0 != h.clave || !recien {
+                            menu_nuevo = Some(self.menu_ventanas(h));
+                            self.lista_de = (h.clave.clone(), None);
+                        }
+                    } else if resp.clicked() {
                         accion = Some(match h.tipo {
                             Tipo::Inicio if self.boton_lanzador => Accion::Lanzador,
                             Tipo::Inicio => Accion::Inicio,
@@ -3307,29 +3428,7 @@ impl eframe::App for Barra {
                     } else if resp.secondary_clicked() {
                         let mut v = vec![];
                         if h.tipo == Tipo::App {
-                            if !h.ruta.is_empty() {
-                                v.push(menu::orden(&h.nombre, Accion::AbrirRuta(h.ruta.clone())));
-                                v.push(menu::Nodo::Raya);
-                            }
-                            let es = |n: &str| h.nombre.to_lowercase().contains(n) || h.ruta.to_lowercase().contains(n);
-                            let suyo = if es("spotify") { Some(&programas::LETRAS) } else if es("claude") || es("chatgpt") { Some(&programas::USO) } else { None };
-                            if let Some(p) = suyo.filter(|p| p.instalado()) {
-                                v.push(menu::orden(&format!("{} {}", if p.visible() { "Ocultar" } else { "Mostrar" }, p.corto), Accion::VerPrograma(p)));
-                                v.push(menu::Nodo::Raya);
-                            }
-                            if h.anclado {
-                                v.push(menu::orden("Desanclar de la barra", Accion::Quitar(h.ruta.clone())));
-                            } else if !h.ruta.is_empty() {
-                                v.push(menu::orden("Anclar a la barra", Accion::Anclar(h.nombre.clone(), h.ruta.clone())));
-                            }
-                            match h.ventanas.len() {
-                                0 => {}
-                                1 => v.push(menu::orden("Cerrar ventana", Accion::CerrarVentanas(h.ventanas.clone()))),
-                                _ => v.push(menu::orden(
-                                    "Cerrar todas las ventanas",
-                                    Accion::CerrarVentanas(h.ventanas.clone()),
-                                )),
-                            }
+                            v = self.menu_app(h);
                         } else {
                             v.push(menu::orden("Añadir una app…", Accion::Mas));
                             v.push(menu_mover(borde));
@@ -3347,6 +3446,7 @@ impl eframe::App for Barra {
                     Stroke::new(1.0f32, blanco(34)),
                 );
                 let x_ban = x_div + 1.0 + SEPARACION;
+                let mut etiqueta_bandeja: Option<(String, Rect)> = None;
                 {
                     let st = self.sistema.clone();
                     let medio = panel / 2.0;
@@ -3465,8 +3565,8 @@ impl eframe::App for Barra {
                                 None => String::new(),
                             },
                         };
-                        if !texto.is_empty() {
-                            resp.on_hover_text(texto);
+                        if sobre && !texto.is_empty() && !menu && self.panel.is_none() {
+                            etiqueta_bandeja = Some((texto, zona));
                         }
                         a += largo_k;
                     }
@@ -3514,8 +3614,9 @@ impl eframe::App for Barra {
                 }
 
                 // ---- etiqueta: nombre y, si lo hay, el título de la ventana debajo
+                // Ella misma dice cuánto sitio ocupa, y ese sitio se añade a la zona que se ve.
                 let mut etiqueta_caja: Option<Rect> = None;
-                if let Some((i, rect)) = etiqueta {
+                let etiqueta = etiqueta.map(|(i, rect)| {
                     let h = &huecos[i];
                     let mut titulo: Option<String> = None;
                     if let Some(w) = h.ventanas.first().and_then(|id| self.ventanas.iter().find(|w| w.id == *id)) {
@@ -3526,7 +3627,15 @@ impl eframe::App for Barra {
                     } else if h.ventanas.len() > 1 {
                         titulo = Some(format!("{} ventanas abiertas", h.ventanas.len()));
                     }
-                    let g1 = ui.painter().layout_no_wrap(h.nombre.clone(), FontId::proportional(14.5), TEXTO);
+                    (h.nombre.clone(), titulo, rect)
+                });
+                // Las de la bandeja llevan el detalle debajo: «Wi-Fi conectado · señal 80 %».
+                let etiqueta = etiqueta.or(etiqueta_bandeja.map(|(t, zona)| match t.split_once(" · ") {
+                    Some((nombre, detalle)) => (nombre.to_string(), Some(detalle.to_string()), zona),
+                    None => (t, None, zona),
+                }));
+                if let Some((nombre, titulo, rect)) = etiqueta {
+                    let g1 = ui.painter().layout_no_wrap(nombre, FontId::proportional(14.5), TEXTO);
                     let g2 = titulo.map(|t| ui.painter().layout_no_wrap(t, FontId::proportional(12.0), TENUE));
                     let ancho = g1.size().x.max(g2.as_ref().map(|g| g.size().x).unwrap_or(0.0));
                     let alto = g1.size().y + g2.as_ref().map(|g| g.size().y + 2.0).unwrap_or(0.0);
@@ -3653,6 +3762,7 @@ impl eframe::App for Barra {
         }
         if let Some(r) = self.menu_abierto.as_mut().and_then(|m| m.elegida()) {
             self.menu_abierto = None;
+            self.lista_de.1 = Some(Instant::now());
             if r.is_some() {
                 accion = r;
             }
@@ -3704,7 +3814,16 @@ impl eframe::App for Barra {
                 abrir(&huecos[i].ruta);
                 self.rebote.insert(huecos[i].clave.clone(), 0.0);
             }
-            Some(Accion::Activar(i)) => activar(&huecos[i].ventanas),
+            Some(Accion::Activar(i)) => activar(huecos[i].ventanas[0]),
+            Some(Accion::Traer(id)) => traer(id),
+            Some(Accion::Finalizar(ids)) => finalizar(&ids),
+            Some(Accion::Tarea(t)) => tareas::ejecutar(&t, windows::core::PCWSTR::null()),
+            Some(Accion::ComoAdministrador(ruta)) => tareas::ejecutar(
+                &tareas::Tarea { ruta, ..Default::default() },
+                windows::core::w!("runas"),
+            ),
+            Some(Accion::MostrarEnCarpeta(r)) => win::mostrar_en_carpeta(&r),
+            Some(Accion::Propiedades(r)) => win::propiedades(&r),
             Some(Accion::Quitar(ruta)) => {
                 // Si sigue abierta, se queda en el mismo sitio aunque ya no esté anclada.
                 let d = self.destino(&ruta);

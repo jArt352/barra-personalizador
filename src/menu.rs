@@ -1,10 +1,11 @@
 //! Menús de clic derecho con el menú del propio Windows, en oscuro: se colocan sin salirse de
 //! la pantalla, se cierran al pulsar fuera y se manejan con el teclado, como los del sistema.
 
-use crate::{Accion, Borde};
+use crate::{corto, tareas, Accion, Borde};
 use std::sync::mpsc::{channel, Receiver};
 use windows::core::{w, HSTRING, PCSTR, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -15,6 +16,9 @@ pub enum Nodo {
     Marcada(String, Accion),
     Grupo(String, Vec<Nodo>),
     Raya,
+    /// Las tareas y los recientes de un programa (su identificador y su archivo). Se leen al abrir el menú, en
+    /// su hilo: la primera vez Windows puede tardar medio segundo.
+    DelPrograma(String, String),
 }
 
 pub fn orden(t: &str, a: Accion) -> Nodo {
@@ -23,16 +27,15 @@ pub fn orden(t: &str, a: Accion) -> Nodo {
 
 /// Un menú abierto: cuando se elige algo, `elegida` devuelve la acción.
 pub struct Abierto {
-    acciones: Vec<Accion>,
-    aviso: Receiver<usize>,
+    aviso: Receiver<Option<Accion>>,
 }
 
 impl Abierto {
     /// None = sigue abierto; Some(None) = cerrado sin elegir.
     pub fn elegida(&mut self) -> Option<Option<Accion>> {
         match self.aviso.try_recv() {
-            Ok(0) | Err(std::sync::mpsc::TryRecvError::Disconnected) => Some(None),
-            Ok(n) => Some(Some(self.acciones.swap_remove(n - 1))),
+            Ok(a) => Some(a),
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => Some(None),
             Err(_) => None,
         }
     }
@@ -47,9 +50,9 @@ enum Fila {
 fn preparar(nodos: Vec<Nodo>, acciones: &mut Vec<Accion>) -> Vec<Fila> {
     // «&» subraya la letra siguiente en los menús de Windows.
     let txt = |t: String| HSTRING::from(t.replace('&', "&&"));
-    nodos
-        .into_iter()
-        .map(|n| match n {
+    let mut filas = vec![];
+    for n in nodos {
+        filas.push(match n {
             Nodo::Orden(t, a) => {
                 acciones.push(a);
                 Fila::Orden(txt(t), acciones.len(), false)
@@ -60,8 +63,29 @@ fn preparar(nodos: Vec<Nodo>, acciones: &mut Vec<Accion>) -> Vec<Fila> {
             }
             Nodo::Grupo(t, v) => Fila::Grupo(txt(t), preparar(v, acciones)),
             Nodo::Raya => Fila::Raya,
-        })
-        .collect()
+            Nodo::DelPrograma(id, exe) => {
+                filas.extend(preparar(del_programa(&id, &exe), acciones));
+                continue;
+            }
+        });
+    }
+    filas
+}
+
+fn del_programa(id: &str, exe: &str) -> Vec<Nodo> {
+    let l = tareas::listas(id, exe);
+    let tarea = |t: tareas::Tarea| Nodo::Orden(corto(&t.titulo, 48), Accion::Tarea(t));
+    let grupos: Vec<Nodo> =
+        l.grupos.into_iter().map(|(t, v)| Nodo::Grupo(corto(&t, 48), v.into_iter().map(tarea).collect())).collect();
+    let tareas: Vec<Nodo> = l.tareas.into_iter().take(10).map(tarea).collect();
+    let mut v = vec![];
+    for parte in [grupos, tareas] {
+        if !parte.is_empty() {
+            v.extend(parte);
+            v.push(Nodo::Raya);
+        }
+    }
+    v
 }
 
 /// Menús oscuros (la misma llamada que usan el Explorador y el Bloc de notas).
@@ -116,10 +140,16 @@ unsafe fn montar(filas: &[Fila]) -> Option<HMENU> {
 
 /// Abre el menú junto a la barra (`franja` en píxeles), a la altura del cursor.
 pub fn abrir(nodos: Vec<Nodo>, borde: Borde, franja: (i32, i32, i32, i32), ctx: eframe::egui::Context) -> Abierto {
-    let mut acciones = vec![];
-    let filas = preparar(nodos, &mut acciones);
     let (tx, aviso) = channel();
+    let mut p = Default::default();
+    let _ = unsafe { GetCursorPos(&mut p) };
     std::thread::spawn(move || unsafe {
+        let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+        let mut acciones = vec![];
+        let filas = preparar(nodos, &mut acciones);
+        if com {
+            CoUninitialize();
+        }
         oscuro();
         let previa = GetForegroundWindow();
         let mut n = 0;
@@ -145,8 +175,6 @@ pub fn abrir(nodos: Vec<Nodo>, borde: Borde, franja: (i32, i32, i32, i32), ctx: 
                 GetAsyncKeyState(k.0 as i32); // lo pulsado antes de abrirlo no cuenta
             }
             SetTimer(Some(h), 1, 30, Some(vigilar));
-            let mut p = Default::default();
-            let _ = GetCursorPos(&mut p);
             let (x, y, lado) = match borde {
                 Borde::Izquierda => (franja.2, p.y, TPM_LEFTALIGN | TPM_VCENTERALIGN),
                 Borde::Derecha => (franja.0, p.y, TPM_RIGHTALIGN | TPM_VCENTERALIGN),
@@ -164,8 +192,8 @@ pub fn abrir(nodos: Vec<Nodo>, borde: Borde, franja: (i32, i32, i32, i32), ctx: 
             let _ = DestroyMenu(m);
             let _ = DestroyWindow(h);
         }
-        let _ = tx.send(n);
+        let _ = tx.send((n > 0).then(|| acciones.swap_remove(n - 1)));
         ctx.request_repaint();
     });
-    Abierto { acciones, aviso }
+    Abierto { aviso }
 }

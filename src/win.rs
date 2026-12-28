@@ -124,7 +124,7 @@ pub fn primera_instancia() -> bool {
 
 // ---------------------------------------------------------------- apps de Microsoft Store
 
-fn nombre_item(it: &IShellItem, tipo: SIGDN) -> Option<String> {
+pub fn nombre_item(it: &IShellItem, tipo: SIGDN) -> Option<String> {
     unsafe {
         let p = it.GetDisplayName(tipo).ok()?;
         let s = p.to_string().ok();
@@ -577,6 +577,19 @@ pub fn abrir_enlace(url: &str) -> Result<(), String> {
 
 pub fn abrir_en_explorador(ruta: &Path) {
     let _ = std::process::Command::new("explorer.exe").arg(ruta).spawn();
+}
+
+/// Abre la carpeta de un archivo con él ya seleccionado.
+pub fn mostrar_en_carpeta(ruta: &str) {
+    use std::os::windows::process::CommandExt;
+    let _ = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{ruta}\"")).spawn();
+}
+
+/// La ventana de propiedades de un archivo, la misma del Explorador.
+pub fn propiedades(ruta: &str) {
+    unsafe {
+        let _ = SHObjectProperties(None, SHOP_FILEPATH, &h(ruta), PCWSTR::null());
+    }
 }
 
 pub fn carpeta_conocida(id: &GUID) -> Option<PathBuf> {
