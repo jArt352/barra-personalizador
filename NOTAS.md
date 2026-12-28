@@ -1,5 +1,9 @@
 Novedades de la **Barra Personalizador**:
 
+- **Panel de novedades:** después de cada actualización sale junto a la barra lo que ha cambiado. No interrumpe y se queda hasta que se cierra. Sustituye a la notificación de Windows.
+
+Desde la 0.5.7:
+
 - **Miniaturas de las ventanas abiertas:** al pasar el ratón por un icono se ve cada ventana en vivo, con su título. Un clic lleva a ella y la X, o el botón central del ratón, la cierra.
 - **Varias ventanas del mismo programa:** al pulsar el icono salen todas para elegir. Se ven hasta 12 a la vez; al resto se pasa con la rueda o con las flechas del pie.
 
