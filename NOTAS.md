@@ -1,7 +1,11 @@
 Novedades de la **Barra Personalizador**:
 
+- **Miniaturas de las ventanas abiertas:** al pasar el ratón por un icono se ve cada ventana en vivo, con su título. Un clic lleva a ella y la X, o el botón central del ratón, la cierra.
+- **Varias ventanas del mismo programa:** al pulsar el icono salen todas para elegir. Se ven hasta 12 a la vez; al resto se pasa con la rueda o con las flechas del pie.
+
+Desde la 0.5.6:
+
 - **Menú completo en cada icono:** el clic derecho ofrece las tareas propias del programa («Nueva ventana de incógnito»), lo abierto hace poco, ejecutar como administrador, abrir la ubicación del archivo, propiedades y «Finalizar tarea».
-- **Elegir ventana:** si un programa tiene varias abiertas, al pulsar su icono sale la lista para ir a la que se quiera.
 - **Etiquetas enteras en la bandeja:** las del wifi, el volumen y las demás ya no se cortan con la barra en un lateral.
 
 Desde la 0.5.5:

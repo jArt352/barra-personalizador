@@ -10,7 +10,7 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Qué trae esta versión, en una o dos frases (Windows corta a los 255).
-const TEXTO: &str = "El clic derecho en un icono ofrece ahora las tareas y los recientes de cada programa, y «Finalizar tarea». Si un programa tiene varias ventanas abiertas, al pulsar su icono se elige cuál.";
+const TEXTO: &str = "Al pasar el ratón por un icono se ven sus ventanas abiertas en vivo: un clic lleva a la que quieras y la X la cierra. Si hay muchas, se pasa por ellas con la rueda del ratón.";
 const PAGINA: PCWSTR = w!("https://github.com/jArt352/barra-personalizador/releases/latest");
 const AVISO: u32 = WM_APP + 1;
 
