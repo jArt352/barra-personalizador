@@ -1,5 +1,11 @@
 Novedades de la **Barra Personalizador**:
 
+- **Complementos:** en la configuración de la barra hay una pestaña nueva para instalar VorzLetras, VorzTokens y el Personalizador con un clic. Cada uno se descarga de su página de GitHub y se comprueba antes de instalarlo.
+- **Al conectar otra pantalla ya no queda un hueco** donde estaba la barra de Windows. Si Windows vuelve a reservar ese sitio, se libera solo.
+- **Los iconos del escritorio se quedan en su pantalla:** con dos pantallas, al reponerlos podían acabar en la otra.
+
+Desde la 0.5.8:
+
 - **Panel de novedades:** después de cada actualización sale junto a la barra lo que ha cambiado. No interrumpe y se queda hasta que se cierra. Sustituye a la notificación de Windows.
 
 Desde la 0.5.7:

@@ -7,9 +7,9 @@ use windows::Win32::UI::Shell::SetWindowSubclass;
 
 /// Qué trae esta versión: el dibujo, el titular y una frase.
 const PUNTOS: [(Dibujo, &str, &str); 3] = [
-    (Dibujo::Ventanas, "Miniaturas en vivo", "Pasa el ratón por un icono para ver sus ventanas. Un clic lleva a la que quieras y la X la cierra."),
-    (Dibujo::Raton, "Más de 12 ventanas", "Pasa por ellas con la rueda del ratón."),
-    (Dibujo::Aviso, "Novedades a la vista", "Los cambios de cada versión salen aquí."),
+    (Dibujo::Sumar, "Complementos", "Instala VorzLetras, VorzTokens y el Personalizador con un clic desde la configuración de la barra."),
+    (Dibujo::Pantallas, "Sin huecos al conectar otra pantalla", "Si Windows vuelve a reservar el sitio de su barra, se libera solo."),
+    (Dibujo::Iconos, "Iconos en su sitio", "Con dos pantallas, los del escritorio ya no pasan a la otra."),
 ];
 const PAGINA: &str = "https://github.com/jArt352/barra-personalizador/releases/latest";
 const TITULO: &str = "PersonalizadorBarra novedades";
@@ -27,9 +27,9 @@ const PRESENTE: u32 = 3_000;
 
 #[derive(Clone, Copy)]
 enum Dibujo {
-    Ventanas,
-    Raton,
-    Aviso,
+    Sumar,
+    Pantallas,
+    Iconos,
 }
 
 fn marca() -> PathBuf {
@@ -199,18 +199,20 @@ fn trazar(p: &Painter, d: Dibujo, c: egui::Pos2) {
     let s = Stroke::new(1.6f32, acento());
     let marco = |c: egui::Pos2, t: egui::Vec2, radio: u8| p.rect_stroke(Rect::from_center_size(c, t), CornerRadius::same(radio), s, StrokeKind::Middle);
     match d {
-        Dibujo::Ventanas => {
-            marco(c, vec2(19.0, 15.0), 3);
-            p.line_segment([c + vec2(-9.5, -3.0), c + vec2(9.5, -3.0)], s);
+        Dibujo::Sumar => {
+            marco(c, vec2(18.0, 18.0), 5);
+            p.line_segment([c + vec2(-4.5, 0.0), c + vec2(4.5, 0.0)], s);
+            p.line_segment([c + vec2(0.0, -4.5), c + vec2(0.0, 4.5)], s);
         }
-        Dibujo::Raton => {
-            marco(c, vec2(13.0, 19.0), 6);
-            p.line_segment([c + vec2(0.0, -5.5), c + vec2(0.0, -1.5)], s);
+        Dibujo::Pantallas => {
+            marco(c + vec2(0.0, -2.0), vec2(20.0, 13.0), 3);
+            p.line_segment([c + vec2(0.0, 4.5), c + vec2(0.0, 8.0)], s);
+            p.line_segment([c + vec2(-4.5, 8.0), c + vec2(4.5, 8.0)], s);
         }
-        Dibujo::Aviso => {
-            marco(c, vec2(19.0, 17.0), 5);
-            p.line_segment([c + vec2(-4.5, -2.5), c + vec2(4.5, -2.5)], s);
-            p.line_segment([c + vec2(-4.5, 2.5), c + vec2(1.5, 2.5)], s);
+        Dibujo::Iconos => {
+            for (x, y) in [(-5.0, -5.0), (5.0, -5.0), (-5.0, 5.0), (5.0, 5.0)] {
+                marco(c + vec2(x, y), vec2(7.0, 7.0), 2);
+            }
         }
     }
 }
