@@ -7,9 +7,9 @@ use windows::Win32::UI::Shell::SetWindowSubclass;
 
 /// Qué trae esta versión: el dibujo, el titular y una frase.
 const PUNTOS: [(Dibujo, &str, &str); 3] = [
-    (Dibujo::Sumar, "Complementos", "Instala VorzLetras, VorzTokens y el Personalizador con un clic desde la configuración de la barra."),
-    (Dibujo::Pantallas, "Sin huecos al conectar otra pantalla", "Si Windows vuelve a reservar el sitio de su barra, se libera solo."),
-    (Dibujo::Iconos, "Iconos en su sitio", "Con dos pantallas, los del escritorio ya no pasan a la otra."),
+    (Dibujo::Pantallas, "La barra, en la pantalla que quieras", "Arrástrala por los tres puntos hasta un borde de otra pantalla, o elígela en su menú."),
+    (Dibujo::Volver, "Vuelve sola", "Si desconectas esa pantalla, pasa a la principal y vuelve cuando la conectas."),
+    (Dibujo::Panel, "Paneles sin restos", "A veces mostraban encima un título antiguo de Windows."),
 ];
 const PAGINA: &str = "https://github.com/jArt352/barra-personalizador/releases/latest";
 const TITULO: &str = "PersonalizadorBarra novedades";
@@ -27,9 +27,9 @@ const PRESENTE: u32 = 3_000;
 
 #[derive(Clone, Copy)]
 enum Dibujo {
-    Sumar,
+    Volver,
     Pantallas,
-    Iconos,
+    Panel,
 }
 
 fn marca() -> PathBuf {
@@ -89,16 +89,15 @@ impl Barra {
         let cuerpo: f32 = textos.iter().map(|(_, a, b)| a.size().y + 2.0 + b.size().y + 13.0).sum();
         let tam = vec2(ANCHO, (2.0 * AIRE + CABECERA + 14.0 + cuerpo + PIE).round());
 
-        let (pw, ph) = pantalla_en_pixeles();
-        let (mw, mh) = (pw / ppp, ph / ppp);
+        let mon = mi_pantalla() / ppp;
         let f = Rect::from_min_max(franja.min / ppp, franja.max / ppp);
         let pos = match n.sitio {
-            Some((b, t, p)) if b == self.borde && t == tam => p,
+            Some((b, t, p)) if b == self.borde && t == tam && mon.contains(p) => p,
             _ => {
                 // A la altura del reloj, como el calendario.
                 let r = self.ancla_reloj;
-                let y = (r.y + 36.0 - tam.y).clamp(12.0, (mh - tam.y - 12.0).max(12.0));
-                let x = (r.x + 40.0 - tam.x).clamp(12.0, (mw - tam.x - 12.0).max(12.0));
+                let y = (r.y + 36.0 - tam.y).min(mon.bottom() - tam.y - 12.0).max(mon.top() + 12.0);
+                let x = (r.x + 40.0 - tam.x).min(mon.right() - tam.x - 12.0).max(mon.left() + 12.0);
                 match self.borde {
                     Borde::Izquierda => pos2(f.right() + 14.0, y),
                     Borde::Derecha => pos2(f.left() - 14.0 - tam.x, y),
@@ -199,20 +198,20 @@ fn trazar(p: &Painter, d: Dibujo, c: egui::Pos2) {
     let s = Stroke::new(1.6f32, acento());
     let marco = |c: egui::Pos2, t: egui::Vec2, radio: u8| p.rect_stroke(Rect::from_center_size(c, t), CornerRadius::same(radio), s, StrokeKind::Middle);
     match d {
-        Dibujo::Sumar => {
-            marco(c, vec2(18.0, 18.0), 5);
-            p.line_segment([c + vec2(-4.5, 0.0), c + vec2(4.5, 0.0)], s);
-            p.line_segment([c + vec2(0.0, -4.5), c + vec2(0.0, 4.5)], s);
+        Dibujo::Volver => {
+            p.line_segment([c + vec2(-8.0, 0.0), c + vec2(8.0, 0.0)], s);
+            p.line_segment([c + vec2(-8.0, 0.0), c + vec2(-2.5, -5.5)], s);
+            p.line_segment([c + vec2(-8.0, 0.0), c + vec2(-2.5, 5.5)], s);
         }
         Dibujo::Pantallas => {
             marco(c + vec2(0.0, -2.0), vec2(20.0, 13.0), 3);
             p.line_segment([c + vec2(0.0, 4.5), c + vec2(0.0, 8.0)], s);
             p.line_segment([c + vec2(-4.5, 8.0), c + vec2(4.5, 8.0)], s);
         }
-        Dibujo::Iconos => {
-            for (x, y) in [(-5.0, -5.0), (5.0, -5.0), (-5.0, 5.0), (5.0, 5.0)] {
-                marco(c + vec2(x, y), vec2(7.0, 7.0), 2);
-            }
+        Dibujo::Panel => {
+            marco(c, vec2(18.0, 18.0), 4);
+            p.line_segment([c + vec2(-5.0, 1.0), c + vec2(5.0, 1.0)], s);
+            p.line_segment([c + vec2(-5.0, 5.0), c + vec2(2.0, 5.0)], s);
         }
     }
 }

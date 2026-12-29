@@ -290,11 +290,11 @@ impl Descolocadas {
     }
 }
 
-/// La ventana de delante ocupa toda la pantalla.
+/// La ventana de delante ocupa toda la pantalla de la barra.
 unsafe fn es_completa() -> bool {
-    let (sw, sh) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
+    let m = crate::pantallas::mia();
     let h = GetForegroundWindow();
-    marco(h).is_some_and(|r| r.left <= 0 && r.top <= 0 && r.right >= sw && r.bottom >= sh) && descolocada(h).is_none()
+    marco(h).is_some_and(|r| r.left <= m.0 && r.top <= m.1 && r.right >= m.2 && r.bottom >= m.3) && descolocada(h).is_none()
 }
 
 /// Espera, pero no más de lo que tarde algo en ocupar toda la pantalla o en dejarla.

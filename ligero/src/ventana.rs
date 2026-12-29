@@ -252,6 +252,8 @@ impl Ventanas {
     }
 
     fn crear(&mut self, id: ViewportId, el: &ActiveEventLoop) -> Result {
+        let madre = self.vistas.get(&id).filter(|v| v.ids.parent != id).map(|v| v.ids.parent);
+        let madre = madre.and_then(|m| self.vistas.get(&m)?.ventana.as_ref().map(|w| w.scale_factor()));
         let Some(v) = self.vistas.get_mut(&id) else { return Ok(()) };
         if v.ventana.is_some() {
             return Ok(());
@@ -267,6 +269,17 @@ impl Ventanas {
         } else {
             egui_winit::create_window(&self.ctx, el, &v.builder)?
         };
+        // Las medidas vienen en los puntos de su ventana madre, y egui las pasa a píxeles con la escala de la pantalla
+        // principal: si la madre está en otra con otra escala, saldría lejos.
+        if let Some((k, _)) = madre.zip(el.primary_monitor()).filter(|(k, m)| (*k - m.scale_factor()).abs() > 0.01) {
+            let k = k as f32 * self.ctx.zoom_factor();
+            if let Some(p) = v.builder.position {
+                w.set_outer_position(winit::dpi::PhysicalPosition::new(p.x * k, p.y * k));
+            }
+            if let Some(t) = v.builder.inner_size {
+                let _ = w.request_inner_size(winit::dpi::PhysicalSize::new(t.x * k, t.y * k));
+            }
+        }
         egui_winit::update_viewport_info(&mut v.info, &self.ctx, &w, true);
         // Sin icono propio, el del programa.
         let icono = match v.builder.icon.as_deref() {

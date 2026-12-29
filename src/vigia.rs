@@ -8,7 +8,7 @@ use std::time::{Duration, Instant, SystemTime};
 use windows::Win32::Foundation::RECT;
 use windows::Win32::System::SystemInformation::{GetLocalTime, GetTickCount};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetSystemMetrics, GetWindowRect, SM_CXSCREEN, SM_CYSCREEN};
+use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowRect};
 
 /// Milisegundos desde la última vez que se tocó el ratón o el teclado.
 pub fn sin_tocar() -> u32 {
@@ -21,7 +21,7 @@ pub fn sin_tocar() -> u32 {
 struct Huella {
     frente: isize,
     bandeja: isize,
-    pantalla: (i32, i32),
+    pantalla: crate::pantallas::Marco,
     sitio: (i32, i32, i32, i32),
     minuto: u16,
 }
@@ -89,12 +89,13 @@ fn fecha(p: &std::path::Path) -> Option<SystemTime> {
 
 fn bucle(c: &Comun, avisar: impl Fn()) {
     let huella = || unsafe {
+        crate::pantallas::actualizar();
         let mut r = RECT::default();
         let _ = GetWindowRect(crate::hwnd(c.barra.load(Ordering::Relaxed)), &mut r);
         Huella {
             frente: GetForegroundWindow().0 as isize,
             bandeja: bandeja_de_windows(),
-            pantalla: (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)),
+            pantalla: crate::pantallas::mia(),
             sitio: (r.left, r.top, r.right, r.bottom),
             minuto: GetLocalTime().wMinute,
         }

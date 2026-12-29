@@ -117,6 +117,15 @@ pub unsafe extern "system" fn sin_marco(h: HWND, msg: u32, w: WPARAM, l: LPARAM,
     }
 }
 
+/// Lo mismo para los paneles, que sí toman el foco: hay que enterarse de que se activan, pero sin pintarlo (el -1).
+/// Se ve cuando Windows no les da el foco y, en su lugar, los hace parpadear.
+pub unsafe extern "system" fn sin_titulo(h: HWND, msg: u32, w: WPARAM, l: LPARAM, id: usize, d: usize) -> LRESULT {
+    match msg {
+        WM_NCACTIVATE => unsafe { DefSubclassProc(h, msg, w, LPARAM(-1)) },
+        _ => unsafe { sin_marco(h, msg, w, l, id, d) },
+    }
+}
+
 fn tarjeta() -> egui::Vec2 {
     vec2(FOTO.x + 2.0 * AIRE, FOTO.y + CABECERA + 2.0 * AIRE)
 }
@@ -291,11 +300,10 @@ impl Barra {
     /// Dice si ya se eligió una y hay que cerrarlas.
     fn dibujar_miniaturas(&mut self, ctx: &Context, h: &Hueco, a: &mut Abiertas) -> bool {
         let ppp = ctx.pixels_per_point();
-        let (pw, ph) = pantalla_en_pixeles();
-        let pantalla = vec2(pw, ph) / ppp;
+        let mon = mi_pantalla() / ppp;
         let vertical = matches!(self.borde, Borde::Izquierda | Borde::Derecha);
         let n = h.ventanas.len();
-        let (columnas, filas) = reparto(n, vertical, pantalla);
+        let (columnas, filas) = reparto(n, vertical, mon.size());
         let hay_mas = n > columnas * filas;
         let tope_fila = n.div_ceil(columnas).saturating_sub(filas);
         let frente = unsafe { GetForegroundWindow().0 as isize };
@@ -308,13 +316,13 @@ impl Barra {
             filas as f32 * (t.y + HUECO) - HUECO + 2.0 * HUECO + if hay_mas { PIE } else { 0.0 },
         );
         let f = self.franja.map_or(a.ancla, |r| Rect::from_min_max(r.min / ppp, r.max / ppp));
-        let centrar = |c: f32, largo: f32, tope: f32| (c - largo / 2.0).clamp(10.0, (tope - largo - 10.0).max(10.0));
+        let centrar = |c: f32, largo: f32, m: egui::Rangef| (c - largo / 2.0).min(m.max - largo - 10.0).max(m.min + 10.0);
         let c = a.ancla.center();
         let mut pos = match self.borde {
-            Borde::Izquierda => pos2(f.right() + 14.0, centrar(c.y, tam.y, pantalla.y)),
-            Borde::Derecha => pos2(f.left() - 14.0 - tam.x, centrar(c.y, tam.y, pantalla.y)),
-            Borde::Abajo => pos2(centrar(c.x, tam.x, pantalla.x), f.top() - 14.0 - tam.y),
-            Borde::Arriba => pos2(centrar(c.x, tam.x, pantalla.x), f.bottom() + 14.0),
+            Borde::Izquierda => pos2(f.right() + 14.0, centrar(c.y, tam.y, mon.y_range())),
+            Borde::Derecha => pos2(f.left() - 14.0 - tam.x, centrar(c.y, tam.y, mon.y_range())),
+            Borde::Abajo => pos2(centrar(c.x, tam.x, mon.x_range()), f.top() - 14.0 - tam.y),
+            Borde::Arriba => pos2(centrar(c.x, tam.x, mon.x_range()), f.bottom() + 14.0),
         };
         let (medida, icono, antes) = a.colocado;
         if icono == a.ancla {

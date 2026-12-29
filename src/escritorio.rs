@@ -183,6 +183,9 @@ struct Memoria {
     /// Hasta la 0.5.8 se guardaban los números de Explorer tal cual (ver `origen`).
     #[serde(default = "si")]
     de_explorer: bool,
+    /// Lo mismo para otros tamaños de la pantalla principal: con la tapa cerrada, por ejemplo, pasa a serlo otra.
+    #[serde(default)]
+    otras: Vec<Memoria>,
 }
 
 fn si() -> bool {
@@ -373,11 +376,22 @@ fn se_ve(i: &Icono) -> bool {
 }
 
 /// `encajar` para los de la pantalla principal. Los de otras se quedan donde estaban, y los de una que ya no está
-/// conectada, donde los haya dejado Explorer.
-fn repartir(casa: &[Icono], de: Area, a: Area, p: (i32, i32), se_ve: impl Fn(&Icono) -> bool) -> (Vec<Icono>, (Eje, Eje)) {
+/// conectada, donde los haya dejado Explorer. `barra`: si la barra está en otra, esa pantalla y lo que deja libre.
+fn repartir(casa: &[Icono], de: Area, a: Area, p: (i32, i32), barra: Option<(Area, Area)>, se_ve: impl Fn(&Icono) -> bool) -> (Vec<Icono>, (Eje, Eje)) {
     let (mios, otros): (Vec<Icono>, Vec<Icono>) = casa.iter().cloned().partition(|i| en_principal(i, p));
     let (mut r, ejes) = encajar(&mios, de, a);
-    r.extend(otros.into_iter().filter(|i| se_ve(i)));
+    let mut otros: Vec<Icono> = otros.into_iter().filter(|i| se_ve(i)).collect();
+    if let Some((toda, libre)) = barra {
+        let dentro = |i: &Icono, a: Area| (a.0..a.2).contains(&i.x) && (a.1..a.3).contains(&i.y);
+        let (suyos, resto): (Vec<Icono>, Vec<Icono>) = otros.into_iter().partition(|i| dentro(i, toda));
+        // Solo si la barra taparía alguno.
+        let cabe = |i: &Icono| dentro(i, libre) && dentro(&Icono { id: String::new(), x: i.x + 75, y: i.y + 100 }, libre);
+        // Con otra escala la celda no se mide igual: unos píxeles de más, que son del aire de la franja.
+        let holgado = |a: Area| (a.0 - 8, a.1 - 8, a.2, a.3);
+        otros = if suyos.iter().all(cabe) { suyos } else { encajar(&suyos, holgado(toda), holgado(libre)).0 };
+        otros.extend(resto);
+    }
+    r.extend(otros);
     (r, ejes)
 }
 
@@ -389,6 +403,21 @@ impl Memoria {
                 (i.x, i.y) = (i.x + origen.0, i.y + origen.1);
             }
         }
+    }
+
+    /// Guarda lo de este tamaño de pantalla y saca lo que se supiera del otro.
+    fn cambiar(&mut self, p: (i32, i32)) {
+        if self.pantalla == p {
+            return;
+        }
+        let (mut otras, apagada) = (std::mem::take(&mut self.otras), self.apagada);
+        let nueva = otras.iter().position(|m| m.pantalla == p).map(|i| otras.remove(i)).unwrap_or_default();
+        let vieja = std::mem::replace(self, nueva);
+        if !vieja.casa.is_empty() {
+            otras.insert(0, vieja);
+            otras.truncate(5);
+        }
+        (self.pantalla, self.apagada, self.otras) = (p, apagada, otras);
     }
 
     /// Apunta lo que se haya movido a mano (o es nuevo) desde la última vez.
@@ -478,11 +507,14 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
     let mut intentos = 0;
     // Se puede apuntar: ya se colocó una vez y no hay un cambio a medias.
     let mut lista = false;
+    let mut barra_vista = None;
     loop {
         let espera = if pendiente.is_some() { 8 } else { 15_000 };
         match rx.recv_timeout(Duration::from_millis(espera)) {
             Ok(Aviso::Antes(ok)) => {
-                if lista && pendiente.is_none() && m.anotar(&leer(), area_de_trabajo()) {
+                if m.pantalla != pantalla() {
+                    m.cambiar(pantalla());
+                } else if lista && pendiente.is_none() && m.anotar(&leer(), area_de_trabajo()) {
                     guardar(&m);
                 }
                 crate::congelar_iconos(true);
@@ -496,8 +528,8 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
                 let _ = ok.send(());
             }
             Ok(Aviso::Despues { primera }) => {
-                if primera && m.pantalla != pantalla() {
-                    m = Memoria { apagada: m.apagada, ..Default::default() };
+                if primera {
+                    m.cambiar(pantalla());
                 }
                 pendiente = Some((Instant::now(), if primera { 6000 } else { 2600 }));
                 lista_para = None;
@@ -505,7 +537,9 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
                 lista = true;
             }
             Ok(Aviso::Salir(ok)) => {
-                if lista && pendiente.is_none() {
+                if m.pantalla != pantalla() {
+                    m.cambiar(pantalla());
+                } else if lista && pendiente.is_none() {
                     m.anotar(&leer(), area_de_trabajo());
                 }
                 if m.apagada {
@@ -521,6 +555,15 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
             Err(RecvTimeoutError::Disconnected) => return,
         }
         let Some((t, cuanto)) = pendiente else {
+            if lista && m.pantalla != pantalla() {
+                // Ha cambiado la principal y la barra está en otra.
+                m.cambiar(pantalla());
+                if !m.casa.is_empty() {
+                    pendiente = Some((Instant::now(), 2600));
+                    (lista_para, intentos) = (None, 0);
+                    continue;
+                }
+            }
             if lista && m.anotar(&leer(), area_de_trabajo()) {
                 guardar(&m);
             }
@@ -528,11 +571,13 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
         };
         let pasado = t.elapsed().as_millis() as u64;
         let area = area_de_trabajo();
+        let barra = crate::pantallas::fuera_de_la_principal();
         // Al encender, Explorer va añadiendo iconos: se vuelve a preparar cada segundo.
         if !m.casa.is_empty()
-            && (m.area != area || lista_para.is_none() || (cuanto > 3000 && preparada_en.elapsed().as_secs() >= 1))
+            && (m.area != area || barra != barra_vista || lista_para.is_none() || (cuanto > 3000 && preparada_en.elapsed().as_secs() >= 1))
         {
-            let (sitios, ejes) = repartir(&m.casa, m.area_casa, area, pantalla(), se_ve);
+            let (sitios, ejes) = repartir(&m.casa, m.area_casa, area, pantalla(), barra, se_ve);
+            barra_vista = barra;
             m.ejes = ejes;
             m.puesto = sitios.clone();
             m.area = area;
@@ -633,11 +678,40 @@ mod pruebas {
     }
 
     #[test]
+    fn se_apartan_de_la_barra_en_la_otra_pantalla() {
+        let (toda, libre) = ((435, -1080, 2355, 0), (502, -1080, 2355, 0));
+        let principal = malla(2, 8);
+        let otros = [Icono { id: "a".into(), x: 467, y: -1078 }, Icono { id: "b".into(), x: 567, y: -1078 }];
+        let c = [principal.clone(), otros.to_vec()].concat();
+        let va = |casa: &[Icono]| repartir(casa, IZQ, IZQ, (1920, 1080), Some((toda, libre)), |_| true).0;
+        let r = va(&c);
+        assert_eq!(r[..principal.len()], principal);
+        assert!(r[principal.len()..].iter().all(|i| i.x >= 502 && i.y == -1078), "{r:?}");
+        sin_encimar(&r, 100);
+        // Los que ya están fuera de la barra no se mueven.
+        assert_eq!(va(&r), r);
+    }
+
+    #[test]
+    fn cada_tamano_de_pantalla_recuerda_su_orden() {
+        let (grande, chica) = ((1920, 1080), (1024, 768));
+        let mut m = Memoria { pantalla: grande, casa: malla(2, 8), area_casa: IZQ, apagada: true, ..Default::default() };
+        m.cambiar(chica);
+        assert!(m.casa.is_empty() && m.apagada && m.pantalla == chica);
+        m.casa = malla(3, 5);
+        let mut m: Memoria = serde_json::from_str(&serde_json::to_string(&m).unwrap()).unwrap();
+        m.cambiar(grande);
+        assert_eq!((m.casa.clone(), m.area_casa), (malla(2, 8), IZQ));
+        m.cambiar(chica);
+        assert_eq!((m.casa.clone(), m.otras.len()), (malla(3, 5), 1));
+    }
+
+    #[test]
     fn los_de_otra_pantalla_no_se_tocan() {
         // Otra pantalla encima, como la de un HDMI: sus iconos tienen la altura negativa.
         let (a, b) = (malla(2, 8), vec![Icono { id: "otra".into(), x: 467, y: -1078 }]);
         let c = [a.clone(), b.clone()].concat();
-        let va = |area: Area, hay: bool| repartir(&c, IZQ, area, (1920, 1080), |_| hay).0;
+        let va = |area: Area, hay: bool| repartir(&c, IZQ, area, (1920, 1080), None, |_| hay).0;
         assert_eq!(va(IZQ, true), c);
         assert_eq!(va((0, 0, 1836, 1080), true), [movido(&a, -84, 0), b].concat());
         // Al desconectarla, los suyos no se mandan a donde ya no se ven.

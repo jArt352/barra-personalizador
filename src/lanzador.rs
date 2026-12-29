@@ -308,11 +308,11 @@ impl Lanzador {
         r
     }
 
-    /// Lo dibuja, si está abierto. `pantalla` es su tamaño en puntos.
+    /// Lo dibuja, si está abierto. `pantalla` es donde va, en puntos.
     pub fn ui(
         &mut self,
         ctx: &Context,
-        pantalla: egui::Vec2,
+        pantalla: Rect,
         atajo: Atajo,
         windows: bool,
         tex: &mut HashMap<String, Option<TextureHandle>>,
@@ -329,7 +329,7 @@ impl Lanzador {
             egui::ViewportBuilder::default()
                 .with_title(TITULO)
                 .with_inner_size([ANCHO, ALTO])
-                .with_position(pos2((pantalla.x - ANCHO) / 2.0, (pantalla.y - ALTO) * 0.36))
+                .with_position(pantalla.min + vec2((pantalla.width() - ANCHO) / 2.0, (pantalla.height() - ALTO) * 0.36))
                 .with_decorations(false)
                 .with_transparent(true)
                 .with_always_on_top()

@@ -159,8 +159,9 @@ pub fn abrir(nodos: Vec<Nodo>, borde: Borde, franja: (i32, i32, i32, i32), ctx: 
             w!("STATIC"),
             w!(""),
             WS_POPUP,
-            0,
-            0,
+            // En la pantalla de la barra: el menú toma su escala.
+            p.x,
+            p.y,
             0,
             0,
             None,

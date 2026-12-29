@@ -24,6 +24,7 @@ mod miniaturas;
 mod modo;
 mod novedades;
 mod nueva;
+mod pantallas;
 mod programas;
 mod sistema;
 mod tareas;
@@ -785,6 +786,9 @@ struct Ajustes {
     boton_lanzador: bool,
     #[serde(default)]
     atajo: lanzador::Atajo,
+    /// Dónde va cuando hay varias; vacío, la principal.
+    #[serde(default)]
+    pantalla: String,
 }
 
 fn si() -> bool {
@@ -800,7 +804,7 @@ fn cargar_ajustes() -> Ajustes {
         .ok()
         .and_then(|t| serde_json::from_str::<Ajustes>(&t).ok())
         .map(|a| Ajustes { zoom: a.zoom.clamp(ZOOM_MIN, ZOOM_MAX), ..a })
-        .unwrap_or(Ajustes { borde: Borde::Izquierda, zoom: 1.0, ambiente: true, actualizar: true, boton_lanzador: true, atajo: Default::default() })
+        .unwrap_or(Ajustes { borde: Borde::Izquierda, zoom: 1.0, ambiente: true, actualizar: true, boton_lanzador: true, atajo: Default::default(), pantalla: String::new() })
 }
 
 /// Hace un rato que nadie toca el ratón ni el teclado.
@@ -858,9 +862,13 @@ fn cursor_en_pantalla() -> (f32, f32) {
     (p.x as f32, p.y as f32)
 }
 
-/// Tamaño de la pantalla principal en píxeles.
-fn pantalla_en_pixeles() -> (f32, f32) {
-    unsafe { (GetSystemMetrics(SM_CXSCREEN) as f32, GetSystemMetrics(SM_CYSCREEN) as f32) }
+/// La pantalla de la barra, en píxeles.
+fn mi_pantalla() -> Rect {
+    rect_de(pantallas::mia())
+}
+
+fn rect_de(m: pantallas::Marco) -> Rect {
+    Rect::from_min_max(pos2(m.0 as f32, m.1 as f32), pos2(m.2 as f32, m.3 as f32))
 }
 
 fn guardar_ajustes(borde: Borde, zoom: f32) {
@@ -1161,25 +1169,8 @@ fn una_sola_vez() -> bool {
 }
 
 /// Zona de la pantalla que deja libre la barra de tareas, en puntos lógicos.
-fn area_trabajo(ppp: f32, monitor: egui::Vec2) -> Rect {
-    let mut r = RECT::default();
-    let ok = unsafe {
-        SystemParametersInfoW(
-            SPI_GETWORKAREA,
-            0,
-            Some(&mut r as *mut RECT as *mut std::ffi::c_void),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        )
-        .is_ok()
-    };
-    if ok && r.right > r.left && r.bottom > r.top {
-        Rect::from_min_max(
-            pos2(r.left as f32 / ppp, r.top as f32 / ppp),
-            pos2(r.right as f32 / ppp, r.bottom as f32 / ppp),
-        )
-    } else {
-        Rect::from_min_size(pos2(0.0, 0.0), monitor)
-    }
+fn area_trabajo(ppp: f32) -> Rect {
+    rect_de(pantallas::libre().unwrap_or_else(pantallas::mia)) / ppp
 }
 
 fn bandeja_de_windows() -> isize {
@@ -1189,26 +1180,14 @@ fn bandeja_de_windows() -> isize {
 
 /// ¿Sigue Windows respetando nuestra franja? (Explorer la olvida si se reinicia.)
 fn reserva_vigente(borde: Borde, grosor: i32) -> bool {
-    let mut r = RECT::default();
-    unsafe {
-        let ok = SystemParametersInfoW(
-            SPI_GETWORKAREA,
-            0,
-            Some(&mut r as *mut RECT as *mut std::ffi::c_void),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        );
-        if ok.is_err() {
-            return true;
-        }
-        let (w, h) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
-        let libre = match borde {
-            Borde::Izquierda => r.left,
-            Borde::Arriba => r.top,
-            Borde::Derecha => w - r.right,
-            Borde::Abajo => h - r.bottom,
-        };
-        libre >= grosor - 2
-    }
+    let (Some(r), m) = (pantallas::libre(), pantallas::mia()) else { return true };
+    let libre = match borde {
+        Borde::Izquierda => r.0 - m.0,
+        Borde::Arriba => r.1 - m.1,
+        Borde::Derecha => m.2 - r.2,
+        Borde::Abajo => m.3 - r.3,
+    };
+    libre >= grosor - 2
 }
 
 /// Parte del sistema, no un programa: sin foco, sin Alt+Tab y sin botón de tarea.
@@ -1231,6 +1210,7 @@ fn vestir_panel(titulo: &str, ancho: f32, alto: f32, radio: f32) -> bool {
     unsafe {
         let Ok(h) = FindWindowW(windows::core::PCWSTR::null(), &HSTRING::from(titulo)) else { return false };
         recortar_panel(h, ancho.round() as i32, alto.round() as i32, radio.round() as i32, false);
+        let _ = windows::Win32::UI::Shell::SetWindowSubclass(h, Some(miniaturas::sin_titulo), 2, 0);
         let _ = SetForegroundWindow(h);
         true
     }
@@ -1269,7 +1249,16 @@ fn menu_mover(actual: Borde) -> menu::Nodo {
         let a = Accion::Borde(b);
         if b == actual { menu::Nodo::Marcada(t.into(), a) } else { menu::orden(t, a) }
     });
-    menu::Nodo::Grupo("Posición de la barra".into(), v.into())
+    let mut v = Vec::from(v);
+    let hay = pantallas::todas();
+    if hay.len() > 1 {
+        v.push(menu::Nodo::Raya);
+        for (p, n) in hay.iter().zip(pantallas::nombres(&hay)) {
+            let (t, a) = (format!("Pantalla {}", n.to_lowercase()), Accion::Sitio(actual, p.clave.clone()));
+            v.push(if p.marco == pantallas::mia() { menu::Nodo::Marcada(t, a) } else { menu::orden(&t, a) });
+        }
+    }
+    menu::Nodo::Grupo("Posición de la barra".into(), v)
 }
 
 /// Menú del botón de los cuatro cuadros.
@@ -1301,18 +1290,19 @@ fn mi_ventana() -> Option<HWND> {
 }
 
 /// La franja que ocupa la barra en ese borde, en píxeles físicos.
-fn franja_de(borde: Borde, grosor: i32, (w, al): (i32, i32)) -> RECT {
+fn franja_de(borde: Borde, grosor: i32, (left, top, right, bottom): pantallas::Marco) -> RECT {
+    let toda = RECT { left, top, right, bottom };
     match borde {
-        Borde::Izquierda => RECT { left: 0, top: 0, right: grosor, bottom: al },
-        Borde::Derecha => RECT { left: w - grosor, top: 0, right: w, bottom: al },
-        Borde::Abajo => RECT { left: 0, top: al - grosor, right: w, bottom: al },
-        Borde::Arriba => RECT { left: 0, top: 0, right: w, bottom: grosor },
+        Borde::Izquierda => RECT { right: left + grosor, ..toda },
+        Borde::Derecha => RECT { left: right - grosor, ..toda },
+        Borde::Abajo => RECT { top: bottom - grosor, ..toda },
+        Borde::Arriba => RECT { bottom: top + grosor, ..toda },
     }
 }
 
 /// Le dice a Windows que este borde es nuestro: las ventanas maximizadas no lo pisan.
 /// Devuelve la franja reservada, en píxeles físicos.
-fn reservar(h: HWND, nueva: bool, borde: Borde, grosor: i32, pantalla: (i32, i32)) -> Option<RECT> {
+fn reservar(h: HWND, nueva: bool, borde: Borde, grosor: i32, pantalla: pantallas::Marco) -> Option<RECT> {
     unsafe {
         let mut abd = APPBARDATA {
             cbSize: std::mem::size_of::<APPBARDATA>() as u32,
@@ -1475,6 +1465,8 @@ enum Accion {
     MostrarEnCarpeta(String),
     Propiedades(String),
     Borde(Borde),
+    /// Ese borde en esa pantalla.
+    Sitio(Borde, String),
     Zoom(f32),
     Reloj,
     Rapidos,
@@ -1584,8 +1576,12 @@ struct Barra {
     brillo: Arc<std::sync::Mutex<Option<f32>>>,
     brillo_ui: Option<f32>,
     destino: Borde,
+    /// En qué pantalla se soltaría.
+    destino_en: pantallas::Pantalla,
+    /// Donde se dibujó la última vez.
+    pantalla: Option<pantallas::Marco>,
     guia: Option<isize>,
-    guia_en: Option<Borde>,
+    guia_en: Option<(Borde, pantallas::Marco)>,
     opacidad: f32,
     redim: Option<(f32, f32)>,
     nombres: HashMap<String, String>,
@@ -1595,13 +1591,14 @@ impl Barra {
     /// Borde que quedará tras soltar: el nuevo si se acaba de pedir, si no el actual.
     fn destino_o(&self, actual: Borde, accion: &Option<Accion>) -> Borde {
         match accion {
-            Some(Accion::Borde(b)) => *b,
+            Some(Accion::Borde(b) | Accion::Sitio(b, _)) => *b,
             _ => actual,
         }
     }
 
     fn nueva(ctx: &Context) -> Self {
         let (ctx, c2, c3) = (ctx.clone(), ctx.clone(), ctx.clone());
+        pantallas::elegir(&cargar_ajustes().pantalla);
         Barra {
             apps: cargar_lista(),
             tex: HashMap::new(),
@@ -1684,6 +1681,8 @@ impl Barra {
             brillo: Arc::new(std::sync::Mutex::new(None)),
             brillo_ui: None,
             destino: Borde::Izquierda,
+            destino_en: Default::default(),
+            pantalla: None,
             guia: None,
             guia_en: None,
             opacidad: 1.0,
@@ -2284,8 +2283,7 @@ impl Barra {
             Panel::Calendario => (344.0, 470.0),
         };
         let (ix, iy) = (vis_w, vis_h);
-        let (pw, ph) = pantalla_en_pixeles();
-        let (mw, mh) = (pw / ppp, ph / ppp);
+        let mon = mi_pantalla() / ppp;
         let f = self
             .franja
             .map(|r| Rect::from_min_max(r.min / ppp, r.max / ppp))
@@ -2295,8 +2293,8 @@ impl Barra {
             Panel::Calendario => self.ancla_reloj,
         };
         let margen = 12.0;
-        let y_vis = (ancla.y + 36.0 - vis_h).clamp(margen, (mh - vis_h - margen).max(margen));
-        let x_vis = (ancla.x + 40.0 - vis_w).clamp(margen, (mw - vis_w - margen).max(margen));
+        let y_vis = (ancla.y + 36.0 - vis_h).min(mon.bottom() - vis_h - margen).max(mon.top() + margen);
+        let x_vis = (ancla.x + 40.0 - vis_w).min(mon.right() - vis_w - margen).max(mon.left() + margen);
         let pos = match self.borde {
             Borde::Izquierda => pos2(f.right() + 6.0, y_vis),
             Borde::Derecha => pos2(f.left() - 6.0 - ix, y_vis),
@@ -2722,13 +2720,21 @@ impl eframe::App for Barra {
             ctx.request_repaint();
         }
         let ppp = ctx.pixels_per_point();
-        // Tamaño real de la pantalla principal, en puntos (egui lo informa con un cuadro de retraso).
-        let monitor = unsafe {
-            vec2(
-                GetSystemMetrics(SM_CXSCREEN) as f32 / ppp,
-                GetSystemMetrics(SM_CYSCREEN) as f32 / ppp,
-            )
-        };
+        // Dónde está de verdad su pantalla, en puntos (egui lo informa con un cuadro de retraso).
+        let pantalla = pantallas::mia();
+        let monitor = rect_de(pantalla) / ppp;
+        if self.pantalla != Some(pantalla) {
+            // Ha pasado a otra: se tapa hasta que tenga allí su tamaño y su sitio, como al arrancar.
+            if self.pantalla.replace(pantalla).is_some() && self.tapada.is_none() {
+                self.tapada = self.hwnd.is_some_and(|h| tapar(hwnd(h), true)).then(Instant::now);
+                (self.region, self.asentada, self.desenfoque, self.reservado) = (None, None, None, None);
+                if let Some(c) = self.cristal {
+                    unsafe {
+                        let _ = ShowWindow(hwnd(c), SW_HIDE);
+                    }
+                }
+            }
+        }
 
         // Qué hay abierto, wifi, volumen, batería e idioma: lo mira el vigía.
         if let Some((v, e)) = self.vigia.tomar() {
@@ -2737,11 +2743,13 @@ impl eframe::App for Barra {
         }
         if self.ultimo_escaneo.elapsed().as_millis() > 400 {
             self.ultimo_escaneo = Instant::now();
+            pantallas::actualizar();
             // Cambios hechos desde la ventana de configuración.
             let de = std::fs::metadata(archivo_ajustes()).and_then(|m| m.modified()).ok();
             if de != self.ajustes_de && !self.asa && self.redim.is_none() {
                 self.ajustes_de = de;
                 let a = cargar_ajustes();
+                pantallas::elegir(&a.pantalla);
                 self.borde = a.borde;
                 self.zoom = a.zoom;
                 self.ambiente = a.ambiente;
@@ -2793,8 +2801,8 @@ impl eframe::App for Barra {
         let nativo = ppp / ctx.zoom_factor();
         let zoom_ef;
         {
-            let (pw, ph) = pantalla_en_pixeles();
-            let eje = if vertical { ph } else { pw };
+            let m = mi_pantalla();
+            let eje = if vertical { m.height() } else { m.width() };
             let largo_pt = largo_reposo(n) - 2.0 * PAD;
             let cabe = eje * 0.95 / (largo_pt * nativo);
             let z = self.zoom.min(cabe).clamp(0.35, ZOOM_MAX);
@@ -2877,7 +2885,7 @@ impl eframe::App for Barra {
         // Siempre del tamaño que tendría con el zoom máximo, en píxeles: al cambiar el zoom la
         // ventana no se redimensiona (eso era lo que hacía parpadear).
         let grosor_max = grosor_max * (ZOOM_MAX / ctx.zoom_factor());
-        let nueva = if vertical { vec2(grosor_max, monitor.y) } else { vec2(monitor.x, grosor_max) };
+        let nueva = if vertical { vec2(grosor_max, monitor.height()) } else { vec2(monitor.width(), grosor_max) };
 
         // Reservar el borde (cuando la ventana ya existe).
         if self.hwnd.is_none() {
@@ -2908,7 +2916,6 @@ impl eframe::App for Barra {
             }
         }
         let grosor_reserva = ((panel + 2.0 * SEPARACION) * nativo * zoom_ef).round() as i32;
-        let pantalla = ((monitor.x * ppp).round() as i32, (monitor.y * ppp).round() as i32);
         let en_pixeles = |r: RECT| {
             Rect::from_min_max(pos2(r.left as f32, r.top as f32), pos2(r.right as f32, r.bottom as f32))
         };
@@ -2932,7 +2939,7 @@ impl eframe::App for Barra {
             }
         }
         let f = self.franja.map(|r| Rect::from_min_max(r.min / ppp, r.max / ppp)).unwrap_or_else(|| {
-            let a = area_trabajo(ppp, monitor);
+            let a = area_trabajo(ppp);
             match borde {
                 Borde::Izquierda => Rect::from_min_size(a.min, vec2(panel + 2.0 * SEPARACION, a.height())),
                 Borde::Derecha => Rect::from_min_max(pos2(a.right() - panel - 2.0 * SEPARACION, a.top()), a.max),
@@ -3158,12 +3165,13 @@ impl eframe::App for Barra {
                 if resp_asa.drag_started() {
                     self.mover = true;
                     self.destino = borde;
+                    self.destino_en = pantallas::Pantalla { marco: pantalla, ..Default::default() };
                     self.asa = true;
                 }
                 if resp_redim.drag_started() && !self.mover {
                     let (px, py) = cursor_en_pantalla();
-                    let (w, h) = pantalla_en_pixeles();
-                    let (eje, centro) = if vertical { (py, h / 2.0) } else { (px, w / 2.0) };
+                    let m = rect_de(pantalla).center();
+                    let (eje, centro) = if vertical { (py, m.y) } else { (px, m.x) };
                     self.redim = Some((self.zoom, (eje - centro).abs().max(60.0)));
                     self.asa = true;
                 }
@@ -3178,9 +3186,10 @@ impl eframe::App for Barra {
                             != 0
                     };
                     let (px, py) = cursor_en_pantalla();
-                    let (w, h) = pantalla_en_pixeles();
                     if !pulsado {
-                        if self.mover && self.destino != borde {
+                        if self.mover && self.destino_en.marco != pantalla {
+                            accion = Some(Accion::Sitio(self.destino, self.destino_en.clave.clone()));
+                        } else if self.mover && self.destino != borde {
                             accion = Some(Accion::Borde(self.destino));
                         }
                         if let Some(g) = self.guia {
@@ -3196,22 +3205,28 @@ impl eframe::App for Barra {
                     } else {
                         ui.ctx().request_repaint();
                         if self.mover {
+                            self.destino_en = pantallas::en(px as i32, py as i32);
+                            let en = self.destino_en.marco;
+                            let m = rect_de(en);
                             let d = |b: Borde| match b {
-                                Borde::Izquierda => px,
-                                Borde::Derecha => w - px,
-                                Borde::Arriba => py,
-                                Borde::Abajo => h - py,
+                                Borde::Izquierda => px - m.left(),
+                                Borde::Derecha => m.right() - px,
+                                Borde::Arriba => py - m.top(),
+                                Borde::Abajo => m.bottom() - py,
                             };
                             self.destino = [Borde::Izquierda, Borde::Derecha, Borde::Arriba, Borde::Abajo]
                                 .into_iter()
                                 .min_by(|a, b| d(*a).partial_cmp(&d(*b)).unwrap_or(std::cmp::Ordering::Equal))
                                 .unwrap_or(borde);
                             // Guía translúcida en el borde de destino (la barra no se mueve hasta soltar).
-                            if self.destino != borde {
+                            if self.destino != borde || en != pantalla {
                                 if self.guia.is_none() {
                                     self.guia = crear_guia();
                                 }
-                                if let (Some(g), true) = (self.guia, self.guia_en != Some(self.destino)) {
+                                if let (Some(g), true) = (self.guia, self.guia_en != Some((self.destino, en))) {
+                                    // La otra pantalla puede tener otra escala.
+                                    let ppp = pantallas::escala(en).map_or(ppp, |k| k * zoom_ef);
+                                    let (w, h) = (m.width(), m.height());
                                     let largo = ((reposo - 2.0 * PAD) * ppp).min(
                                         0.95 * if matches!(self.destino, Borde::Izquierda | Borde::Derecha) { h } else { w },
                                     );
@@ -3223,6 +3238,7 @@ impl eframe::App for Barra {
                                         Borde::Arriba => (w / 2.0 - largo / 2.0, sep),
                                         Borde::Abajo => (w / 2.0 - largo / 2.0, h - sep - grueso),
                                     };
+                                    let (x0g, y0g) = (x0g + m.left(), y0g + m.top());
                                     let (gw, gh) = if matches!(self.destino, Borde::Izquierda | Borde::Derecha) {
                                         (grueso, largo)
                                     } else {
@@ -3234,7 +3250,7 @@ impl eframe::App for Barra {
                                         (x0g as i32, y0g as i32, (x0g + gw) as i32, (y0g + gh) as i32),
                                         (RADIO as f32 * ppp) as i32,
                                     );
-                                    self.guia_en = Some(self.destino);
+                                    self.guia_en = Some((self.destino, en));
                                 }
                             } else if let Some(g) = self.guia {
                                 if self.guia_en.is_some() {
@@ -3246,7 +3262,8 @@ impl eframe::App for Barra {
                             }
                         }
                         if let Some((z0, d0)) = self.redim {
-                            let (eje, centro) = if vertical { (py, h / 2.0) } else { (px, w / 2.0) };
+                            let m = rect_de(pantalla).center();
+                            let (eje, centro) = if vertical { (py, m.y) } else { (px, m.x) };
                             let z = ((z0 * (eje - centro).abs() / d0).clamp(ZOOM_MIN, ZOOM_MAX) * 100.0).round() / 100.0;
                             if (z - self.zoom).abs() > 0.004 {
                                 self.zoom = z;
@@ -3713,6 +3730,8 @@ impl eframe::App for Barra {
         if let Some(desde) = self.tapada {
             let medida = (ctx.screen_rect().size() - nueva).abs().max_elem() < 1.5;
             let recortada = self.region.is_some() && !self.region_doble;
+            // Al cambiar de pantalla, la escala nueva llega un poco después que el sitio.
+            let recortada = recortada && pantallas::escala(pantalla).is_none_or(|k| (k - nativo).abs() < 0.01);
             // Si algo tarda, mejor a medias que sin barra.
             if (medida && recortada) || desde.elapsed().as_millis() > 1500 {
                 if let Some(h) = self.hwnd.map(hwnd).or_else(mi_ventana) {
@@ -3836,6 +3855,12 @@ impl eframe::App for Barra {
             Some(Accion::Borde(b)) => {
                 self.borde = b;
                 guardar_ajustes(b, self.zoom);
+            }
+            Some(Accion::Sitio(b, pantalla)) => {
+                self.borde = b;
+                pantallas::elegir(&pantalla);
+                guardar_todo(&Ajustes { borde: b, zoom: self.zoom, pantalla, ..cargar_ajustes() });
+                ctx.request_repaint();
             }
             Some(Accion::Zoom(z)) => {
                 self.zoom = z.clamp(ZOOM_MIN, ZOOM_MAX);

@@ -3,6 +3,7 @@
 use crate::tono::{self, acento, oscuro};
 use crate::complementos::Complementos;
 use crate::modo::{self, Modo};
+use crate::pantallas;
 use crate::{
     blanco, cargar_ajustes, deslizador, guardar_todo, poner_estilo, Ajustes, Borde, TENUE, TEXTO,
     ZOOM_MAX, ZOOM_MIN,
@@ -75,7 +76,7 @@ pub fn abrir() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_title(TITULO)
             .with_icon(icono)
-            .with_inner_size([600.0, 652f32.min(alto_libre())])
+            .with_inner_size([600.0, if pantallas::todas().len() > 1 { 714f32 } else { 652.0 }.min(alto_libre())])
             .with_resizable(false)
             .with_maximize_button(false),
         centered: true,
@@ -87,6 +88,7 @@ pub fn abrir() -> eframe::Result {
         Box::new(|cc| {
             cc.egui_ctx.set_theme(egui::Theme::Dark);
             crate::seguir_fondo(&cc.egui_ctx);
+            pantallas::elegir(&cargar_ajustes().pantalla);
             poner_estilo(&cc.egui_ctx);
             let vorz = image::load_from_memory(include_bytes!("../assets/vorz.png")).ok().map(|i| crate::textura(&cc.egui_ctx, "vorz", 0, &i.to_rgba8()));
             Ok(Box::new(Ventana {
@@ -232,6 +234,17 @@ pub fn interruptor(ui: &mut egui::Ui, v: &mut bool) -> bool {
     resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
 
+/// Un botón de una fila de opciones. Dice si se acaba de elegir.
+fn opcion(ui: &mut egui::Ui, t: &str, ancho: f32, elegida: bool) -> bool {
+    let (r, resp) = ui.allocate_exact_size(vec2(ancho, 32.0), Sense::click());
+    let p = ui.painter();
+    let f = if elegida { acento() } else { blanco(if resp.hovered() { 28 } else { 14 }) };
+    p.rect_filled(r, CornerRadius::same(9), f);
+    let c = if elegida { Color32::from_rgb(18, 22, 32) } else { TEXTO };
+    p.text(r.center(), Align2::CENTER_CENTER, t, FontId::proportional(13.0), c);
+    resp.clicked() && !elegida
+}
+
 impl Ventana {
     fn elegir(&mut self, m: Modo, ctx: &Context) {
         if self.modo == m || self.ocupado.swap(true, Ordering::Relaxed) {
@@ -314,19 +327,26 @@ impl eframe::App for Ventana {
                             (Borde::Abajo, "Abajo"),
                             (Borde::Izquierda, "Izquierda"),
                         ] {
-                            let mia = self.ajustes.borde == b;
-                            let (r, resp) = ui.allocate_exact_size(vec2(78.0, 32.0), Sense::click());
-                            let p = ui.painter();
-                            let f = if mia { acento() } else { blanco(if resp.hovered() { 28 } else { 14 }) };
-                            p.rect_filled(r, CornerRadius::same(9), f);
-                            let c = if mia { Color32::from_rgb(18, 22, 32) } else { TEXTO };
-                            p.text(r.center(), Align2::CENTER_CENTER, t, FontId::proportional(13.0), c);
-                            if resp.clicked() && !mia {
+                            if opcion(ui, t, 78.0, self.ajustes.borde == b) {
                                 self.ajustes.borde = b;
                                 guardar = true;
                             }
                         }
                     });
+                    let hay = pantallas::todas();
+                    if hay.len() > 1 {
+                        fila(ui, "Pantalla", "Dónde se muestra", |ui| {
+                            ui.spacing_mut().item_spacing.x = 6.0;
+                            // De derecha a izquierda. No caben más.
+                            for (p, t) in hay.iter().zip(pantallas::nombres(&hay)).take(4).rev() {
+                                if opcion(ui, &t, if hay.len() > 3 { 96.0 } else { 106.0 }, p.marco == pantallas::mia()) {
+                                    self.ajustes.pantalla = p.clave.clone();
+                                    pantallas::elegir(&p.clave);
+                                    guardar = true;
+                                }
+                            }
+                        });
+                    }
                     let sub = format!("{} %", (self.ajustes.zoom * 100.0).round());
                     fila(ui, "Tamaño", &sub, |ui| {
                         let mut v = (self.ajustes.zoom - ZOOM_MIN) / (ZOOM_MAX - ZOOM_MIN);
@@ -364,6 +384,7 @@ impl eframe::App for Ventana {
         // Si la barra se mueve o se redimensiona a mano, aquí se refleja.
         if !ctx.input(|i| i.pointer.any_down()) {
             self.ajustes = cargar_ajustes();
+            pantallas::elegir(&self.ajustes.pantalla);
             if !self.ocupado.load(Ordering::Relaxed) {
                 self.modo = modo::actual();
             }
