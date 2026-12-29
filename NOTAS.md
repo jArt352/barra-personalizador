@@ -1,5 +1,12 @@
 Novedades de la **Barra Personalizador**:
 
+- **La barra, en la pantalla que quieras:** con más de una pantalla, se arrastra por los tres puntos hasta cualquier borde de otra, o se elige en su menú («Posición de la barra») y en la configuración. Se ajusta a la escala de cada una.
+- **Si esa pantalla se desconecta,** la barra pasa a la principal, y vuelve cuando se conecta de nuevo.
+- **Los iconos del escritorio recuerdan su orden en cada resolución:** al cerrar la tapa del portátil, o al cambiar de pantalla principal, vuelven a su sitio después.
+- **Paneles sin restos:** a veces el lanzador, el calendario o los ajustes rápidos mostraban encima un título antiguo de Windows.
+
+Desde la 0.5.9:
+
 - **Complementos:** en la configuración de la barra hay una pestaña nueva para instalar VorzLetras, VorzTokens y el Personalizador con un clic. Cada uno se descarga de su página de GitHub y se comprueba antes de instalarlo.
 - **Al conectar otra pantalla ya no queda un hueco** donde estaba la barra de Windows. Si Windows vuelve a reservar ese sitio, se libera solo.
 - **Los iconos del escritorio se quedan en su pantalla:** con dos pantallas, al reponerlos podían acabar en la otra.

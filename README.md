@@ -5,7 +5,7 @@ Una barra de tareas flotante, de vidrio y adaptable para Windows. La original no
 - Lanzador con buscador: apps, cuentas, ajustes de Windows, apagar o reiniciar.
 - Apps ancladas y abiertas, que se reordenan arrastrándolas.
 - Miniaturas en vivo de las ventanas abiertas al pasar el ratón por un icono.
-- Se coloca en cualquier borde de la pantalla y se le cambia el tamaño.
+- Se coloca en cualquier borde de cualquiera de tus pantallas y se le cambia el tamaño.
 - Continúa los colores de la ventana que tenga al lado, sin que se note el límite.
 - Toma el color de tu fondo de pantalla, el mismo que [VorzLetras](https://github.com/jArt352/vorzletras) y [VorzTokens](https://github.com/jArt352/vorztokens). Se puede apagar.
 - Idioma, wifi, volumen, batería, reloj y calendario.
@@ -47,7 +47,7 @@ guarda ni envía ninguna. Con el menú Inicio elegido no escucha nada.
 2. Si Windows avisa de que no conoce el programa (no está firmado): **Más información → Ejecutar de todas formas**.
 3. Acepta instalarla. No necesita permisos de administrador.
 
-- **Cambiar de barra, posición o tamaño:** menú Inicio → **Configuración de la barra de tareas**.
+- **Cambiar de barra, pantalla, posición o tamaño:** menú Inicio → **Configuración de la barra de tareas**.
 - **Actualizarla:** se hace sola. Mira si hay versión nueva al abrirse y cada 6 horas, y la instala cuando llevas un
   minuto sin tocar el equipo. Se apaga en la configuración. De la 0.1.2 o anterior hay que pasar a mano una vez.
 - **Que no arranque con Windows:** elige la barra de Windows en su configuración. También está en Configuración →
