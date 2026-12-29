@@ -5,7 +5,7 @@
 
 use crate::{a_la_vista, barra_de_windows, datos, iconos_escritorio};
 use std::os::windows::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -183,23 +183,44 @@ pub fn cerrar_barra() {
     }
 }
 
+/// Las opciones de la barra de Windows (1: se oculta sola). `None` si Explorer no está.
+fn estado_de_windows() -> Option<(APPBARDATA, isize)> {
+    unsafe {
+        let h = FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()).ok()?;
+        let mut d = APPBARDATA { cbSize: std::mem::size_of::<APPBARDATA>() as u32, hWnd: h, ..Default::default() };
+        let estado = SHAppBarMessage(ABM_GETSTATE, &mut d) as isize;
+        Some((d, estado))
+    }
+}
+
 /// «Ocultar automáticamente la barra de tareas» de Windows. Con la nuestra puesta conviene
 /// activado, para que la de Windows no reserve sitio ni asome; al volver a la normal, se quita.
 pub fn autoocultar(si: bool) {
     unsafe {
-        let Ok(h) = FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()) else { return };
-        let mut d = APPBARDATA {
-            cbSize: std::mem::size_of::<APPBARDATA>() as u32,
-            hWnd: h,
-            ..Default::default()
-        };
-        let estado = SHAppBarMessage(ABM_GETSTATE, &mut d) as isize;
+        let Some((mut d, estado)) = estado_de_windows() else { return };
         let nuevo = if si { estado | 1 } else { estado & !1 };
         if nuevo != estado {
             d.lParam = LPARAM(nuevo);
             SHAppBarMessage(ABM_SETSTATE, &mut d);
         }
     }
+}
+
+/// Windows apaga a veces esa opción por su cuenta, por ejemplo al conectar otra pantalla: su barra sigue oculta, pero
+/// vuelve a reservar su sitio y queda un hueco. Si ha pasado, se vuelve a poner. Dice si ya estaba bien.
+pub fn mantener_autoocultada() -> bool {
+    if crate::suelta() || !a_la_vista() || estado_de_windows().is_none_or(|(_, e)| e & 1 == 1) {
+        return true;
+    }
+    // Mientras se arregla, Explorer enseña su barra varias veces.
+    crate::vigilar_barra_de_windows(4000);
+    // Al recuperar el sitio, Explorer recoloca los iconos del escritorio: se conserva su orden.
+    crate::escritorio::antes();
+    if !crate::suelta() {
+        autoocultar(true);
+    }
+    crate::escritorio::despues(false);
+    false
 }
 
 pub fn usar_barra() {
@@ -241,19 +262,25 @@ fn acceso_inicio() -> PathBuf {
 }
 
 fn crear_acceso() -> Result<(), String> {
+    let que = "Elige entre la barra del Personalizador y la de Windows";
+    acceso(&acceso_inicio(), &yo(), "--configuracion", que)
+}
+
+/// Un acceso directo a `exe`, con su mismo icono.
+pub fn acceso(lnk: &Path, exe: &Path, args: &str, que: &str) -> Result<(), String> {
     use windows::Win32::System::Com::{CoCreateInstance, IPersistFile, CLSCTX_INPROC_SERVER};
     use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
     crate::win::iniciar_com();
     unsafe {
         let f = || -> windows::core::Result<()> {
             let sl: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
-            let exe = HSTRING::from(yo().as_os_str());
+            let exe = HSTRING::from(exe.as_os_str());
             sl.SetPath(&exe)?;
-            sl.SetArguments(w!("--configuracion"))?;
-            sl.SetDescription(w!("Elige entre la barra del Personalizador y la de Windows"))?;
+            sl.SetArguments(&HSTRING::from(args))?;
+            sl.SetDescription(&HSTRING::from(que))?;
             sl.SetIconLocation(&exe, 0)?;
             let pf: IPersistFile = sl.cast()?;
-            pf.Save(&HSTRING::from(acceso_inicio().as_os_str()), true)
+            pf.Save(&HSTRING::from(lnk.as_os_str()), true)
         };
         f().map_err(|e| e.message())
     }

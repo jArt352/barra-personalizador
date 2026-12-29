@@ -1,7 +1,7 @@
 //! Lo que enseña la barra se mira aquí, aparte, y a ella solo se la despierta cuando algo cambia:
 //! redibujarla «por si acaso» era casi todo lo que gastaba.
 
-use crate::{ambiente, archivo_ajustes, barra_de_windows, bandeja_de_windows, iconos, programas, sistema, ventanas_abiertas, win, Ventana, PUESTOS};
+use crate::{ambiente, archivo_ajustes, barra_de_windows, bandeja_de_windows, iconos, modo, programas, sistema, ventanas_abiertas, win, Ventana, PUESTOS};
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
@@ -107,6 +107,8 @@ fn bucle(c: &Comun, avisar: impl Fn()) {
     let (mut escaneo, mut estado, mut flotantes) = (Instant::now(), Instant::now(), Instant::now() - Duration::from_secs(10));
     // Cuántas veces seguidas ha faltado cada programa flotante, y si llegó a verse.
     let mut faltan = [(0u32, false); 2];
+    // Cuándo se miró si la barra de Windows sigue sin reservar sitio, y cada cuánto se mira.
+    let mut hueco = (Instant::now(), Duration::from_secs(1));
     loop {
         // Sin nadie delante, o con un juego o un vídeo a toda pantalla, no hay prisa.
         let ocioso = sin_tocar() > 5_000;
@@ -114,6 +116,11 @@ fn bucle(c: &Comun, avisar: impl Fn()) {
         std::thread::park_timeout(Duration::from_millis(if completa { 500 } else if ocioso { 250 } else { 120 }));
         // Explorer puede volver a enseñar su barra en cualquier momento.
         barra_de_windows(false);
+        if hueco.0.elapsed() > hueco.1 {
+            // Si Windows insiste en quitarlo, cada vez se espera más.
+            let bien = modo::mantener_autoocultada();
+            hueco = (Instant::now(), if bien { Duration::from_secs(1) } else { (hueco.1 * 2).min(Duration::from_secs(60)) });
+        }
         let mut cambia = false;
 
         let ahora = huella();

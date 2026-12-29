@@ -54,10 +54,10 @@ guarda ni envía ninguna. Con el menú Inicio elegido no escucha nada.
   Aplicaciones → **Inicio**.
 - **Quitarla:** Configuración de Windows → **Aplicaciones instaladas**. Vuelve la barra de Windows.
 
-Para Windows 10 y 11. De momento solo está probada en Windows 11 con una pantalla.
+Para Windows 10 y 11. De momento solo está probada en Windows 11, con una y con dos pantallas.
 
 Para actualizarse consulta la página de este repositorio en GitHub y descarga de ahí el programa. Antes de instalarlo
-comprueba que el archivo coincide con la huella SHA-256 que publica GitHub. Si apagas la opción, no se conecta.
+comprueba que el archivo coincide con la huella SHA-256 que publica GitHub. Si apagas la opción, solo se conecta cuando instalas un complemento.
 
 ### Desde el código
 
@@ -69,9 +69,10 @@ powershell -ExecutionPolicy Bypass -File .\instalar.ps1
 
 ## Con otros programas
 
-Funciona sola. Si además están instalados, aprovecha:
+Funciona sola. Los demás programas de Vorz se instalan con un clic desde su configuración, en la pestaña
+**Complementos**: cada uno se descarga de su página de GitHub y se comprueba igual. Si están, la barra los aprovecha:
 
-- **[Personalizador](https://github.com/jArt352/personalizador)**: usa los iconos que hayas puesto con él.
+- **[Personalizador](https://github.com/jArt352/personalizador)**: usa los iconos que hayas puesto con él. Se abre desde el menú Inicio y se quita en la misma pestaña.
 - **[VorzLetras](https://github.com/jArt352/vorzletras)**: añade un botón ♪ para mostrar y esconder el reproductor.
 - **[VorzTokens](https://github.com/jArt352/vorztokens)**: añade un botón con tu uso de Claude, ChatGPT, Gemini y otras IA.
 

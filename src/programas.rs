@@ -15,9 +15,8 @@ pub struct Programa {
     nombre: &'static str,
     titulo: PCWSTR,
     senal: PCWSTR,
-    /// Cómo se llama en los menús, y qué es.
+    /// Cómo se llama en los menús.
     pub que: &'static str,
-    pub detalle: &'static str,
     pub corto: &'static str,
 }
 
@@ -29,7 +28,6 @@ pub static LETRAS: Programa = Programa {
     titulo: w!("VorzLetras · Reproductor"),
     senal: w!("Local\\VorzLetrasAlternar"),
     que: "Reproductor con letra",
-    detalle: "La ventana flotante de VorzLetras",
     corto: "el reproductor",
 };
 
@@ -38,7 +36,6 @@ pub static USO: Programa = Programa {
     titulo: w!("VorzTokens · Uso"),
     senal: w!("Local\\VorzTokensAlternar"),
     que: "Uso de tus IA",
-    detalle: "La ventana flotante de VorzTokens",
     corto: "el uso de tus IA",
 };
 

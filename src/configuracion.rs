@@ -1,7 +1,7 @@
-//! Ventana de configuración de la barra: elegir barra, posición, tamaño y fondo.
+//! Ventana de configuración de la barra: elegir barra, posición, tamaño y fondo, y los complementos.
 
 use crate::tono::{self, acento, oscuro};
-use crate::programas::TODOS;
+use crate::complementos::Complementos;
 use crate::modo::{self, Modo};
 use crate::{
     blanco, cargar_ajustes, deslizador, guardar_todo, poner_estilo, Ajustes, Borde, TENUE, TEXTO,
@@ -25,9 +25,9 @@ struct Ventana {
     ocupado: Arc<AtomicBool>,
     /// El color que tiene puesto.
     titulo: Option<Color32>,
-    programas: [bool; 2],
-    /// El otro programa tarda un momento en apuntar el cambio.
-    cambiado: std::time::Instant,
+    complementos: Complementos,
+    /// La segunda pestaña.
+    en_complementos: bool,
     /// El logo de Vorz, quien hace el programa.
     vorz: Option<egui::TextureHandle>,
 }
@@ -71,12 +71,11 @@ pub fn abrir() -> eframe::Result {
         let i = i.to_rgba8();
         icono = egui::IconData { width: i.width(), height: i.height(), rgba: i.into_raw() };
     }
-    let alto = 644.0 + 62.0 * TODOS.iter().filter(|p| p.instalado()).count() as f32;
     let opciones = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(TITULO)
             .with_icon(icono)
-            .with_inner_size([600.0, alto.min(alto_libre())])
+            .with_inner_size([600.0, 652f32.min(alto_libre())])
             .with_resizable(false)
             .with_maximize_button(false),
         centered: true,
@@ -96,8 +95,8 @@ pub fn abrir() -> eframe::Result {
                 ajustes: cargar_ajustes(),
                 ocupado: Arc::new(AtomicBool::new(false)),
                 titulo: None,
-                programas: TODOS.map(|p| p.activo()),
-                cambiado: std::time::Instant::now(),
+                complementos: Complementos::nuevo(&cc.egui_ctx),
+                en_complementos: false,
             }))
         }),
     )
@@ -177,21 +176,50 @@ fn tarjeta(ui: &mut egui::Ui, titulo: &str, sub: &str, elegida: bool, propia: bo
 }
 
 fn fila<R>(ui: &mut egui::Ui, titulo: &str, sub: &str, contenido: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    let (r, _) = ui.allocate_exact_size(vec2(552.0, 54.0), Sense::hover());
+    let mut o = None;
+    fila_en(ui, 0.0, titulo, sub, TENUE, |ui| o = Some(contenido(ui)));
+    o.unwrap()
+}
+
+/// Con hueco a la izquierda para un icono, y más alta si lo lleva. Devuelve dónde está.
+pub fn fila_en(ui: &mut egui::Ui, hueco: f32, titulo: &str, sub: &str, tono: Color32, contenido: impl FnOnce(&mut egui::Ui)) -> Rect {
+    let (r, _) = ui.allocate_exact_size(vec2(552.0, if hueco > 0.0 { 68.0 } else { 54.0 }), Sense::hover());
     let p = ui.painter();
     p.rect_filled(r, CornerRadius::same(12), oscuro(TARJETA));
     p.rect_stroke(r, CornerRadius::same(12), Stroke::new(1.0f32, blanco(16)), StrokeKind::Inside);
-    p.text(r.left_center() + vec2(16.0, -9.0), Align2::LEFT_CENTER, titulo, FontId::proportional(14.5), TEXTO);
-    p.text(r.left_center() + vec2(16.0, 11.0), Align2::LEFT_CENTER, sub, FontId::proportional(12.0), TENUE);
+    p.text(r.left_center() + vec2(16.0 + hueco, -9.0), Align2::LEFT_CENTER, titulo, FontId::proportional(14.5), TEXTO);
+    p.text(r.left_center() + vec2(16.0 + hueco, 11.0), Align2::LEFT_CENTER, sub, FontId::proportional(12.0), tono);
     let mut hijo = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(r.shrink2(vec2(14.0, 6.0)))
             .layout(egui::Layout::right_to_left(egui::Align::Center)),
     );
-    contenido(&mut hijo)
+    contenido(&mut hijo);
+    r
 }
 
-fn interruptor(ui: &mut egui::Ui, v: &mut bool) -> bool {
+pub fn boton(ui: &mut egui::Ui, texto: &str, principal: bool) -> bool {
+    let (r, resp) = ui.allocate_exact_size(vec2(78.0, 32.0), Sense::click());
+    let f = if principal { acento() } else { blanco(if resp.hovered() { 28 } else { 14 }) };
+    let p = ui.painter();
+    p.rect_filled(r, CornerRadius::same(9), if principal && resp.hovered() { f.lerp_to_gamma(Color32::WHITE, 0.18) } else { f });
+    let c = if principal { Color32::from_rgb(18, 22, 32) } else { TEXTO };
+    p.text(r.center(), Align2::CENTER_CENTER, texto, FontId::proportional(13.0), c);
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+}
+
+fn pestana(ui: &mut egui::Ui, texto: &str, puesta: bool) -> bool {
+    let g = ui.painter().layout_no_wrap(texto.into(), FontId::proportional(21.0), Color32::PLACEHOLDER);
+    let (r, resp) = ui.allocate_exact_size(g.size() + vec2(0.0, 9.0), Sense::click());
+    ui.painter().galley(r.min, g, if puesta || resp.hovered() { TEXTO } else { TENUE });
+    if puesta {
+        let raya = Rect::from_min_max(pos2(r.left(), r.bottom() - 3.0), r.max);
+        ui.painter().rect_filled(raya, CornerRadius::same(2), acento());
+    }
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+}
+
+pub fn interruptor(ui: &mut egui::Ui, v: &mut bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(42.0, 22.0), Sense::click());
     if resp.clicked() {
         *v = !*v;
@@ -238,13 +266,24 @@ impl eframe::App for Ventana {
                     let r = Rect::from_min_size(pos2(ui.max_rect().right() - tam.x, ui.max_rect().top() - 6.0), tam);
                     ui.painter().image(v.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
                 }
-                ui.label(egui::RichText::new("Barra de tareas").size(24.0).color(TEXTO));
-                ui.label(
-                    egui::RichText::new("Elige qué barra usa este equipo. El cambio se aplica al momento y se mantiene al reiniciar.")
-                        .size(13.0)
-                        .color(TENUE),
-                );
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 24.0;
+                    for (t, otra) in [("Barra de tareas", false), ("Complementos", true)] {
+                        if pestana(ui, t, self.en_complementos == otra) {
+                            self.en_complementos = otra;
+                        }
+                    }
+                });
+                let sub = if self.en_complementos {
+                    "Otros programas de Vorz, gratuitos. Se descargan de su página de GitHub al instalarlos."
+                } else {
+                    "Elige qué barra usa este equipo. El cambio se aplica al momento y se mantiene al reiniciar."
+                };
+                ui.label(egui::RichText::new(sub).size(13.0).color(TENUE));
                 ui.add_space(6.0);
+                if self.en_complementos {
+                    return self.complementos.ui(ui);
+                }
                 let mut elegir = None;
                 ui.horizontal(|ui| {
                     let propia = self.modo == Modo::Propia;
@@ -307,14 +346,6 @@ impl eframe::App for Ventana {
                         tono::poner(colores);
                     }
                 });
-                for (p, puesto) in TODOS.iter().zip(&mut self.programas).filter(|x| x.0.instalado()) {
-                    fila(ui, p.que, p.detalle, |ui| {
-                        if interruptor(ui, puesto) {
-                            p.poner(*puesto);
-                            self.cambiado = std::time::Instant::now();
-                        }
-                    });
-                }
                 ui.add_enabled_ui(activa, |ui| {
                     if !activa {
                         ui.set_opacity(0.45);
@@ -333,9 +364,6 @@ impl eframe::App for Ventana {
         // Si la barra se mueve o se redimensiona a mano, aquí se refleja.
         if !ctx.input(|i| i.pointer.any_down()) {
             self.ajustes = cargar_ajustes();
-            if self.cambiado.elapsed().as_millis() > 1500 {
-                self.programas = TODOS.map(|p| p.activo());
-            }
             if !self.ocupado.load(Ordering::Relaxed) {
                 self.modo = modo::actual();
             }

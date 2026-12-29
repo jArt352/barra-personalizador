@@ -13,6 +13,7 @@
 
 mod ambiente;
 mod buscador;
+mod complementos;
 mod configuracion;
 mod escritorio;
 mod iconos;
@@ -477,7 +478,10 @@ fn barra_de_windows(mostrar: bool) {
     }
     unsafe {
         for clase in [w!("Shell_TrayWnd"), w!("Shell_SecondaryTrayWnd")] {
-            if let Ok(h) = FindWindowW(clase, PCWSTR::null()) {
+            // Con varias pantallas hay una secundaria en cada una.
+            let mut antes = None;
+            while let Ok(h) = FindWindowExW(None, antes, clase, PCWSTR::null()) {
+                antes = Some(h);
                 let visible = IsWindowVisible(h).as_bool();
                 if mostrar && !visible {
                     let _ = ShowWindow(h, SW_SHOWNA);

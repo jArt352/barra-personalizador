@@ -14,8 +14,7 @@ use windows::Foundation::Uri;
 use windows::Storage::Streams::{DataReader, IBuffer};
 use windows::Web::Http::HttpClient;
 
-const ULTIMA: &str = "https://api.github.com/repos/jArt352/barra-personalizador/releases/latest";
-const DESCARGAS: &str = "https://github.com/jArt352/barra-personalizador/releases/download/";
+const REPO: &str = "barra-personalizador";
 const ARCHIVO: &str = "Barra-Personalizador.exe";
 /// Recién abierto hay cosas más urgentes que hacer.
 const AL_ABRIR: Duration = Duration::from_secs(30);
@@ -46,22 +45,32 @@ struct Publicada {
     sha: String,
 }
 
-/// La publicada, si es más nueva que `mia` y trae todo lo necesario para comprobarla.
-fn mas_nueva(v: &Value, mia: &str) -> Option<Publicada> {
+fn ultima(repo: &str) -> String {
+    format!("https://api.github.com/repos/jArt352/{repo}/releases/latest")
+}
+
+fn descargas(repo: &str) -> String {
+    format!("https://github.com/jArt352/{repo}/releases/download/")
+}
+
+/// La publicada, si trae todo lo necesario para comprobarla.
+fn publicada(v: &Value, repo: &str, archivo: &str) -> Option<Publicada> {
     if v["draft"] == true || v["prerelease"] == true {
         return None;
     }
     let etiqueta = v["tag_name"].as_str()?;
-    if version(etiqueta)? <= version(mia)? {
-        return None;
-    }
-    let a = v["assets"].as_array()?.iter().find(|a| a["name"] == ARCHIVO)?;
-    let url = a["browser_download_url"].as_str().filter(|u| u.starts_with(DESCARGAS))?;
+    version(etiqueta)?;
+    let a = v["assets"].as_array()?.iter().find(|a| a["name"] == archivo)?;
+    let url = a["browser_download_url"].as_str().filter(|u| u.starts_with(&descargas(repo)))?;
     let sha = a["digest"].as_str()?.strip_prefix("sha256:").filter(|s| s.len() == 64)?;
     if a["size"].as_u64()? > MAXIMO {
         return None;
     }
     Some(Publicada { version: etiqueta.trim_start_matches('v').into(), url: url.into(), sha: sha.to_lowercase() })
+}
+
+fn mas_nueva(v: &Value, mia: &str) -> Option<Publicada> {
+    publicada(v, REPO, ARCHIVO).filter(|p| version(&p.version) > version(mia))
 }
 
 fn sha256(b: &[u8]) -> Option<String> {
@@ -81,6 +90,25 @@ fn bajar(url: &str) -> windows::core::Result<Vec<u8>> {
     Ok(v)
 }
 
+fn consultar(repo: &str) -> Result<Value, String> {
+    serde_json::from_slice(&bajar(&ultima(repo)).map_err(|e| format!("consultar: {e}"))?).map_err(|e| format!("consultar: {e}"))
+}
+
+/// El programa publicado, solo si es exactamente el que GitHub dice.
+fn bajar_comprobado(p: &Publicada) -> Result<Vec<u8>, String> {
+    let b = bajar(&p.url).map_err(|e| format!("descargar: {e}"))?;
+    if sha256(&b).as_ref() != Some(&p.sha) {
+        return Err("descargar: el archivo no coincide con su huella".into());
+    }
+    Ok(b)
+}
+
+/// La última versión de otro programa de Vorz.
+pub fn bajar_programa(repo: &str, archivo: &str) -> Result<Vec<u8>, String> {
+    let p = publicada(&consultar(repo)?, repo, archivo).ok_or("consultar: no hay ninguna versión que se pueda comprobar")?;
+    bajar_comprobado(&p)
+}
+
 fn carpeta() -> PathBuf {
     datos().join("barra-actualizar")
 }
@@ -92,14 +120,10 @@ fn intentos_de(v: &str) -> u32 {
 
 /// Si hay una nueva, la deja bajada y comprobada. Devuelve su versión y dónde está.
 fn buscar() -> Result<Option<(String, PathBuf)>, String> {
-    let v: Value = serde_json::from_slice(&bajar(ULTIMA).map_err(|e| format!("consultar: {e}"))?).map_err(|e| format!("consultar: {e}"))?;
-    let Some(p) = mas_nueva(&v, env!("CARGO_PKG_VERSION")).filter(|p| intentos_de(&p.version) < INTENTOS) else {
+    let Some(p) = mas_nueva(&consultar(REPO)?, env!("CARGO_PKG_VERSION")).filter(|p| intentos_de(&p.version) < INTENTOS) else {
         return Ok(None);
     };
-    let b = bajar(&p.url).map_err(|e| format!("descargar: {e}"))?;
-    if sha256(&b).as_ref() != Some(&p.sha) {
-        return Err("descargar: el archivo no coincide con su huella".into());
-    }
+    let b = bajar_comprobado(&p)?;
     let f = carpeta().join(format!("Barra-{}.exe", p.version));
     std::fs::create_dir_all(carpeta()).and_then(|_| std::fs::write(&f, b)).map_err(|e| format!("guardar: {e}"))?;
     Ok(Some((p.version, f)))
@@ -180,7 +204,7 @@ fn hilo(lista: Arc<Mutex<Option<(String, PathBuf)>>>, permitida: Arc<AtomicBool>
 mod pruebas {
     use super::*;
 
-    fn publicada(tag: &str, url: &str, digest: &str) -> Value {
+    fn respuesta(tag: &str, url: &str, digest: &str) -> Value {
         serde_json::json!({"tag_name": tag, "draft": false, "prerelease": false,
             "assets": [{"name": "otro.txt"}, {"name": ARCHIVO, "size": 5_000_000, "digest": digest, "browser_download_url": url}]})
     }
@@ -194,13 +218,15 @@ mod pruebas {
 
     #[test]
     fn solo_una_mas_nueva_y_comprobable() {
-        let (url, sha) = (format!("{DESCARGAS}v0.4.0/{ARCHIVO}"), format!("sha256:{}", "a".repeat(64)));
-        let v = publicada("v0.4.0", &url, &sha);
+        let (url, sha) = (format!("{}v0.4.0/{ARCHIVO}", descargas(REPO)), format!("sha256:{}", "a".repeat(64)));
+        let v = respuesta("v0.4.0", &url, &sha);
         assert_eq!(mas_nueva(&v, "0.3.9").map(|p| p.version), Some("0.4.0".into()));
         assert_eq!((mas_nueva(&v, "0.4.0"), mas_nueva(&v, "0.10.0")), (None, None));
         // Sin huella, o desde otro sitio, no.
-        assert_eq!(mas_nueva(&publicada("v0.4.0", &url, ""), "0.3.0"), None);
-        assert_eq!(mas_nueva(&publicada("v0.4.0", "https://example.com/Barra-Personalizador.exe", &sha), "0.3.0"), None);
+        assert_eq!(mas_nueva(&respuesta("v0.4.0", &url, ""), "0.3.0"), None);
+        assert_eq!(mas_nueva(&respuesta("v0.4.0", "https://example.com/Barra-Personalizador.exe", &sha), "0.3.0"), None);
+        // Ni la de otro programa.
+        assert_eq!(publicada(&v, "vorzletras", ARCHIVO), None);
         let mut b = v.clone();
         b["prerelease"] = true.into();
         assert_eq!((mas_nueva(&b, "0.3.0"), mas_nueva(&Value::Null, "0.3.0")), (None, None));
@@ -221,8 +247,7 @@ mod pruebas {
     #[test]
     #[ignore]
     fn en_github() {
-        let v: Value = serde_json::from_slice(&bajar(ULTIMA).unwrap()).unwrap();
-        let p = mas_nueva(&v, "0.0.1").unwrap();
+        let p = mas_nueva(&consultar(REPO).unwrap(), "0.0.1").unwrap();
         let b = bajar(&p.url).unwrap();
         println!("{p:?} {} bytes", b.len());
         assert_eq!(sha256(&b).unwrap(), p.sha);

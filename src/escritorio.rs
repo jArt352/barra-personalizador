@@ -13,7 +13,7 @@ use windows::Win32::UI::Shell::{
     SWFO_NEEDDISPATCH,
 };
 
-/// Un icono: quién es y dónde está.
+/// Un icono: quién es y dónde está, contado desde la esquina de la pantalla principal.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 struct Icono {
     id: String,
@@ -63,11 +63,24 @@ fn recorrer(v: &IFolderView2, mut con: impl FnMut(*const ITEMIDLIST, String, POI
     }
 }
 
+/// Explorer cuenta desde la esquina de todas las pantallas juntas: si se conecta otra encima o a la izquierda, los
+/// mismos iconos pasan a tener otros números. Esto es lo que hay que sumarles.
+fn origen() -> (i32, i32) {
+    let mut p = POINT::default();
+    if let Some(l) = crate::lista_de_iconos() {
+        unsafe {
+            let _ = windows::Win32::Graphics::Gdi::ClientToScreen(l, &mut p);
+        }
+    }
+    (p.x, p.y)
+}
+
 /// Dónde está cada icono ahora. Vacío si Explorer no responde.
 fn leer() -> Vec<Icono> {
     let mut r = vec![];
     if let Some(v) = vista() {
-        recorrer(&v, |_, id, p| r.push(Icono { id, x: p.x, y: p.y }));
+        let o = origen();
+        recorrer(&v, |_, id, p| r.push(Icono { id, x: p.x + o.0, y: p.y + o.1 }));
     }
     r
 }
@@ -100,8 +113,9 @@ impl Preparada {
 
     /// ¿Hay alguno fuera de su sitio?
     fn fuera(&self) -> bool {
+        let o = origen();
         self.ids.iter().zip(&self.puntos).any(|(id, p)| unsafe {
-            self.v.GetItemPosition(*id).is_ok_and(|q| (q.x, q.y) != (p.x, p.y))
+            self.v.GetItemPosition(*id).is_ok_and(|q| (q.x + o.0, q.y + o.1) != (p.x, p.y))
         })
     }
 
@@ -109,6 +123,8 @@ impl Preparada {
     /// reparte a su manera). Devuelve si estaba encendido.
     fn aplicar(&self) -> bool {
         let c = FWF_SNAPTOGRID.0 as u32;
+        let o = origen();
+        let puntos: Vec<POINT> = self.puntos.iter().map(|p| POINT { x: p.x - o.0, y: p.y - o.1 }).collect();
         unsafe {
             let tenia = self.v.GetCurrentFolderFlags().unwrap_or(0) & c != 0;
             if tenia {
@@ -117,7 +133,7 @@ impl Preparada {
             let _ = self.v.SelectAndPositionItems(
                 self.ids.len() as u32,
                 self.ids.as_ptr(),
-                Some(self.puntos.as_ptr()),
+                Some(puntos.as_ptr()),
                 SVSI_POSITIONITEM.0 as u32,
             );
             tenia
@@ -164,6 +180,13 @@ struct Memoria {
     ejes: (Eje, Eje),
     /// La barra apagó «Alinear a la cuadrícula» (y tiene que volver a encenderla).
     apagada: bool,
+    /// Hasta la 0.5.8 se guardaban los números de Explorer tal cual (ver `origen`).
+    #[serde(default = "si")]
+    de_explorer: bool,
+}
+
+fn si() -> bool {
+    true
 }
 
 fn archivo() -> std::path::PathBuf {
@@ -171,7 +194,11 @@ fn archivo() -> std::path::PathBuf {
 }
 
 fn cargar() -> Memoria {
-    std::fs::read_to_string(archivo()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN};
+    let mut m: Memoria =
+        std::fs::read_to_string(archivo()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    m.al_dia(unsafe { (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN)) });
+    m
 }
 
 fn guardar(m: &Memoria) {
@@ -334,7 +361,36 @@ fn encajar(casa: &[Icono], de: Area, a: Area) -> (Vec<Icono>, (Eje, Eje)) {
     (r, (mx, my))
 }
 
+/// ¿Está en la pantalla principal? En las demás no hay barra y sus iconos no se tocan.
+fn en_principal(i: &Icono, p: (i32, i32)) -> bool {
+    (0..p.0).contains(&i.x) && (0..p.1).contains(&i.y)
+}
+
+/// ¿Hay alguna pantalla donde está?
+fn se_ve(i: &Icono) -> bool {
+    use windows::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONULL};
+    unsafe { !MonitorFromPoint(POINT { x: i.x + 20, y: i.y + 20 }, MONITOR_DEFAULTTONULL).is_invalid() }
+}
+
+/// `encajar` para los de la pantalla principal. Los de otras se quedan donde estaban, y los de una que ya no está
+/// conectada, donde los haya dejado Explorer.
+fn repartir(casa: &[Icono], de: Area, a: Area, p: (i32, i32), se_ve: impl Fn(&Icono) -> bool) -> (Vec<Icono>, (Eje, Eje)) {
+    let (mios, otros): (Vec<Icono>, Vec<Icono>) = casa.iter().cloned().partition(|i| en_principal(i, p));
+    let (mut r, ejes) = encajar(&mios, de, a);
+    r.extend(otros.into_iter().filter(|i| se_ve(i)));
+    (r, ejes)
+}
+
 impl Memoria {
+    /// Pasa a contar desde la pantalla principal lo que se guardó con los números de Explorer.
+    fn al_dia(&mut self, origen: (i32, i32)) {
+        if std::mem::take(&mut self.de_explorer) {
+            for i in self.casa.iter_mut().chain(&mut self.puesto) {
+                (i.x, i.y) = (i.x + origen.0, i.y + origen.1);
+            }
+        }
+    }
+
     /// Apunta lo que se haya movido a mano (o es nuevo) desde la última vez.
     fn anotar(&mut self, ahora: &[Icono], area: Area) -> bool {
         if ahora.is_empty() {
@@ -356,7 +412,11 @@ impl Memoria {
         for i in ahora {
             if !self.puesto.contains(i) {
                 // Se movió estando la barra en otro borde: ese es ahora su sitio.
-                let i = Icono { id: i.id.clone(), x: self.ejes.0.vuelta(i.x), y: self.ejes.1.vuelta(i.y) };
+                let i = if en_principal(i, self.pantalla) {
+                    Icono { id: i.id.clone(), x: self.ejes.0.vuelta(i.x), y: self.ejes.1.vuelta(i.y) }
+                } else {
+                    i.clone()
+                };
                 match self.casa.iter_mut().find(|c| c.id == i.id) {
                     Some(c) => *c = i,
                     None => self.casa.push(i),
@@ -472,7 +532,7 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
         if !m.casa.is_empty()
             && (m.area != area || lista_para.is_none() || (cuanto > 3000 && preparada_en.elapsed().as_secs() >= 1))
         {
-            let (sitios, ejes) = encajar(&m.casa, m.area_casa, area);
+            let (sitios, ejes) = repartir(&m.casa, m.area_casa, area, pantalla(), se_ve);
             m.ejes = ejes;
             m.puesto = sitios.clone();
             m.area = area;
@@ -573,9 +633,35 @@ mod pruebas {
     }
 
     #[test]
+    fn los_de_otra_pantalla_no_se_tocan() {
+        // Otra pantalla encima, como la de un HDMI: sus iconos tienen la altura negativa.
+        let (a, b) = (malla(2, 8), vec![Icono { id: "otra".into(), x: 467, y: -1078 }]);
+        let c = [a.clone(), b.clone()].concat();
+        let va = |area: Area, hay: bool| repartir(&c, IZQ, area, (1920, 1080), |_| hay).0;
+        assert_eq!(va(IZQ, true), c);
+        assert_eq!(va((0, 0, 1836, 1080), true), [movido(&a, -84, 0), b].concat());
+        // Al desconectarla, los suyos no se mandan a donde ya no se ven.
+        assert_eq!(va(IZQ, false), a);
+    }
+
+    #[test]
+    fn conectar_otra_encima_no_cambia_lo_guardado() {
+        let c = malla(2, 8);
+        // Con la pantalla de encima ya puesta, Explorer suma su altura.
+        let mut m = Memoria { casa: movido(&c, 0, 1080), de_explorer: true, ..Default::default() };
+        m.al_dia((0, -1080));
+        assert_eq!(m.casa, c);
+        // Solo se convierte una vez, también después de guardarlo y volver a leerlo.
+        let mut m: Memoria = serde_json::from_str(&serde_json::to_string(&m).unwrap()).unwrap();
+        m.al_dia((0, -1080));
+        assert_eq!(m.casa, c);
+    }
+
+    #[test]
     fn el_archivo_de_antes_sigue_valiendo() {
         let t = r#"{"pantalla":[1920,1080],"casa":[{"id":"a","x":124,"y":2}],"area_casa":[84,0,1920,1080],"puesto":[],"area":[84,0,1920,1080],"ajuste":[{"suma":0.0,"por":1.0},{"suma":0.0,"por":1.0}],"apagada":false}"#;
         let m: Memoria = serde_json::from_str(t).unwrap();
+        assert!(m.de_explorer);
         assert_eq!((m.casa.len(), m.ejes), (1, Default::default()));
     }
 
