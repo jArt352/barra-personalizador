@@ -157,6 +157,8 @@ un tema ya hecho o guardar los tuyos.
 Veintitrés ilustraciones y siete diseños abstractos de Vorz, a la medida de tu pantalla, con su color, con el de la barra o en
 otros cinco tonos, y también tus propias imágenes. Dejan sitio a los lados para los iconos y los widgets. Pueden cambiar solos cada media hora, cada hora o cada día.
 
+Las ilustraciones se han hecho con inteligencia artificial; los diseños abstractos los dibuja el propio programa.
+
 - **Con movimiento:** nieve, lluvia, estrellas, aurora, luciérnagas, burbujas, pétalos, o un vídeo o GIF tuyo. Los anima la
   tarjeta gráfica y se paran cuando una ventana los tapa, a pantalla completa o con el ahorro de batería.
 - **Letra de la canción:** la palabra que se canta llena el escritorio, con los colores del disco o de la barra.
