@@ -1,5 +1,40 @@
 Novedades de la **Barra Personalizador**:
 
+- **Widgets en el escritorio:** reloj, fecha, horas y minutos sueltos, calendario, tiempo, música, letra de la canción (con diez estilos), visualizador de sonido (con barras, grosor, suavidad, sensibilidad y tonos a elegir), equipo, notas, textos y cajas para los iconos, con muchos estilos. No se enciman, y puedes guardar tus propios temas. El reloj puede quedar detrás de la figura del fondo, también con tus propias fotos, y los widgets pueden ser de cristal líquido. Con clic derecho → *Editar aquí* se cambian sobre el propio escritorio: tamaño, inclinación en 3D y cualquier letra instalada.
+- **Profundidad en todos los widgets, y un pincel para corregirla:** cualquiera puede quedar detrás de la figura del fondo. Si falta o sobra algo de la figura, se pinta a mano, siguiendo los bordes.
+- **Complementos hechos por otras personas:** widgets que se añaden desde un archivo o un enlace. No llevan ningún programa dentro, y antes de añadir uno se ve qué enseña y a qué dirección pregunta. Hay cinco para empezar y una [guía para crear los tuyos](https://github.com/jArt352/barra-personalizador/blob/main/docs/complementos.md).
+- **«Una pieza», un diseño nuevo:** barra fina, marco y paneles unidos. Al dejar el ratón arriba baja un panel con la hora, el mes, el equipo, el tiempo y la música.
+- **Las letras se buscan en dos sitios,** LRCLIB y Unison, y con Unison muchas canciones traen el tiempo exacto de cada palabra. Al acabar, el widget dice quién envió la letra.
+- **La letra de la canción en el escritorio,** que se enciende palabra a palabra, una hora gigante sin caja y una tarjeta de música inclinada.
+- **Apps por tipos en el lanzador:** Internet, Trabajo, Crear, Ocio, Juegos, Programar y Sistema, en los diseños nuevos.
+- **Plantillas:** catorce escritorios completos, con el fondo, los widgets y la barra a juego, que se ponen con un clic. **Volver** lo deja como estaba, y puedes guardar el tuyo como una más. **Compartir** la guarda en un archivo pequeño, sin tus notas ni nada de tu equipo, para que otra persona la abra.
+- **En seis idiomas:** español, inglés, portugués, francés, alemán e italiano. Usa el de Windows, o el que elijas en Configuración → Barra → **Idioma**, y cambia al momento.
+- **Historial:** los últimos treinta cambios de la barra, los widgets y el fondo, con su imagen y su hora. Un clic y todo vuelve a estar como entonces.
+- **Fondos:** treinta de Vorz, veintitrés de ellos ilustrados, en varios tonos, tus imágenes, y fondos con movimiento, un vídeo o un GIF. Se paran cuando algo los tapa. Pueden cambiar solos y ser distintos en cada pantalla.
+- **La letra de la canción como fondo,** con la palabra que se canta a todo lo ancho.
+- **Fondos en el lanzador:** escribe `fondos` y elige entre las miniaturas.
+- **Aspecto a tu gusto:** doce temas, formas, colores con ocho variantes (viva, suave, profunda, negro puro…), transparencia, esquinas, tamaño de los iconos, animación al pasar el ratón (o ninguna), marco y marco de neón. La barra de siempre sigue siendo la predeterminada.
+- **Repisa:** suelta archivos o carpetas en la barra y arrástralos después a donde los necesites, de uno en uno o todos juntos. Los originales no se mueven de su sitio. El botón solo sale cuando hay algo.
+- **Un GIF en el botón de inicio,** que se mueve siempre o solo al pasar el ratón.
+- **Animaciones al iniciar sesión, al apagar y al enchufar el cargador,** con tres estilos cada una. Están apagadas hasta que las elijas.
+- **Al volver de «Mostrar el escritorio»**, un programa ya no se queda por delante de los demás. Le pasa a Windows con algunos, y la barra lo corrige.
+- **Fondos en movimiento y marco de neón más ligeros:** gastan menos de la mitad que antes en una pantalla de 120 Hz. Con el perfil «Visual» siguen a la velocidad de la pantalla.
+- **Los widgets ya no se esconden** si la barra se abre mientras Windows muestra el escritorio.
+- **Perfiles de rendimiento:** «Máximo rendimiento», «Equilibrado» (el de siempre) y «Visual». Con un juego o un vídeo a pantalla completa, o con el ahorro de batería de Windows, la barra pasa sola al primero y vuelve después.
+- **VPN en los ajustes rápidos:** conecta y desconecta las que tengas guardadas en Windows, y un candado junto al wifi avisa cuando sales a Internet por una. Las contraseñas las sigue guardando Windows.
+- **Atajos de teclado propios:** elige la combinación y qué abre o hace: un programa, una carpeta, una página o una de 18 acciones.
+- **Windows + 1 a 0** abre o trae los programas de la barra por su orden. Al mantener la tecla Windows se ven los números.
+- **Pasar una ventana a otra pantalla** desde la barra, con clic derecho en su icono o en su miniatura.
+- **Una barra por pantalla,** cada una con su sitio, su aspecto y sus programas.
+- **Más paneles:** el calendario enseña también el tiempo, la música y el estado del equipo; los ajustes rápidos llevan wifi, Bluetooth, brillo, sonido de cada aplicación y salida de audio.
+- **Carpetas de apps:** clic derecho en un icono → «Meter en una carpeta».
+- **Botones en el orden que quieras,** y solo los que uses. También se puede esconder la barra entera.
+- **El lanzador busca en más sitios:** `yt`, `maps`, `w`, `gh`… delante de lo que buscas.
+- **Ya no se despliega al pasar deprisa:** espera un momento a que el ratón se quede encima.
+- **La barra de Windows no parpadea,** y la nuestra vuelve a agrandarse después de achicarla del todo.
+
+Desde la 0.6.0:
+
 - **La barra, en la pantalla que quieras:** con más de una pantalla, se arrastra por los tres puntos hasta cualquier borde de otra, o se elige en su menú («Posición de la barra») y en la configuración. Se ajusta a la escala de cada una.
 - **Si esa pantalla se desconecta,** la barra pasa a la principal, y vuelve cuando se conecta de nuevo.
 - **Los iconos del escritorio recuerdan su orden en cada resolución:** al cerrar la tapa del portátil, o al cambiar de pantalla principal, vuelven a su sitio después.
@@ -66,4 +101,4 @@ Para instalarla o actualizarla (tus ajustes se conservan):
 
 La barra de Windows solo se oculta. Para volver a ella: menú Inicio → **Configuración de la barra de tareas**, o desinstálala desde **Aplicaciones instaladas**.
 
-Para Windows 10 y 11. De momento solo está probada en Windows 11 con una pantalla: si algo falla en tu PC, [cuéntalo aquí](https://github.com/jArt352/barra-personalizador/issues).
+Para Windows 10 y 11. De momento solo está probada en Windows 11, con una y con dos pantallas: si algo falla en tu PC, [cuéntalo aquí](https://github.com/jArt352/barra-personalizador/issues).

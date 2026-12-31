@@ -202,7 +202,7 @@ Funciona sola. Los demás programas de Vorz se instalan con un clic desde su con
 
 ## Licencia
 
-MIT. La carpeta `ligero` incluye código derivado de [eframe](https://github.com/emilk/egui), de Emil Ernerfeldt (MIT o Apache-2.0). La figura de las fotos la encuentra [U²-Net](https://github.com/xuebinqin/U-2-Net), de Xuebin Qin y otros, con licencia Apache 2.0 ([texto](assets/figura-LICENCIA.txt)); `assets/figura.bin` son los pesos de su versión pequeña, convertidos a media precisión.
+MIT. La carpeta `ligero` incluye código derivado de [eframe](https://github.com/emilk/egui), de Emil Ernerfeldt (MIT o Apache-2.0). La figura de las fotos la encuentra [U²-Net](https://github.com/xuebinqin/U-2-Net), de Xuebin Qin y otros, con licencia Apache 2.0 ([texto](assets/figura-LICENCIA.txt)); `assets/figura.bin` son los pesos de su versión pequeña, convertidos a media precisión. El nombre, el logo y la tipografía de Vorz (`assets/Vorz-Regular.ttf`) son de la marca y no entran en la licencia MIT.
 
 <br>
 
