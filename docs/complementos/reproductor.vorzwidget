@@ -1,0 +1,30 @@
+{
+  "formato": 1,
+  "id": "reproductor",
+  "nombre": "Reproductor",
+  "autor": "Vorz",
+  "version": "1.0",
+  "detalle": "La canción con su portada y sus botones",
+  "web": "https://github.com/jArt352/barra-personalizador",
+  "icono": "e8d6",
+  "tam": [320, 96],
+  "idiomas": {
+    "en": {"Reproductor": "Player", "La canción con su portada y sus botones": "The song with its cover and buttons", "No suena nada": "Nothing playing"},
+    "pt": {"Reproductor": "Reprodutor", "La canción con su portada y sus botones": "A música com a capa e os botões", "No suena nada": "Nada tocando"},
+    "fr": {"Reproductor": "Lecteur", "La canción con su portada y sus botones": "La chanson, sa pochette et ses boutons", "No suena nada": "Rien en lecture"},
+    "de": {"Reproductor": "Player", "La canción con su portada y sus botones": "Der Song mit Cover und Tasten", "No suena nada": "Es läuft nichts"},
+    "it": {"Reproductor": "Lettore", "La canción con su portada y sus botones": "La canzone con copertina e pulsanti", "No suena nada": "Niente in riproduzione"}
+  },
+  "piezas": [
+    {"tipo": "imagen", "en": [14, 14], "tam": [68, 68], "imagen": "portada", "radio": 14},
+    {"tipo": "texto", "en": [96, 16], "texto": "{musica.titulo}", "tam": 15, "letra": "fuerte", "ancho": 126, "si": "musica.titulo"},
+    {"tipo": "texto", "en": [96, 37], "texto": "{musica.artista}", "tam": 12.5, "color": "suave", "ancho": 126, "si": "musica.titulo"},
+    {"tipo": "texto", "en": [96, 28], "texto": "No suena nada", "tam": 14, "color": "suave", "ancho": 126, "si": "!musica.titulo"},
+    {"tipo": "icono", "en": [240, 32], "icono": "e892", "tam": 15, "hace": "anterior"},
+    {"tipo": "circulo", "en": [270, 32], "radio": 15, "color": "acento", "hace": "pausa"},
+    {"tipo": "icono", "en": [270, 32], "icono": "e769", "tam": 13, "color": "sobre acento", "si": "musica.sonando"},
+    {"tipo": "icono", "en": [270, 32], "icono": "e768", "tam": 13, "color": "sobre acento", "si": "!musica.sonando"},
+    {"tipo": "icono", "en": [300, 32], "icono": "e893", "tam": 15, "hace": "siguiente"},
+    {"tipo": "barra", "en": [96, 66], "tam": [208, 5], "valor": "musica.avance"}
+  ]
+}

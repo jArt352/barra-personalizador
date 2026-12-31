@@ -3,7 +3,7 @@
 
 use crate::configuracion::{boton, fila_en, interruptor};
 use crate::programas::{Programa, LETRAS, USO};
-use crate::{datos, modo, nueva, TENUE};
+use crate::{datos, modo, nueva, tinta_suave};
 use eframe::egui::{self, pos2, vec2, Color32, Context, FontId, Rect, TextureHandle};
 use std::path::PathBuf;
 use std::process::Command;
@@ -77,12 +77,12 @@ impl Complemento {
         };
         let b = nueva::bajar_programa(self.repo, self.archivo).map_err(|e| {
             apuntar(e);
-            "No se pudo descargar. Comprueba la conexión y vuelve a intentarlo"
+            crate::di("No se pudo descargar. Comprueba la conexión y vuelve a intentarlo")
         })?;
         avisar(Tarea::Instalando);
         self.poner(b).map_err(|e| {
             apuntar(e);
-            "No se pudo instalar. Vuelve a intentarlo"
+            crate::di("No se pudo instalar. Vuelve a intentarlo")
         })
     }
 
@@ -115,6 +115,7 @@ pub struct Complementos {
     como: [(bool, bool); 3],
     /// El otro programa tarda un momento en apuntar un cambio.
     mirar: Instant,
+    pub ajenos: crate::widgets::ajeno::Pagina,
 }
 
 impl Complementos {
@@ -125,6 +126,7 @@ impl Complementos {
             tareas: Arc::new(Mutex::new([const { Tarea::Nada }; 3])),
             como: Default::default(),
             mirar: Instant::now(),
+            ajenos: Default::default(),
         }
     }
 
@@ -143,6 +145,9 @@ impl Complementos {
     }
 
     pub fn ui(&mut self, ui: &mut egui::Ui) {
+        self.ajenos.ui(ui);
+        ui.add_space(6.0);
+        ui.label(egui::RichText::new(crate::di("Otros programas de Vorz, gratuitos. Se descargan de su página de GitHub al instalarlos.")).size(13.0).color(tinta_suave()));
         let tareas = self.tareas.lock().unwrap().clone();
         if Instant::now() >= self.mirar {
             self.mirar = Instant::now() + Duration::from_millis(600);
@@ -155,18 +160,18 @@ impl Complementos {
         for (i, c) in TODOS.iter().enumerate() {
             let (instalado, activo) = self.como[i];
             let (sub, tono) = match &tareas[i] {
-                Tarea::Fallo(e) => (e.as_str(), ERROR),
-                _ => (c.detalle, TENUE),
+                Tarea::Fallo(e) => (e.as_str(), crate::tono::vivo(ERROR)),
+                _ => (crate::di(c.detalle), tinta_suave()),
             };
             let r = fila_en(ui, 52.0, c.nombre, sub, tono, |ui| {
                 let ocupado = |ui: &mut egui::Ui, t: &str| {
-                    ui.label(egui::RichText::new(t).font(FontId::proportional(13.0)).color(TENUE));
+                    ui.label(egui::RichText::new(t).font(FontId::proportional(13.0)).color(tinta_suave()));
                 };
                 match &tareas[i] {
-                    Tarea::Bajando => ocupado(ui, "Descargando…"),
-                    Tarea::Instalando => ocupado(ui, "Instalando…"),
+                    Tarea::Bajando => ocupado(ui, crate::di("Descargando…")),
+                    Tarea::Instalando => ocupado(ui, crate::di("Instalando…")),
                     _ if !instalado => {
-                        if boton(ui, "Instalar", true) {
+                        if boton(ui, crate::di("Instalar"), true) {
                             self.instalar(i, ui.ctx());
                         }
                     }
@@ -180,17 +185,17 @@ impl Complementos {
                             }
                         }
                         None => {
-                            if boton(ui, "Abrir", true) {
+                            if boton(ui, crate::di("Abrir"), true) {
                                 let _ = Command::new(exe_personalizador()).spawn();
                             }
-                            if boton(ui, "Quitar", false) {
+                            if boton(ui, crate::di("Quitar"), false) {
                                 // Abierto no se puede borrar.
                                 let r = std::fs::remove_file(exe_personalizador());
                                 if r.is_ok() {
                                     let _ = std::fs::remove_file(acceso_personalizador());
                                 }
                                 self.tareas.lock().unwrap()[i] =
-                                    r.map_or_else(|_| Tarea::Fallo("No se pudo quitar. Ciérralo y vuelve a intentarlo".into()), |_| Tarea::Nada);
+                                    r.map_or_else(|_| Tarea::Fallo(crate::di("No se pudo quitar. Ciérralo y vuelve a intentarlo").into()), |_| Tarea::Nada);
                                 self.mirar = Instant::now();
                                 ui.ctx().request_repaint();
                             }

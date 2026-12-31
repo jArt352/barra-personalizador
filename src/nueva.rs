@@ -11,8 +11,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use windows::core::{Interface, HSTRING};
 use windows::Foundation::Uri;
-use windows::Storage::Streams::{DataReader, IBuffer};
-use windows::Web::Http::HttpClient;
+use windows::Storage::Streams::{Buffer, DataReader, IBuffer, InputStreamOptions};
+use windows::Web::Http::Filters::HttpBaseProtocolFilter;
+use windows::Web::Http::{HttpClient, HttpCompletionOption};
 
 const REPO: &str = "barra-personalizador";
 const ARCHIVO: &str = "Barra-Personalizador.exe";
@@ -79,15 +80,45 @@ fn sha256(b: &[u8]) -> Option<String> {
     unsafe { BCryptHash(BCRYPT_SHA256_ALG_HANDLE, None, b, &mut h) }.is_ok().then(|| h.iter().map(|x| format!("{x:02x}")).collect())
 }
 
-fn bajar(url: &str) -> windows::core::Result<Vec<u8>> {
+pub fn bajar(url: &str) -> windows::core::Result<Vec<u8>> {
     let c = HttpClient::new()?;
     c.DefaultRequestHeaders()?.UserAgent()?.TryParseAdd(&HSTRING::from("barra-personalizador"))?;
+    // Sin comprimir: Windows no sabe abrir lo que manda algún servidor.
+    c.DefaultRequestHeaders()?.AcceptEncoding()?.TryParseAdd(&HSTRING::from("identity"))?;
     let r = c.GetAsync(&Uri::CreateUri(&HSTRING::from(url))?)?.get()?;
     r.EnsureSuccessStatusCode()?;
     let b: IBuffer = r.Content()?.ReadAsBufferAsync()?.get()?.cast()?;
     let mut v = vec![0; b.Length()? as usize];
     DataReader::FromBuffer(&b)?.ReadBytes(&mut v)?;
     Ok(v)
+}
+
+/// Como `bajar`, para lo que no es nuestro: no sigue a quien mande a otra dirección, no pregunta nada a quien lo usa, y
+/// no lee más de `tope`.
+pub fn bajar_poco(url: &str, tope: usize) -> windows::core::Result<Vec<u8>> {
+    let f = HttpBaseProtocolFilter::new()?;
+    f.SetAllowAutoRedirect(false)?;
+    f.SetAllowUI(false)?;
+    let c = HttpClient::Create(&f)?;
+    c.DefaultRequestHeaders()?.UserAgent()?.TryParseAdd(&HSTRING::from("barra-personalizador"))?;
+    c.DefaultRequestHeaders()?.AcceptEncoding()?.TryParseAdd(&HSTRING::from("identity"))?;
+    let r = c.GetWithOptionAsync(&Uri::CreateUri(&HSTRING::from(url))?, HttpCompletionOption::ResponseHeadersRead)?.get()?;
+    r.EnsureSuccessStatusCode()?;
+    let s = r.Content()?.ReadAsInputStreamAsync()?.get()?;
+    let (b, mut v) = (Buffer::Create(1 << 16)?, vec![]);
+    loop {
+        let q = s.ReadAsync(&b, 1 << 16, InputStreamOptions::Partial)?.get()?;
+        let n = q.Length()? as usize;
+        if n == 0 {
+            return Ok(v);
+        }
+        let de = v.len();
+        if de + n > tope {
+            return Err(windows::Win32::Foundation::E_ABORT.into());
+        }
+        v.resize(de + n, 0);
+        DataReader::FromBuffer(&q)?.ReadBytes(&mut v[de..])?;
+    }
 }
 
 fn consultar(repo: &str) -> Result<Value, String> {

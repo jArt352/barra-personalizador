@@ -1,0 +1,1164 @@
+No	Não
+Logotipo	Logotipo
+Saludo	Saudação
+Anillo	Anel
+Píldora	Pílula
+Luz	Luz
+Apagando…	Desligando…
+Reiniciando…	Reiniciando…
+Cerrando sesión…	Saindo da conta…
+Buenos días	Bom dia
+Buenas tardes	Boa tarde
+Buenas noches	Boa noite
+Hasta pronto	Até logo
+Batería cargada	Bateria carregada
+Cargando	Carregando
+Con batería	Na bateria
+Plantilla de Personalizador	Modelo do Personalizador
+Configuración de Personalizador	Configurações do Personalizador
+Abrir el lanzador	Abrir o lançador
+Ajustes rápidos	Configurações rápidas
+Calendario y tiempo	Calendário e tempo
+Abrir la repisa	Abrir a prateleira
+Mostrar el escritorio	Mostrar a área de trabalho
+Ocultar o fijar la barra	Ocultar ou fixar a barra
+Recorte de pantalla	Captura de tela
+Siguiente fondo	Próximo papel de parede
+Modo claro u oscuro	Modo claro ou escuro
+Silenciar	Silenciar
+Subir el volumen	Aumentar o volume
+Bajar el volumen	Diminuir o volume
+Pausar o seguir la música	Pausar ou retomar a música
+Siguiente canción	Próxima música
+Canción anterior	Música anterior
+Bloquear el equipo	Bloquear o computador
+Suspender el equipo	Suspender o computador
+Configuración de la barra	Configurações da barra
+Retroceso	Backspace
+Intro	Enter
+Pausa	Pausa
+Espacio	Espaço
+Re Pág	Page Up
+Av Pág	Page Down
+Fin	End
+Inicio	Iniciar
+Izquierda	Esquerda
+Arriba	Em cima
+Derecha	Direita
+Abajo	Embaixo
+Impr Pant	Print Screen
+Supr	Delete
+Bloq Despl	Scroll Lock
+Bloq Núm	Num Lock
+Núm {}	Num {}
+Mayús	Shift
+Añade Ctrl, Alt, Mayús o Windows: sola, los programas dejarían de recibirla.	Adicione Ctrl, Alt, Shift ou Windows: sozinha, os programas deixariam de recebê-la.
+Esa tecla no se puede usar.	Essa tecla não pode ser usada.
+Windows + número abre los programas de la barra.	Windows + número abre os programas da barra.
+Añade otra más: esa ya la usan muchos programas.	Adicione mais uma: muitos programas já usam essa.
+Esa es de Windows.	Essa é do Windows.
+No se ha podido guardar: {e}	Não foi possível salvar: {e}
+Queda muy poca batería	Resta muito pouca bateria
+Batería baja	Bateria fraca
+Está al {b} %. Conecta el cargador.	Está em {b}%. Conecte o carregador.
+Ya puedes desconectar el cargador.	Já pode desconectar o carregador.
+Ha vuelto a las {}.	Voltou às {}.
+La Wi-Fi se ha desconectado	O Wi-Fi foi desconectado
+El equipo sigue sin red.	O computador continua sem rede.
+Avisos	Avisos
+Vaciar	Limpar
+Nada nuevo	Nada novo
+Notificaciones de Windows	Notificações do Windows
+Apagar	Desligar
+Apaga el equipo	Desliga o computador
+Reiniciar	Reiniciar
+Reinicia el equipo	Reinicia o computador
+Cerrar sesión	Sair
+Sale de tu cuenta de Windows	Sai da sua conta do Windows
+Suspender	Suspender
+Deja el equipo en reposo	Deixa o computador em repouso
+Bloquear	Bloquear
+Pide la contraseña para volver	Pede a senha para voltar
+Esconde todas las ventanas	Esconde todas as janelas
+Quita o devuelve el sonido	Desativa ou reativa o som
+Posición, tamaño y fondo	Posição, tamanho e fundo
+Configuración de Windows	Configurações do Windows
+Todos los ajustes	Todas as configurações
+Ajustes de red	Configurações de rede
+Añadir o quitar redes privadas	Adicionar ou remover redes privadas
+Dispositivos conectados	Dispositivos conectados
+Pantalla	Tela
+Resolución, brillo y escala	Resolução, brilho e escala
+Fondos de pantalla	Papéis de parede
+Elige uno aquí mismo	Escolha um aqui mesmo
+Cambia el fondo de pantalla por otro	Troca o papel de parede por outro
+Sonido	Som
+Altavoces y micrófono	Alto-falantes e microfone
+Desinstalar un programa	Desinstalar um programa
+Aplicaciones instaladas	Aplicativos instalados
+Administrador de tareas	Gerenciador de Tarefas
+Programas en marcha y consumo	Programas em execução e consumo
+Explorador de archivos	Explorador de Arquivos
+Tus carpetas	Suas pastas
+Descargas	Downloads
+Carpeta	Pasta
+Documentos	Documentos
+Papelera de reciclaje	Lixeira
+Lo que has borrado	O que você apagou
+Captura una parte	Captura uma parte
+Google Imágenes	Google Imagens
+Internet	Internet
+Trabajo	Trabalho
+Crear	Criar
+Ocio	Lazer
+Juegos	Jogos
+Programar	Programar
+Sistema	Sistema
+Otras	Outros
+Sonidos de Windows	Sons do Windows
+Encendido	Ligado há
+Procesador	Processador
+Memoria	Memória
+Disco	Disco
+Consultando el tiempo…	Consultando o tempo…
+El tiempo	O tempo
+Pulsa para elegir ciudad	Clique para escolher a cidade
+No suena nada	Nada tocando
+Ese archivo no es una plantilla de Personalizador.	Esse arquivo não é um modelo do Personalizador.
+Plantilla	Modelo
+No se ha podido abrir tu imagen de fondo. Prueba sin ella.	Não foi possível abrir sua imagem de fundo. Tente sem ela.
+No se ha podido guardar ahí: {e}	Não foi possível salvar aí: {e}
+Esa plantilla es de una versión más nueva de Personalizador. Actualízalo para abrirla.	Esse modelo é de uma versão mais nova do Personalizador. Atualize para abri-lo.
+Esa plantilla está dañada o es de una versión más nueva.	Esse modelo está danificado ou é de uma versão mais nova.
+La imagen de esa plantilla está dañada.	A imagem desse modelo está danificada.
+No se ha podido guardar su imagen: {e}	Não foi possível salvar a imagem: {e}
+Reproductor flotante con la letra en modo karaoke, para Spotify	Player flutuante com a letra em modo karaokê, para o Spotify
+Uso y límites de Claude, ChatGPT, Gemini y otras IA	Uso e limites do Claude, ChatGPT, Gemini e outras IAs
+Iconos, carpetas, fondo y sonidos de Windows	Ícones, pastas, fundo e sons do Windows
+No se pudo descargar. Comprueba la conexión y vuelve a intentarlo	Não foi possível baixar. Verifique a conexão e tente de novo
+No se pudo instalar. Vuelve a intentarlo	Não foi possível instalar. Tente de novo
+Descargando…	Baixando…
+Instalando…	Instalando…
+Instalar	Instalar
+Abrir	Abrir
+Quitar	Remover
+No se pudo quitar. Ciérralo y vuelve a intentarlo	Não foi possível remover. Feche-o e tente de novo
+Configuración de la barra de tareas	Configurações da barra de tarefas
+Barra	Barra
+Botones	Botões
+Atajos	Atalhos
+Aspecto	Aparência
+Plantillas	Modelos
+Escritorio	Área de trabalho
+Fondos	Fundos
+Historial	Histórico
+Rendimiento	Desempenho
+Complementos	Complementos
+Máximo rendimiento	Desempenho máximo
+Equilibrado	Equilibrado
+Visual	Visual
+Con la batería	Na bateria
+A pantalla completa	Em tela cheia
+Posición	Posição
+Al pasar el ratón	Ao passar o mouse
+Animaciones	Animações
+Tamaño	Tamanho
+Tamaño de los iconos	Tamanho dos ícones
+Al iniciar sesión	Ao entrar na conta
+Al apagar	Ao desligar
+Al enchufar	Ao conectar o carregador
+Ocultar la barra	Ocultar a barra
+Ventanas abiertas	Janelas abertas
+Fondo adaptable	Fundo adaptável
+Colores del fondo de pantalla	Cores do papel de parede
+Actualizar el programa solo	Atualizar automaticamente
+Exportar la configuración	Exportar as configurações
+Importar una configuración	Importar configurações
+Botón de inicio	Botão Iniciar
+Fecha en el reloj	Data no relógio
+Segundos en el reloj	Segundos no relógio
+Formato de la hora	Formato da hora
+Botón de apagado	Botão de desligar
+Añadir un atajo	Adicionar um atalho
+Windows + número	Windows + número
+Rueda del ratón	Roda do mouse
+Escritorios virtuales	Áreas de trabalho virtuais
+Temperatura	Temperatura
+Título de la ventana	Título da janela
+Programas en segundo plano	Programas em segundo plano
+Campana de avisos	Sino de avisos
+Repisa	Prateleira
+Vaciar al arrastrar	Esvaziar ao arrastar
+Bloq Mayús	Caps Lock
+Control en el borde	Controle na borda
+Temas de la barra	Temas da barra
+Tu color	Sua cor
+Variante del color	Variante da cor
+Modo	Modo
+Diseño	Design
+Forma	Forma
+Material	Material
+Transparencia	Transparência
+Esquinas de la barra	Cantos da barra
+Marco de la pantalla	Moldura da tela
+Orden de los botones	Ordem dos botões
+Marco de neón	Moldura de neon
+Visualizador	Visualizador
+Tus temas	Seus temas
+Reloj	Relógio
+Horas	Horas
+Minutos	Minutos
+Fecha	Data
+Separar horas y minutos	Separar horas e minutos
+Calendario	Calendário
+Música	Música
+Equipo	Computador
+Nota	Nota
+Texto	Texto
+Caja de iconos	Caixa de ícones
+Plantillas de Vorz	Modelos da Vorz
+Guardar tu escritorio	Salvar sua área de trabalho
+Añadir una plantilla	Adicionar um modelo
+Temas de escritorio	Temas da área de trabalho
+Editar en el escritorio	Editar na área de trabalho
+Usar este fondo en todos	Usar este fundo em todos
+Detrás de la figura del fondo	Atrás da figura do fundo
+Buscar las letras en	Buscar as letras em
+Fijar en su sitio	Fixar no lugar
+Ocultar los iconos de Windows	Ocultar os ícones do Windows
+Fondo de pantalla	Papel de parede
+Fondos de Vorz	Fundos da Vorz
+Fondo con movimiento	Fundo com movimento
+Cambiar solo	Trocar sozinho
+Colores de la letra	Cores da letra
+Ajuste	Ajuste
+Imágenes	Imagens
+Últimos 30 cambios	Últimas 30 alterações
+Normal	Normal
+Con la misma claridad que los demás	Com a mesma claridade dos demais
+Barra, paneles y widgets	Barra, painéis e widgets
+Oscuro	Escuro
+Claro	Claro
+Como Windows	Como o Windows
+Cómo se dibuja lo que lleva	Como se desenha o que ela contém
+Original	Original
+Bloques	Blocos
+Una pieza	Uma peça
+Cómo ocupa el borde	Como ocupa a borda
+Flotante	Flutuante
+Islas	Ilhas
+Pegada	Encostada
+Completa	Completa
+De qué está hecha	Do que é feita
+Cristal	Vidro
+Sólido	Sólido
+Transparente	Transparente
+Cuánto deja ver lo que tiene detrás	Quanto deixa ver o que há atrás
+Rectas o redondeadas	Retos ou arredondados
+Un borde fino con las esquinas redondeadas	Uma borda fina com cantos arredondados
+Grueso del marco	Espessura da moldura
+Con una ventana maximizada solo se ven las esquinas	Com uma janela maximizada só aparecem os cantos
+Curva del marco	Curva da moldura
+Las esquinas de la pantalla	Os cantos da tela
+Una luz con tus colores que recorre el borde de todas las pantallas	Uma luz com suas cores que percorre a borda de todas as telas
+Su dibujo	O desenho dele
+Cuadros	Quadros
+Puntos	Pontos
+Lupa	Lupa
+Imagen…	Imagem…
+Imagen del botón	Imagem do botão
+Se mueve	Se move
+Puede ser un GIF	Pode ser um GIF
+Cambiar	Trocar
+Siempre	Sempre
+Con el ratón	Com o mouse
+El día y el mes, debajo de la hora	O dia e o mês, abaixo da hora
+La barra se dibuja una vez por segundo: gasta algo más	A barra é desenhada uma vez por segundo: gasta um pouco mais
+Un botón numerado por cada uno, si hay más de uno	Um botão numerado para cada uma, se houver mais de uma
+La de {c}. Datos de Open-Meteo	A de {c}. Dados do Open-Meteo
+Elige antes tu ciudad: clic en el reloj de la barra	Escolha antes sua cidade: clique no relógio da barra
+Con el diseño Bloques, de punta a punta	Com o design Blocos, de ponta a ponta
+Los que Windows guarda junto al reloj	Os que o Windows guarda junto ao relógio
+Batería, Wi-Fi y temporizador	Bateria, Wi-Fi e temporizador
+Si hay alguno	Se houver algum
+Suelta archivos en la barra y arrástralos después a donde quieras	Solte arquivos e arraste-os depois para onde quiser
+Lo que sueltas en otro sitio deja la repisa	O que você solta em outro lugar sai da prateleira
+Una señal en la barra mientras está puesto	Um sinal na barra enquanto está ativado
+Bloquear, suspender, reiniciar o apagar	Bloquear, suspender, reiniciar ou desligar
+Cambia de escritorio, y el volumen y el brillo en su icono	Muda de área de trabalho, e o volume e o brilho no ícone deles
+Volumen y brillo, al lado contrario	Volume e brilho, no lado oposto
+Al cambiar	Ao alterar
+Y con el ratón	E com o mouse
+Sale al cambiarlos y también al dejar el ratón en el centro de ese borde.	Aparece ao alterá-los e também ao deixar o mouse no centro dessa borda.
+menos del 0,1 %	menos de 0,1%
+Sin animaciones ni fondos en movimiento. Todo funciona igual.	Sem animações nem fundos em movimento. Tudo funciona igual.
+Todos los efectos, y se calman si no miras. El de siempre.	Todos os efeitos, que se acalmam se você não olha. O de sempre.
+Lo más fluido: el sonido y la letra a 60 imágenes por segundo.	O mais fluido: o som e a letra a 60 quadros por segundo.
+Cuándo ahorrar solo	Quando economizar sozinho
+Nunca	Nunca
+Con el ahorro	Com a economia
+Sin enchufar	Fora da tomada
+Con un juego o un vídeo, también al máximo rendimiento	Com um jogo ou um vídeo, também em desempenho máximo
+Por el ahorro de batería de Windows	Pela economia de bateria do Windows
+Porque el equipo no está enchufado	Porque o computador não está na tomada
+Porque hay algo a pantalla completa	Porque há algo em tela cheia
+El que has elegido	O que você escolheu
+Ahora	Agora
+Lo que usa la barra	O que a barra usa
+Con sus widgets y sus fondos, y sin contar esta ventana	Com seus widgets e fundos, sem contar esta janela
+Abre el programa de ese lugar de la barra. Con Mayús, otra ventana	Abre o programa desse lugar da barra. Com Shift, outra janela
+Y con la tecla Windows	E com a tecla Windows
+Además de su botón	Além do botão
+Ninguno	Nenhum
+Ver	Ver
+Una bienvenida	Uma saudação
+Desde la barra	Pela barra
+Y al desenchufar	E ao desconectar
+Arrástralos. Un clic en idioma, Wi-Fi, volumen o batería lo quita o lo pone	Arraste-os. Um clique em idioma, Wi-Fi, volume ou bateria o remove ou o devolve
+El de antes	O de antes
+Crecen el icono y sus vecinos	O ícone e os vizinhos crescem
+El icono crece un poco	O ícone cresce um pouco
+Sin movimiento: gasta menos	Sem movimento: gasta menos
+Ni se mueve ni se resalta	Não se move nem se destaca
+Barra que estás cambiando	Barra que você está alterando
+Cada pantalla tiene la suya	Cada tela tem a sua
+Otra barra: pantalla {}	Outra barra: tela {}
+Elige arriba cuál cambiar	Escolha acima qual alterar
+Con su propio borde, tamaño, tema y botones	Com sua própria borda, tamanho, tema e botões
+Programas anclados	Programas fixados
+Los que ancles en esta barra	Os que você fixar nesta barra
+Los mismos que en la principal	Os mesmos da principal
+Los mismos	Os mesmos
+Los suyos	Os próprios
+Igual que la principal	Igual à principal
+Copia sus ajustes y su tema. Después puedes seguir cambiándola	Copia as configurações e o tema. Depois você pode continuar alterando
+Copiar	Copiar
+Quitar esta barra	Remover esta barra
+Lo que has cambiado se guarda por si la vuelves a poner	O que você alterou fica guardado caso volte a colocá-la
+Buscar	Buscar
+No hay ninguna opción con ese nombre. Prueba con otra palabra.	Nenhuma opção com esse nome. Tente outra palavra.
+1 opción	1 opção
+{n} opciones	{n} opções
+Guardada en el archivo.	Salva no arquivo.
+Barra, aspecto y widgets en un archivo, con el texto de tus notas	Barra, aparência e widgets em um arquivo, com o texto das suas notas
+Sustituye la de ahora, que se guarda por si quieres volver	Substitui a atual, que fica guardada caso queira voltar
+Exportar	Exportar
+Importar	Importar
+Volver	Voltar
+Puesta. Con Volver tienes otra vez la de antes.	Aplicada. Com Voltar você recupera a anterior.
+Está como antes de importar.	Está como antes de importar.
+Versión 	Versão 
+Elige qué barra usa este equipo. El cambio se aplica al momento y se mantiene al reiniciar.	Escolha qual barra este computador usa. A mudança é imediata e se mantém ao reiniciar.
+Lo que lleva la barra junto al reloj y en el borde de la pantalla.	O que a barra mostra junto ao relógio e na borda da tela.
+Abre lo que quieras desde cualquier sitio, sin tocar el ratón.	Abra o que quiser de qualquer lugar, sem tocar no mouse.
+Elige un tema o combina las opciones. El cambio se ve al momento.	Escolha um tema ou combine as opções. A mudança aparece na hora.
+Widgets sobre el fondo, detrás de las ventanas. Ponlos de una vez o de uno en uno.	Widgets sobre o fundo, atrás das janelas. Coloque-os de uma vez ou um a um.
+El fondo, los widgets y la barra a juego, con un clic. Siempre puedes volver.	O fundo, os widgets e a barra combinando, com um clique. Você sempre pode voltar.
+Elige una imagen y se pone al momento. Los colores de la barra pueden seguirla.	Escolha uma imagem e ela é aplicada na hora. As cores da barra podem segui-la.
+Cómo estaban la barra, los widgets y el fondo. Un clic y vuelve a estar así.	Como estavam a barra, os widgets e o fundo. Um clique e volta a ficar assim.
+Cuánto se mueven la barra, los widgets y los fondos. El cambio es al momento.	Quanto se movem a barra, os widgets e os fundos. A mudança é imediata.
+Otros programas de Vorz, gratuitos. Se descargan de su página de GitHub al instalarlos.	Outros programas gratuitos da Vorz. São baixados da página deles no GitHub ao instalar.
+Las plantillas se ponen con la barra Personalizador puesta.	Os modelos precisam da barra Personalizador ativada.
+Se puede volver con la barra Personalizador puesta.	Para voltar, é preciso a barra Personalizador ativada.
+Funcionan con la barra Personalizador puesta.	Funcionam com a barra Personalizador ativada.
+Con el aspecto que elijas	Com a aparência que você escolher
+La barra normal del sistema	A barra normal do sistema
+Borde de la pantalla	Borda da tela
+Dónde se muestra	Onde aparece
+Las que enseña esta barra	As que esta barra mostra
+Todas	Todas
+Las de su pantalla	As da sua tela
+Ampliar	Ampliar
+Suave	Suave
+Resaltar	Destacar
+Nada	Nada
+Paneles que se deslizan, el salto al abrir un programa…	Painéis que deslizam, o salto ao abrir um programa…
+{} %, sin cambiar la barra	{}%, sem alterar a barra
+Sale al llevar el ratón al borde. Las ventanas usan toda la pantalla	Aparece ao levar o mouse à borda. As janelas usam a tela toda
+Continúa los colores de al lado. No con el material sólido	Continua as cores ao lado. Não com o material sólido
+En VorzLetras, VorzTokens y la barra, si no eliges otro	No VorzLetras, VorzTokens e na barra, se você não escolher outro
+Ese archivo no es una configuración de Personalizador.	Esse arquivo não é uma configuração do Personalizador.
+Ese archivo es de otro programa.	Esse arquivo é de outro programa.
+No se ha podido abrir: {e}	Não foi possível abrir: {e}
+La hora en grande y la letra de lo que suena	A hora em destaque e a letra do que está tocando
+Océano	Oceano
+La hora en contorno y mucho espacio	A hora em contorno e muito espaço
+Contorno	Contorno
+Tu música, la hora y el tiempo	Sua música, a hora e o tempo
+Póster	Pôster
+Atardecer	Pôr do sol
+Horas y minutos en cifras grandes	Horas e minutos em números grandes
+Piezas	Peças
+Neón	Neon
+Barras que siguen la música, con su letra	Barras que seguem a música, com a letra
+Concierto	Show
+Selva	Selva
+Lo esencial del día en una columna	O essencial do dia em uma coluna
+Esencial	Essencial
+Invierno	Inverno
+Cristal líquido sobre la nieve	Vidro líquido sobre a neve
+Líquido	Líquido
+Santuario	Santuário
+Letra de libro, como una portada	Letra de livro, como uma capa
+Revista	Revista
+Acampada	Acampamento
+Un tocadiscos en tonos cálidos	Um toca-discos em tons quentes
+Vinilo	Vinilo
+Mañana	Manhã
+En claro, con el mes y tus notas	Em claro, com o mês e suas notas
+Agenda	Agenda
+Ciudad	Cidade
+Dos columnas para trabajar	Duas colunas para trabalhar
+Estudio	Estúdio
+Profundidad	Profundidade
+La hora, detrás del ave	A hora, atrás da ave
+Tejado	Telhado
+La hora arriba y la música abajo	A hora em cima e a música embaixo
+Despejado	Limpo
+Cerezo	Cerejeira
+Solo la fecha, la hora y lo que suena	Só a data, a hora e o que está tocando
+Mínimo	Mínimo
+Windows no deja cambiar el fondo ahora. No se ha tocado nada.	O Windows não permite trocar o fundo agora. Nada foi alterado.
+Esa plantilla ya no está.	Esse modelo não existe mais.
+No se ha podido cambiar el fondo. Puede que tu organización lo impida.	Não foi possível trocar o fundo. Talvez sua organização impeça.
+Puesta, menos el fondo: esa imagen ya no está. Elige otra en Fondos.	Aplicado, menos o fundo: essa imagem não existe mais. Escolha outra em Fundos.
+Mi escritorio {i}	Minha área {i}
+Ya tienes {MIAS}: borra alguna, o usa su nombre para cambiarla.	Você já tem {MIAS}: apague algum, ou use o nome dele para substituí-lo.
+Ya tienes {MIAS}: borra alguna antes de añadir otra.	Você já tem {MIAS}: apague algum antes de adicionar outro.
+Ya no está guardado lo que tenías antes.	O que você tinha antes não está mais salvo.
+Todo ha vuelto menos el fondo: esa imagen ya no está. Elige otra en Fondos.	Tudo voltou menos o fundo: essa imagem não existe mais. Escolha outra em Fundos.
+Se guardó antes de poner la primera plantilla	Salvo antes de aplicar o primeiro modelo
+Un momento	Um momento
+Tu escritorio de antes	Sua área de antes
+Listo	Pronto
+El fondo lo cambia ahora {q}: al volver queda solo la última imagen.	Agora o fundo é trocado por {q}: ao voltar fica só a última imagem.
+Ya tienes 12: borra alguna o usa su nombre	Você já tem 12: apague algum ou use o nome dele
+El fondo, los widgets y la barra que tienes ahora	O fundo, os widgets e a barra que você tem agora
+Guardar	Salvar
+Nombre	Nome
+De un archivo que te hayan pasado. No cambia nada hasta que la pongas	De um arquivo que lhe passaram. Nada muda até você aplicá-lo
+Tus plantillas	Seus modelos
+Guardada en este equipo	Salvo neste computador
+¿Borrar?	Apagar?
+Borrar	Apagar
+Compartir en un archivo	Compartilhar em arquivo
+¿Con tu imagen de fondo?	Com sua imagem de fundo?
+Con la imagen	Com a imagem
+Sin ella	Sem ela
+La letra de las canciones se busca en lrclib.net y en Unison. El tiempo es el de tu ciudad: se elige con un clic en el reloj.	As letras são buscadas no lrclib.net e no Unison. O tempo é o da sua cidade: escolha clicando no relógio.
+Dibujando el fondo a la medida de tus pantallas…	Desenhando o fundo na medida das suas telas…
+Poniendo tu escritorio…	Preparando sua área de trabalho…
+Puesta. Con Volver lo dejas como estaba	Aplicado. Com Voltar fica como estava
+Volviendo a lo de antes…	Voltando ao que era antes…
+Está como antes	Está como antes
+Guardando…	Salvando…
+Guardada con tus plantillas	Salvo com seus modelos
+Elige el archivo…	Escolha o arquivo…
+Añadida con tus plantillas. Púlsala para ponerla	Adicionado aos seus modelos. Clique para aplicar
+Elige dónde guardarla…	Escolha onde salvar…
+Guardada en el archivo. No lleva el texto de tus notas	Salvo no arquivo. Não leva o texto das suas notas
+Borrando…	Apagando…
+Borrada. Tu escritorio sigue igual	Apagado. Sua área de trabalho continua igual
+Puesta	Em uso
+La suya	A dele
+La de la barra	A da barra
+Noche	Noite
+Bosque	Floresta
+Vino	Vinho
+Gris	Cinza
+Windows no deja cambiar el fondo ahora.	O Windows não permite trocar o fundo agora.
+No se ha podido poner. Puede que la imagen ya no esté o que tu organización lo impida.	Não foi possível aplicar. Talvez a imagem não exista mais ou sua organização impeça.
+una presentación	uma apresentação
+Contenido destacado de Windows	Destaques do Windows
+Uno al azar cada vez	Um ao acaso cada vez
+Salen de «{}»	Saem de “{}”
+Salen de los fondos de Vorz	Saem dos fundos da Vorz
+Usar los de «Imágenes»	Usar os de “Imagens”
+Cómo ocupa la pantalla	Como ocupa a tela
+Rellenar	Preencher
+Ajustar	Ajustar
+Centrar	Centralizar
+Mosaico	Lado a lado
+Extender	Estender
+Cada pantalla tiene el suyo. Aquí se pone el mismo en todas	Cada tela tem o seu. Aqui se coloca o mesmo em todas
+La palabra que se canta, en grande. La letra se busca en lrclib.net	A palavra cantada, em destaque. A letra é buscada no lrclib.net
+Lo mueve la tarjeta gráfica, y se para cuando las ventanas lo tapan	É movido pela placa de vídeo e para quando as janelas o cobrem
+La letra se busca en lrclib.net	A letra é buscada no lrclib.net
+El degradado que va detrás	O degradê que vai atrás
+De la portada	Da capa
+De la barra	Da barra
+Poniendo…	Aplicando…
+Otro de los que se ven abajo	Outro dos que aparecem abaixo
+Volver al que tenías	Voltar ao que você tinha
+Lo que tienes puesto	O que você tem agora
+Dónde se pone	Onde se coloca
+Pulsa arriba una pantalla para cambiar solo esa	Clique em uma tela acima para trocar só essa
+En todas	Em todas
+Elegir imagen	Escolher imagem
+Con movimiento	Com movimento
+Cambio y ajuste	Troca e ajuste
+Hechas para el escritorio	Feitas para a área de trabalho
+También las carpetas de dentro	Também as pastas de dentro
+De Vorz	Da Vorz
+Tus imágenes	Suas imagens
+De Windows	Do Windows
+Una carpeta	Uma pasta
+Al tamaño justo de cada pantalla	No tamanho exato de cada tela
+Elegir otra carpeta	Escolher outra pasta
+Ahora lo cambia solo {q}. Al elegir una imagen, deja de hacerlo.	Agora é trocado por {q}. Ao escolher uma imagem, isso para.
+Aquí no hay imágenes que sirvan de fondo.	Não há aqui imagens que sirvam de fundo.
+la posición	a posição
+el aspecto	a aparência
+la barra	a barra
+los widgets	os widgets
+el fondo	o fundo
+No se ha podido guardar el historial: {e}	Não foi possível salvar o histórico: {e}
+Ese momento ya no está guardado.	Esse momento não está mais salvo.
+Hoy	Hoje
+Ayer	Ontem
+El primero que se guardó	O primeiro que foi salvo
+Cambió {a}	Mudou {a}
+Cambió {} y {z}	Mudou {1} e {2}
+Leyendo el historial…	Lendo o histórico…
+Se guarda solo, en este equipo. Volver a uno no borra los demás	Salva sozinho, neste computador. Voltar a um não apaga os demais
+¿Seguro?	Tem certeza?
+Cuando cambies algo, aquí saldrá cómo estaba antes.	Quando você mudar algo, aqui aparecerá como estava antes.
+Tus programas anclados y lo escrito en tus notas se quedan como estén.	Seus programas fixados e o texto das suas notas ficam como estão.
+Volviendo a ese momento…	Voltando a esse momento…
+Está como entonces. Lo que tenías sigue en la lista	Está como naquele momento. O que você tinha continua na lista
+Vaciando…	Esvaziando…
+Vacío. Tu escritorio sigue igual	Vazio. Sua área de trabalho continua igual
+Archivo	Arquivo
+Ya tienes la {NOMBRE} instalada.\n\n¿Quieres cambiarla por esta versión ({})? Tus ajustes se conservan.	A {NOMBRE} já está instalada.\n\nQuer trocá-la por esta versão ({})? Suas configurações são mantidas.
+¿Quieres instalar la {NOMBRE}?\n\nSe usará en lugar de la barra de tareas de Windows, que solo se oculta. Puedes volver a ella cuando quieras: menú Inicio → Configuración de la barra de tareas.\n\nSe quita desde Configuración → Aplicaciones instaladas.	Quer instalar a {NOMBRE}?\n\nEla será usada no lugar da barra de tarefas do Windows, que fica apenas oculta. Você pode voltar a ela quando quiser: menu Iniciar → Configurações da barra de tarefas.\n\nPara remover: Configurações → Aplicativos instalados.
+No se pudo instalar.\n\n{e}	Não foi possível instalar.\n\n{e}
+Windows + Alt + Espacio	Windows + Alt + Espaço
+Alt + Espacio	Alt + Espaço
+Busca una app, haz una cuenta o escribe «apagar»…	Busque um app, faça uma conta ou digite “desligar”…
+¿{} ahora?	{} agora?
+Pulsa Intro otra vez. Guarda antes lo que tengas abierto.	Pressione Enter de novo. Salve antes o que tiver aberto.
+Intro copia el resultado	Enter copia o resultado
+Abrir la página	Abrir a página
+Buscar «{t}»	Buscar “{t}”
+En internet · también yt, img, maps, w, gh o sp delante, y > para las órdenes	Na internet · também yt, img, maps, w, gh ou sp na frente, e > para os comandos
+En {}	No {}
+Intro lo pone en todas las pantallas	Enter coloca em todas as telas
+Ábrelo con la tecla Windows	Abra com a tecla Windows
+Flechas para moverte, Intro para abrir	Setas para mover, Enter para abrir
+Otro programa usa el atajo	Outro programa usa o atalho
+Los dos	Os dois
+Quitar la barra de esta pantalla	Remover a barra desta tela
+Pantalla {}	Tela {}
+Una barra en cada pantalla…	Uma barra em cada tela…
+Posición de la barra	Posição da barra
+ (lo usa otro programa)	 (usado por outro programa)
+Menú Inicio de Windows	Menu Iniciar do Windows
+Herramientas del sistema	Ferramentas do sistema
+Este botón y la tecla Windows abren	Este botão e a tecla Windows abrem
+El lanzador	O lançador
+El menú Inicio de Windows	O menu Iniciar do Windows
+Atajo del lanzador	Atalho do lançador
+Atajos de teclado…	Atalhos de teclado…
+Ocultar	Ocultar
+Mostrar	Mostrar
+Más opciones	Mais opções
+Ejecutar como administrador	Executar como administrador
+Abrir ubicación del archivo	Abrir local do arquivo
+Propiedades	Propriedades
+Carpeta nueva	Nova pasta
+Meter en una carpeta	Colocar em uma pasta
+Desanclar de la barra	Desafixar da barra
+Anclar a la barra	Fixar na barra
+Finalizar tarea	Finalizar tarefa
+Cerrar ventana	Fechar janela
+Cerrar todas las ventanas	Fechar todas as janelas
+Buscar y abrir	Buscar e abrir
+Añadir app	Adicionar app
+Añadir a la barra	Adicionar à barra
+Buscar una app…	Buscar um app…
+añadida	adicionado
+No hay ninguno ahora mismo	Não há nenhum agora
+Clic para cambiar el nombre	Clique para mudar o nome
+Mostrar en la carpeta	Mostrar na pasta
+Quitar de la repisa	Remover da prateleira
+Sacar de la carpeta	Tirar da pasta
+Mostrar en su carpeta	Mostrar na pasta dele
+{} de {}	{} de {}
+Hay una versión nueva	Há uma versão nova
+Se pondrá sola cuando no uses el equipo.	Será instalada quando você não estiver usando o computador.
+Un atajo no funciona	Um atalho não funciona
+{n} ya lo usa otro programa.	Outro programa já usa {n}.
+Añadir una app…	Adicionar um app…
+Cambiar el aspecto	Mudar a aparência
+Abrir la carpeta	Abrir a pasta
+Deshacer la carpeta	Desfazer a pasta
+Preferencias de idioma	Preferências de idioma
+Configuración de red e Internet	Configurações de rede e Internet
+Configuración de sonido	Configurações de som
+Mezclador de volumen	Mixer de volume
+Configuración de energía	Configurações de energia
+Ahorro de batería	Economia de bateria
+Vista de tareas	Visão de Tarefas
+Escritorio nuevo	Nova área de trabalho
+Cerrar este escritorio	Fechar esta área de trabalho
+Vaciar la repisa	Esvaziar a prateleira
+Mostrar u ocultar	Mostrar ou ocultar
+Desactivar {}	Desativar {}
+Activar el sonido	Ativar o som
+Idioma del teclado (clic: cambiar)	Idioma do teclado (clique: trocar)
+{} · clic: pronóstico	{} · clique: previsão
+1 aviso nuevo	1 aviso novo
+{n} avisos nuevos	{n} avisos novos
+Repisa · suelta aquí tus archivos	Prateleira · solte aqui seus arquivos
+Repisa · 1 archivo	Prateleira · 1 arquivo
+Repisa · {n} archivos	Prateleira · {n} arquivos
+Bloq Mayús activado · clic: quitar	Caps Lock ativado · clique: desativar
+Apagar, reiniciar o suspender	Desligar, reiniciar ou suspender
+Escritorio {} · estás aquí	Área {} · você está aqui
+Escritorio {} · clic: ir	Área {} · clique: ir
+Wi-Fi conectado · señal {} %	Wi-Fi conectado · sinal {}%
+Wi-Fi sin conexión	Wi-Fi sem conexão
+Sin adaptador Wi-Fi	Sem adaptador Wi-Fi
+{t} · VPN: {v}	{t} · VPN: {v}
+Volumen {} % · rueda: ajustar	Volume {}% · roda: ajustar
+Batería {} %{} · rueda: brillo	Bateria {1}%{2} · roda: brilho
+ · cargando	 · carregando
+Suelta para dejarlo en la repisa	Solte para deixar na prateleira
+Suelta para anclarlo a la barra	Solte para fixar na barra
+Ajustar fecha y hora	Ajustar data e hora
+Escritorio virtual nuevo	Nova área de trabalho virtual
+{} ventanas abiertas	{} janelas abertas
+Se acabó el tiempo	O tempo acabou
+Ha pasado 1 minuto.	Passou 1 minuto.
+Han pasado {m} minutos.	Passaram {m} minutos.
+VorzLetras y VorzTokens	VorzLetras e VorzTokens
+Idioma	Idioma
+Volumen	Volume
+Batería	Bateria
+Apagado	Desligar
+Minimizada	Minimizada
+{}–{} de {n}	{}–{} de {n}
+Elige entre la barra del Personalizador y la de Windows	Escolha entre a barra do Personalizador e a do Windows
+Añadir una caja de iconos	Adicionar uma caixa de ícones
+Añadir un reloj	Adicionar um relógio
+Añadir una nota	Adicionar uma nota
+Más widgets…	Mais widgets…
+Fondos de pantalla…	Papéis de parede…
+Cambiar el aspecto…	Mudar a aparência…
+Configurar la barra…	Configurar a barra…
+Usar la barra de Windows	Usar a barra do Windows
+Elige entre la barra del Personalizador y la de Windows, y cambia su posición y tamaño.	Escolha entre a barra do Personalizador e a do Windows, e mude sua posição e tamanho.
+Escritorio y barra	Área de trabalho e barra
+Pasar	Mover
+Pasar todas	Mover todas
+{que} a la pantalla {n}	{que} para a tela {n}
+{que} a otra pantalla	{que} para outra tela
+La barra, en la pantalla que quieras	A barra, na tela que você quiser
+Arrástrala por los tres puntos hasta un borde de otra pantalla, o elígela en su menú.	Arraste-a pelos três pontos até a borda de outra tela, ou escolha no menu dela.
+Vuelve sola	Volta sozinha
+Si desconectas esa pantalla, pasa a la principal y vuelve cuando la conectas.	Se você desconectar essa tela, ela passa para a principal e volta quando a conectar.
+Paneles sin restos	Painéis sem restos
+A veces mostraban encima un título antiguo de Windows.	Às vezes mostravam por cima um título antigo do Windows.
+Novedades	Novidades
+Entendido	Entendi
+Ver todos los cambios	Ver todas as mudanças
+Seguridad de Windows	Segurança do Windows
+Ballena	Baleia
+Zorro	Raposa
+Globo	Balão
+Gato	Gato
+Lago	Lago
+Ave de Vorz	Ave da Vorz
+Surfista	Surfista
+Caballero	Cavaleiro
+Flautista	Flautista
+Casa del árbol	Casa na árvore
+Río	Rio
+Velero	Veleiro
+Valle	Vale
+Nubes	Nuvens
+Isla	Ilha
+Aurora	Aurora
+Montaña	Montanha
+Dunas	Dunas
+Pliegues	Dobras
+Esferas	Esferas
+Relieve	Relevo
+Horizonte	Horizonte
+Píxeles	Pixels
+Nebulosa	Nebulosa
+Papel	Papel
+Principal	Principal
+De la derecha	Da direita
+De la izquierda	Da esquerda
+De abajo	De baixo
+De arriba	De cima
+Reproductor con letra	Player com letra
+el reproductor	o player
+Uso de tus IA	Uso das suas IAs
+el uso de tus IA	o uso das suas IAs
+Redes Wi-Fi	Redes Wi-Fi
+Buscando…	Buscando…
+Windows no deja ver las redes. Puede faltar el permiso de ubicación.	O Windows não mostra as redes. Talvez falte a permissão de localização.
+No se ve ninguna red.	Nenhuma rede à vista.
+Conectada	Conectada
+Guardada	Salva
+Con contraseña	Com senha
+Abierta	Aberta
+Ajustes de Wi-Fi	Configurações de Wi-Fi
+El Bluetooth está apagado.	O Bluetooth está desligado.
+Windows no contesta. Prueba en sus ajustes.	O Windows não responde. Tente nas configurações dele.
+No hay ningún dispositivo emparejado.	Nenhum dispositivo emparelhado.
+Conectado · clic: desconectar	Conectado · clique: desconectar
+Conectado	Conectado
+Clic: conectar	Clique: conectar
+Se conecta solo al usarlo	Conecta sozinho ao usar
+Ajustes de Bluetooth	Configurações de Bluetooth
+Windows no tiene ninguna guardada. Añádela una vez en sus ajustes y podrás conectarla desde aquí.	O Windows não tem nenhuma salva. Adicione uma vez nas configurações e poderá conectá-la daqui.
+Desconectando…	Desconectando…
+Conectada · clic: desconectar	Conectada · clique: desconectar
+Conectando… · clic: cancelar	Conectando… · clique: cancelar
+Conectando…	Conectando…
+De otros programas	De outros programas
+Encendida · se maneja en su programa	Ligada · controlada no programa dela
+Añadir o quitar en Windows	Adicionar ou remover no Windows
+Volumen por aplicación	Volume por aplicativo
+Salida	Saída
+Ninguna aplicación tiene sonido abierto.	Nenhum aplicativo está usando som.
+Silenciado	Silenciado
+Mezclador de Windows	Mixer do Windows
+Sin conexión	Sem conexão
+Abrir ajustes	Abrir configurações
+Sin conectar	Sem conectar
+Elegir una	Escolher uma
+Sin configurar	Sem configurar
+Zona Wi-Fi	Ponto de acesso
+Capturar	Capturar
+Elegir una parte	Escolher uma parte
+Elegir tiempo	Escolher o tempo
+{} · quitar	{} · remover
+Temporizador	Temporizador
+Luz nocturna	Luz noturna
+Modo avión	Modo avião
+Accesibilidad	Acessibilidade
+Consultando…	Consultando…
+No disponible en esta pantalla	Indisponível nesta tela
+Brillo	Brilho
+Brillo · {}	Brilho · {}
+Por aplicación	Por aplicativo
+Pulsa otra vez: {}	Clique de novo: {}
+Ajustes de Windows	Configurações do Windows
+Han pasado {minutos} minutos.	Passaram {minutos} minutos.
+Aceptar	OK
+5 minutos más	Mais 5 minutos
+Los archivos no se borran	Os arquivos não são apagados
+Llevar todos	Levar todos
+Arrastra este botón a donde los quieras	Arraste este botão para onde os quiser
+Arrástralos a donde los necesites	Arraste-os para onde precisar
+Suelta archivos o carpetas en la barra	Solte arquivos ou pastas na barra
+Se quedan aquí hasta que los quites	Ficam aqui até você removê-los
+Ya no está en su sitio	Não está mais no lugar
+Suelta para dejarlo aquí	Solte para deixar aqui
+portátil	notebook
+externa {}	externa {}
+Nubes y claros	Sol e nuvens
+Nublado	Nublado
+Niebla	Névoa
+Llovizna	Garoa
+Lluvia	Chuva
+Nieve	Neve
+Chubascos	Pancadas de chuva
+Tormenta	Tempestade
+Sin conexión. Se volverá a intentar.	Sem conexão. Tentará de novo.
+Sensación {}°	Sensação {}°
+Humedad {} %	Umidade {}%
+Viento {} km/h	Vento {} km/h
+Sensación	Sensação
+Humedad	Umidade
+Viento	Vento
+Lluvia hoy	Chuva hoje
+Amanece	Nascer do sol
+Anochece	Pôr do sol
+¿De qué ciudad quieres el tiempo?	De que cidade você quer o tempo?
+Escríbela y pulsa Intro	Digite e pressione Enter
+No la encuentro. Prueba a escribirla de otra forma.	Não encontrei. Tente escrever de outra forma.
+Sin conexión. Vuelve a intentarlo.	Sem conexão. Tente de novo.
+Se envía a Open-Meteo.com, sin tu nombre ni tu cuenta.	É enviada ao Open-Meteo.com, sem seu nome nem sua conta.
+{:.1} de {:.0} GB	{:.1} de {:.0} GB
+{:.0} de {:.0} GB	{:.0} de {:.0} GB
+hoy	hoje
+Datos de Open-Meteo.com	Dados do Open-Meteo.com
+Carpetas frecuentes	Pastas frequentes
+Recientes	Recientes
+Abre o trae el programa	Abre ou traz o programa
+Acción	Ação
+Página web	Página web
+Ya la usas para «{}».	Você já a usa para “{}”.
+Con esa se escribe «{l}» en tu teclado.	Com essa se escreve “{l}” no seu teclado.
+Ya la usa Windows u otro programa.	O Windows ou outro programa já a usa.
+Pulsa la combinación. Escape para dejarlo	Pressione a combinação. Esc para cancelar
+Haz clic para cambiarla	Clique para trocá-la
+Está libre. Haz clic para cambiarla	Está livre. Clique para trocá-la
+Haz clic y pulsa la combinación	Clique e pressione a combinação
+Combinación	Combinação
+Programa	Programa
+Archivo o carpeta	Arquivo ou pasta
+Sin elegir	Sem escolher
+Se abre con su programa de siempre	Abre com o programa de sempre
+Dirección de la página, por ejemplo github.com	Endereço da página, por exemplo github.com
+Escribe la dirección completa de una página web.	Digite o endereço completo de uma página web.
+Cancelar	Cancelar
+Falta una combinación que se pueda usar	Falta uma combinação que possa ser usada
+Falta elegir qué hace	Falta escolher o que faz
+Buscar un programa	Buscar um programa
+Buscando tus programas…	Buscando seus programas…
+No hay ninguno con ese nombre.	Nenhum com esse nome.
+Del fondo de pantalla	Do papel de parede
+Azul	Azul
+Celeste	Azul-celeste
+Menta	Menta
+Verde	Verde
+Ámbar	Âmbar
+Coral	Coral
+Rosa	Rosa
+Violeta	Violeta
+Plata	Prata
+El tuyo	O seu
+Equilibrada	Equilibrada
+La de siempre: un toque de color en los paneles	A de sempre: um toque de cor nos painéis
+Viva	Viva
+El color más intenso, también en los paneles	A cor mais intensa, também nos painéis
+Tonos pastel y paneles menos oscuros	Tons pastel e painéis menos escuros
+Profunda	Profunda
+Los paneles, teñidos del color	Os painéis, tingidos com a cor
+Neutra	Neutra
+Paneles grises: solo lleva color lo que resalta	Painéis cinza: só tem cor o que se destaca
+Dúo	Dúo
+Los paneles, del color contrario	Os painéis, na cor contrária
+Mono	Mono
+Todo en blanco, negro y grises	Tudo em branco, preto e cinzas
+Pura	Pura
+Paneles negros del todo o, en claro, blancos	Painéis totalmente pretos ou, no claro, brancos
+Grafito	Grafite
+Medianoche	Meia-noite
+Cereza	Cereja
+Tono	Tom
+Fondo	Fundo
+Media hora	Meia hora
+Cada hora	Cada hora
+Cada día	Cada día
+la comunidad	a comunidade
+Letra de Unison · enviada por {}	Letra do Unison · enviada por {}
+Quieto	Parado
+Estrellas	Estrelas
+Luciérnagas	Vaga-lumes
+Burbujas	Bolhas
+Pétalos	Pétalos
+Letra de la canción	Letra da música
+Vídeo o GIF…	Vídeo ou GIF…
+Pide tus datos · clic: abrir en Windows	Pede seus dados · clique: abrir no Windows
+El servidor no contesta · clic: reintentar	O servidor não responde · clique: tentar de novo
+No se ha podido (error {n}) · clic: reintentar	Não foi possível (erro {n}) · clique: tentar de novo
+Ya tienes 12: borra alguno, o usa el nombre de uno para cambiarlo	Você já tem 12: apague algum, ou use o nome de um para substituí-lo
+Con sus sitios, estilos y colores	Com seus lugares, estilos e cores
+Guardar como tema	Salvar como tema
+Tamaño, inclinación y sonido, viéndolo moverse	Tamanho, inclinação e som, vendo-o se mover
+Tamaño, inclinación y cualquier letra	Tamanho, inclinação e qualquer fonte
+Contenido	Conteúdo
+Estilo	Estilo
+Quedan sueltos, con la fecha aparte	Ficam soltos, com a data à parte
+Figura	Figura
+Por detrás	Por trás
+Por delante	Pela frente
+Llevarlo a la figura	Levar até a figura
+La figura del fondo queda delante de este widget. También con tus fotos, si se distingue una figura: se busca en tu equipo, sin internet.	A figura do fundo fica na frente deste widget. Também com suas fotos, se der para distinguir uma figura: a busca é no seu computador, sem internet.
+La de siempre	A de sempre
+Letra	Fonte
+El de la barra	O da barra
+Los widgets se ven con la barra Personalizador puesta.	Os widgets aparecem com a barra Personalizador ativada.
+Lo que tenías antes	O que você tinha antes
+Vuelve a la colocación anterior al tema. Tus textos no se pierden	Volta à disposição anterior ao tema. Seus textos não se perdem
+Añadir un widget	Adicionar um widget
+Los que tienes puestos	Os que você tem
+Conjunto de inicio	Conjunto inicial
+Reloj, tiempo, música y equipo, ya colocados	Relógio, tempo, música e computador, já posicionados
+Poner	Aplicar
+Si no, se mueven arrastrándolos. Con clic derecho hay más opciones	Se não, mova-os arrastando. Com o botão direito há mais opções
+Vuelven al quitar las cajas o al cerrar la barra	Voltam ao remover as caixas ou fechar a barra
+LRCLIB, y Unison por el tiempo de cada palabra	LRCLIB, e Unison pelo tempo de cada palavra
+La que más canciones tiene. Casi siempre por líneas	A que tem mais músicas. Quase sempre por linhas
+Palabra a palabra, pero con menos canciones	Palavra por palavra, mas com menos músicas
+Widget · {}	Widget · {}
+Buscar una letra	Buscar uma fonte
+Archivo…	Arquivo…
+Ese archivo no es una letra que se pueda usar.	Esse arquivo não é uma fonte que possa ser usada.
+la de siempre	a de sempre
+Inclinación	Inclinação
+Giro  {:.0}°	Giro  {}°
+Recto	Reto
+Buscando las instaladas…	Buscando as instaladas…
+Dejarlo como estaba	Deixar como estava
+Aquí sale la letra de lo que suene	Aqui aparece a letra do que tocar
+Buscando la letra…	Buscando a letra…
+No se puede consultar la letra ahora	Não é possível consultar a letra agora
+♪  Instrumental	♪  Instrumental
+Esta canción no tiene letra con tiempos	Esta música não tem letra sincronizada
+Letra de Unison	Letra do Unison
+enviada por {corto}	enviada por {corto}
+Elegir ciudad	Escolher cidade
+Pulsa aquí	Clique aqui
+Máx. {}°  Mín. {}°	Máx. {}°  Mín. {}°
+Un título	Um título
+Escribe aquí…	Escreva aqui…
+Tareas	Tarefas
+Todo hecho	Tudo feito
+Queda 1	Falta 1
+Quedan {n}	Faltam {n}
+Escribe una tarea por línea	Escreva uma tarefa por linha
+Tu texto	Seu texto
+Pulsa aquí y escribe lo que quieras	Clique aqui e escreva o que quiser
+Pulsa aquí y escribe tu frase favorita	Clique aqui e escreva sua frase favorita
+Tu etiqueta	Sua etiqueta
+No hay nada de este tipo	Não há nada deste tipo
+ · negrita	 · negrito
+{:.0} % del día	{}% do dia
+Pon algo de música	Coloque uma música
+Letra de canción	Letra de música
+Hora y fecha	Hora e data
+El mes o el día	O mês ou o dia
+Ahora y estos días	Agora e os próximos dias
+Lo que suena	O que está tocando
+Procesador y memoria	Processador e memória
+Se guarda sola	Salva-se sozinha
+Tu escritorio, por tipos	Seus ícones, por tipos
+Un rótulo o una frase	Um letreiro ou uma frase
+Se mueve con el sonido	Move-se com o som
+Se enciende al cantarse	Acende ao ser cantada
+Sueltos, donde quieras	Soltos, onde quiser
+El día, el mes o la luna	O dia, o mês ou a lua
+Digital	Digital
+Vertical	Vertical
+Agujas	Ponteiros
+Palabras	Palavras
+Fichas	Fichas
+Anillos	Anéis
+Matriz	Matriz
+Números	Números
+Línea	Linha
+Gigante	Gigante
+Día	Dia
+Segundos	Segundos
+Órbita	Órbita
+Binario	Binario
+Torre	Torre
+Panorama	Panorama
+Mes	Mês
+Cinco días	Cinco dias
+Tarjeta	Cartão
+Portada	Capa
+Onda	Onda
+Cápsula	Cápsula
+Cartel	Cartaz
+Aro	Aro
+Ecualizador	Equalizador
+Inclinada	Inclinada
+Barras	Barras
+Título	Título
+Lista	Lista
+Todo	Tudo
+Programas	Programas
+Carpetas	Pastas
+Imágenes y vídeos	Imagens e vídeos
+Rótulo	Letreiro
+Frase	Frase
+Cita	Citação
+Etiqueta	Etiqueta
+Espejo	Espelho
+Círculo	Círculo
+Pulso	Pulso
+Encendida	Acesa
+Renglón	Linha única
+Columna	Coluna
+Palabra	Palavra
+Máquina	Máquina
+Cinta	Fita
+Mensajes	Mensagens
+Subtítulo	Legenda
+Grande	Grande
+Relleno	Preenchido
+Franjas	Faixas
+Eco	Eco
+Número	Número
+Hoja	Folha
+Semana	Semana
+Año	Ano
+Luna	Lua
+Sello	Selo
+Cristal líquido	Vidro líquido
+Sin fondo	Sem fundo
+Pequeño	Pequeno
+Mediano	Médio
+Muy grande	Muito grande
+Editar aquí	Editar aquí
+Buscar la letra en	Buscar a letra em
+Ver esta letra en Unison	Ver esta letra no Unison
+Enviada por {}	Enviada por {}
+Personalizar los widgets	Personalizar os widgets
+Luna nueva	Lua nova
+Creciente	Crescente
+Cuarto creciente	Quarto crescente
+Gibosa creciente	Gibosa crescente
+Luna llena	Lua cheia
+Gibosa menguante	Gibosa minguante
+Cuarto menguante	Quarto minguante
+Menguante	Minguante
+Hoy es {dia}	Hoje é {dia}
+de {mes}	de {mes}
+día {va} de {largo}	dia {va} de {largo}
+hoy termina	termina hoje
+quedan {}	faltam {}
+Graves	Graves
+Voces	Vozes
+Agudos	Agudos
+Detalle	Detalhe
+Columnas	Colunas
+Grosor	Espessura
+Suavidad	Suavidade
+Sensibilidad	Sensibilidade
+Como venía	Como veio
+Mi tema {i}	Meu tema {i}
+Windows no deja cambiarlo sin permisos de administrador.	O Windows não permite alterar sem permissão de administrador.
+Enlace no válido.	Link inválido.
+No se pudo abrir el navegador.	Não foi possível abrir o navegador.
+{h} h {m} min	{h} h {m} min
+El de la barra, los paneles y los widgets	O da barra, dos painéis e dos widgets
+Versión {}. Las nuevas se ponen cuando no usas el equipo	Versão {}. As novas são instaladas quando você não usa o computador
+24 horas	24 horas
+12 horas	12 horas
+Color	Cor
+ahora	agora
+Espacio|tecla	Espaço
+Inicio|tecla	Home
+Arriba|tecla	Acima
+Abajo|tecla	Abaixo
+Encendido|aparato	Ligado
+Apagado|aparato	Desligado
+Complemento de Personalizador	Complemento do Personalizador
+Widgets hechos por otras personas. Son archivos sin programa dentro: solo dicen qué dibujar.	Widgets feitos por outras pessoas. São arquivos sem programa dentro: só dizem o que desenhar.
+Hay demasiados paréntesis	Há parênteses demais
+Hay unas comillas sin cerrar	Há aspas sem fechar
+Hay una cuenta sin terminar	Há uma conta sem terminar
+Hay una cuenta demasiado larga	Há uma conta longa demais
+Hay una llave sin cerrar	Há uma chave sem fechar
+Falta «{s}»	Falta «{s}»
+Falta «{q}»	Falta «{q}»
+«{t}» no es un número	«{t}» não é um número
+Falta algo detrás de «{}.»	Falta algo depois de «{}.»
+No se entiende «{c}»	Não se entende «{c}»
+No se entiende «{q}»	Não se entende «{q}»
+No existe «{n}»	«{n}» não existe
+No existe «{}»	«{}» não existe
+«{n}» no lleva {} datos	«{n}» não leva {} dados
+No existe el formato «{p}»	O formato «{p}» não existe
+No existe el color «{t}»	A cor «{t}» não existe
+No existe el icono «{t}»	O ícone «{t}» não existe
+cada hora	a cada hora
+cada minuto	a cada minuto
+cada {} horas	a cada {} horas
+cada {} minutos	a cada {} minutos
+No usa internet	Não usa a internet
+Consulta {} {}	Consulta {} {}
+Consulta {}	Consulta {}
+Le envía lo que escribas en «{}»	Envia o que você escrever em «{}»
+la música	a música
+el tiempo de tu ciudad	o tempo da sua cidade
+el uso del equipo	o uso do computador
+la batería	a bateria
+Enseña {}	Mostra {}
+Con un clic, pausa o cambia la canción	Com um clique, pausa ou troca a música
+Con un clic, abre una página web	Com um clique, abre uma página da web
+No lleva ningún programa dentro	Não leva nenhum programa dentro
+Sin autor	Sem autor
+De {}	De {}
+Vista con datos de ejemplo	Prévia com dados de exemplo
+Añadir	Adicionar
+Su página	Página dele
+Añadir desde un archivo	Adicionar de um arquivo
+Los complementos acaban en .{EXTENSION}	Os complementos terminam em .{EXTENSION}
+Un momento…	Um momento…
+Elegir archivo	Escolher arquivo
+Añadir desde un enlace	Adicionar de um link
+El del archivo, también en GitHub	O do arquivo, também no GitHub
+¿Quitar?	Remover?
+Para empezar	Para começar
+Crear uno	Criar um
+Es un archivo de texto: la guía explica cada pieza	É um arquivo de texto: o guia explica cada peça
+Guía	Guia
+Guardar un ejemplo	Salvar um exemplo
+ejemplo	exemplo
+«{}» ya está en el escritorio	«{}» já está na área de trabalho
+«{}» está al día	«{}» está em dia
+«{}» ya no está	«{}» foi removido
+Ya tienes «{v}»: se cambia por este	Você já tem «{v}»: será trocado por este
+Añádelo en Configuración	Adicione em Configurações
+Título de la canción	Título da música
+Artista	Artista
+Tu ciudad	Sua cidade
+Falta el complemento «{}»	Falta o complemento «{}»
+Falta el complemento	Falta o complemento
+Complemento	Complemento
+Cambiar «{}»	Mudar «{}»
+El archivo es demasiado grande	O arquivo é grande demais
+Ese archivo no es un complemento	Esse arquivo não é um complemento
+Es para una versión más nueva de Personalizador	É para uma versão mais nova do Personalizador
+El «id» lleva de 5 a 40 letras minúsculas, números o guiones	O «id» leva de 5 a 40 letras minúsculas, números ou hifens
+Falta el nombre	Falta o nome
+La dirección de los datos empieza por https:// y el nombre completo del sitio	O endereço dos dados começa com https:// e o nome completo do site
+Usa «datos» sin decir de dónde salen	Usa «datos» sem dizer de onde vêm
+Usa «texto» sin decir qué se pide	Usa «texto» sem dizer o que se pede
+La imagen no se entiende	Não se entende a imagem
+Las imágenes son demasiado grandes	As imagens são grandes demais
+Los enlaces empiezan por https://	Os links começam com https://
+No se puede abrir ese archivo	Não é possível abrir esse arquivo
+Eso no es un enlace que empiece por https://	Isso não é um link que comece com https://
+No se ha podido descargar. Comprueba que el enlace lleve al archivo	Não foi possível baixar. Verifique se o link leva ao arquivo
+Ya tienes demasiados: quita alguno	Você já tem muitos: remova algum
+No se puede leer: línea {}, columna {}	Não é possível ler: linha {}, coluna {}
+Tiene un fallo: {e}	Tem um erro: {e}
+El tamaño va de {} × {} a {} × {}	O tamanho vai de {} × {} a {} × {}
+Lleva de 1 a {PIEZAS} piezas	Leva de 1 a {PIEZAS} peças
+«{p}» no se puede mandar por internet	«{p}» não pode ser enviado pela internet
+«{q}» no se puede mandar por internet	«{q}» não pode ser enviado pela internet
+Pieza {}: {e}	Peça {}: {e}
+Figura del fondo	Figura do fundo
+Lo que queda delante de los widgets que van por detrás	O que fica na frente dos widgets que vão atrás
+Corregir con un pincel	Corrigir com um pincel
+Con este fondo no se puede. Hace falta una imagen quieta que llene la pantalla.	Não dá com este fundo. É preciso uma imagem parada que preencha a tela.
+Buscando la figura del fondo…	Procurando a figura do fundo…
+Cerrar	Fechar
+No se ha podido guardar.	Não foi possível salvar.
+Hay cambios sin guardar.	Há alterações não salvas.
+Salir sin guardar	Sair sem salvar
+Seguir pintando	Continuar pintando
+Lo que se ve con sus colores queda delante de tus widgets. Con el botón derecho se hace lo contrario y con la rueda cambia el tamaño.	O que aparece com suas cores fica na frente dos seus widgets. O botão direito faz o contrário e a roda muda o tamanho.
+Lo que se ve con sus colores quedará delante de los widgets que pongas por detrás. Con el botón derecho se hace lo contrario y con la rueda cambia el tamaño.	O que aparece com suas cores ficará na frente dos widgets que você puser atrás. O botão direito faz o contrário e a roda muda o tamanho.
+Seguir los bordes	Seguir as bordas
+Pinta solo lo que tiene el color de debajo del centro, sin pasarse del borde	Pinta só o que tem a cor sob o centro, sem passar da borda
+Deshacer	Desfazer
+Volver a la automática	Voltar à automática
+Mover abajo	Mover para baixo
+Mover arriba	Mover para cima
+Corregir la figura…	Corrigir a figura…
+Corregir la figura con un pincel…	Corrigir a figura com um pincel…
+Por detrás, la figura del fondo tapa parte del widget. También con tus fotos: la figura se busca en tu equipo, sin internet, y la puedes corregir con un pincel.	Atrás, a figura do fundo cobre parte do widget. Também com suas fotos: a figura é procurada no seu computador, sem internet, e você pode corrigi-la com um pincel.
+Corregirla…	Corrigir…
+Widgets en el escritorio	Widgets na área de trabalho
+Reloj, tiempo, música, la letra de la canción y más, con muchos estilos. Están en Configuración → Escritorio.	Relógio, tempo, música, a letra da canção e mais, com muitos estilos. Estão em Configurações → Área de trabalho.
+Escritorios completos con un clic	Áreas de trabalho completas com um clique
+Catorce plantillas con el fondo, los widgets y la barra a juego. «Volver» lo deja como estaba.	Catorze modelos com o fundo, os widgets e a barra combinando. «Voltar» deixa tudo como estava.
+Fondos, también con movimiento	Fundos, também com movimento
+Treinta de Vorz, tus fotos o un vídeo. Los widgets pueden quedar detrás de la figura.	Trinta da Vorz, suas fotos ou um vídeo. Os widgets podem ficar atrás da figura.
+Aspecto a tu gusto	Aparência do seu jeito
+Doce temas, formas, colores y animaciones. La barra de siempre sigue siendo la predeterminada.	Doze temas, formas, cores e animações. A barra de sempre continua sendo a padrão.
+Una barra por pantalla	Uma barra por tela
+Cada una con su sitio, su aspecto y sus programas. Y ahora, en seis idiomas.	Cada uma com seu lugar, sua aparência e seus programas. E agora em seis idiomas.

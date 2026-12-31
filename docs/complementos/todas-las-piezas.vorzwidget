@@ -1,0 +1,33 @@
+{
+  "formato": 1,
+  "id": "todas-las-piezas",
+  "nombre": "Todas las piezas",
+  "autor": "Vorz",
+  "version": "1.0",
+  "detalle": "Un ejemplo de cada pieza, para copiar de aquí",
+  "web": "https://github.com/jArt352/barra-personalizador",
+  "icono": "e8a5",
+  "tam": [420, 250],
+  "piezas": [
+    {"tipo": "texto", "en": [20, 16], "texto": "{hora | 00}:{minuto | 00}", "tam": 30, "letra": "titular"},
+    {"tipo": "texto", "en": [20, 54], "texto": "{dia_semana}, {dia} de {nombre_mes}", "tam": 12.5, "color": "suave", "ancho": 180},
+    {"tipo": "imagen", "en": [214, 16], "tam": [48, 48], "imagen": "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAMFBMVEVCeNz///8AAAD/1ngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0VAPCAAAAEHRSTlP//wD/AAAAAAAAAAAAAAAAMuVjIAAAASRJREFUeNrtmOGNwyAMhZ+tDuBuELH/TBUb9Cag/ZFrIO0BNjE6qYqlJCC9l8/BToRCAa+4oR5ZRUEhLy2s1G8CVuo3yWpIUETMhhQ1hlXF2dt3vAwJyoi/hqg1pNWgBgAx10EdbMgISABbMgLiSErRIk92AhZjRiPLOtlwxqEQYx2IZldaajl5EQiguQSpLqwTgbbTLILUu8OHQLvLDII0WtyFQB+DjkFar51HSvTn0JMgzW+HA4GqEy+CtD+AxwnUnHoQpDM/TKDOM9kJ7ze4ltvmFAE8fnaCy5vhXk4e9//Ya5yG0+AWX7D3tua0DKS02OQDBLZVjU2l47E6sKmP2NJOXBzqRmVDx3I+qRyrivUtuJTS0NeHfXsHpT7//dH+LnoCXgckdryzmlQAAAAASUVORK5CYII=", "radio": 12},
+    {"tipo": "imagen", "en": [274, 16], "tam": [48, 48], "imagen": "cielo"},
+    {"tipo": "texto", "en": [334, 20], "texto": "{tiempo.grados}°", "tam": 22, "letra": "fuerte", "si": "!falta(tiempo.grados)"},
+    {"tipo": "texto", "en": [334, 48], "texto": "{tiempo.estado}", "tam": 11, "color": "suave", "si": "!falta(tiempo.grados)"},
+    {"tipo": "raya", "en": [20, 82], "hasta": [400, 82]},
+    {"tipo": "anillo", "en": [56, 128], "radio": 28, "grosor": 6, "valor": "procesador"},
+    {"tipo": "texto", "en": [56, 118], "texto": "{procesador | 0}", "tam": 16, "letra": "fuerte", "alinea": "centro", "ancho": 44},
+    {"tipo": "texto", "en": [56, 164], "texto": "Procesador", "tam": 11, "color": "suave", "alinea": "centro", "ancho": 80},
+    {"tipo": "caja", "en": [104, 100], "tam": [296, 58], "radio": 14, "opacidad": 0.6},
+    {"tipo": "texto", "en": [118, 108], "texto": "Memoria", "tam": 12.5},
+    {"tipo": "texto", "en": [386, 108], "texto": "{memoria_gb | 1} de {memoria_total | 0} GB", "tam": 12, "color": "suave", "alinea": "derecha", "ancho": 160},
+    {"tipo": "barra", "en": [118, 136], "tam": [268, 8], "valor": "memoria", "color": "#5ad1a0"},
+    {"tipo": "barra", "en": [20, 190], "tam": [8, 40], "valor": "disco"},
+    {"tipo": "texto", "en": [36, 190], "texto": "{disco_gb | 0} GB usados de {disco_total | 0}, y este texto puede ocupar varias líneas", "tam": 12, "color": "suave", "lineas": 3, "ancho": 140},
+    {"tipo": "icono", "en": [206, 210], "icono": "e945", "tam": 22, "color": "acento"},
+    {"tipo": "texto", "en": [224, 202], "texto": "{bateria} %", "tam": 13, "si": "bateria"},
+    {"tipo": "circulo", "en": [292, 210], "radio": 5, "color": "#ffb454"},
+    {"tipo": "texto", "en": [304, 202], "texto": "Abrir la guía", "tam": 12.5, "color": "acento", "letra": "fuerte", "abre": "https://github.com/jArt352/barra-personalizador"}
+  ]
+}

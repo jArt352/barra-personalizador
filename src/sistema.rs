@@ -27,12 +27,18 @@ pub struct Estado {
     pub hay_wifi: bool,
     /// Nombre de la red a la que se está conectado.
     pub ssid: Option<String>,
+    /// La VPN por la que se sale a Internet.
+    pub vpn: Option<String>,
     pub volumen: f32,
     pub silencio: bool,
     /// Carga de la batería (0–100); `None` si el equipo no tiene batería.
     pub bateria: Option<u8>,
     pub cargando: bool,
     pub idioma: String,
+    /// El de la pantalla del portátil (0–100).
+    pub brillo: Option<u8>,
+    /// En qué escritorio virtual se está, y cuántos hay.
+    pub escritorio: (usize, usize),
 }
 
 impl Default for Estado {
@@ -41,21 +47,25 @@ impl Default for Estado {
             wifi: None,
             hay_wifi: true,
             ssid: None,
+            vpn: None,
             volumen: 0.5,
             silencio: false,
             bateria: None,
             cargando: false,
             idioma: String::new(),
+            brillo: None,
+            escritorio: (0, 1),
         }
     }
 }
 
 pub fn leer() -> Estado {
     let mut e = Estado::default();
-    let (hay, senal, ssid) = wifi();
+    let (hay, senal, ssid, vpn) = wifi();
     e.hay_wifi = hay;
     e.wifi = senal;
     e.ssid = ssid;
+    e.vpn = vpn;
     if let Some((v, m)) = volumen() {
         e.volumen = v;
         e.silencio = m;
@@ -64,10 +74,49 @@ pub fn leer() -> Estado {
     e.bateria = b;
     e.cargando = c;
     e.idioma = idioma();
+    e.brillo = pantalla_brillo(None);
+    e.escritorio = escritorios();
     e
 }
 
-type Red = (bool, Option<u8>, Option<String>);
+/// Lo que puede cambiar en cualquier momento y se quiere saber al instante. Cuesta muy poco.
+pub fn niveles() -> (Option<(f32, bool)>, Option<u8>) {
+    (volumen(), pantalla_brillo(None))
+}
+
+/// El brillo de la pantalla del portátil, hablando con su controlador: al momento y sin lanzar nada. Con un valor, lo
+/// cambia. `None` si no la hay o no contesta.
+pub fn pantalla_brillo(poner: Option<u8>) -> Option<u8> {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::Storage::FileSystem::{CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING};
+    use windows::Win32::System::IO::DeviceIoControl;
+    const LEER: u32 = 0x0023_0498;
+    const PONER: u32 = 0x0023_049C;
+    thread_local! {
+        /// Sin pantalla propia no se pregunta más que de vez en cuando.
+        static NO_HAY: Cell<Option<Instant>> = const { Cell::new(None) };
+    }
+    if NO_HAY.get().is_some_and(|t| t.elapsed().as_secs() < 30) {
+        return None;
+    }
+    unsafe {
+        let r = CreateFileW(windows::core::w!(r"\\.\LCD"), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING, Default::default(), None).ok().and_then(|h| {
+            // Con cuál se está (1, enchufado; 2, con batería; 3, ambos) y el valor de cada uno.
+            let mut b = [3u8, poner.unwrap_or(0).min(100), poner.unwrap_or(0).min(100)];
+            let (p, mut n) = (b.as_mut_ptr() as *mut c_void, 0);
+            let bien = match poner {
+                Some(_) => DeviceIoControl(h, PONER, Some(p), 3, None, 0, Some(&mut n), None).is_ok(),
+                None => DeviceIoControl(h, LEER, None, 0, Some(p), 3, Some(&mut n), None).is_ok() && n >= 3,
+            };
+            let _ = CloseHandle(h);
+            bien.then_some(if b[0] == 1 { b[1] } else { b[2] }).filter(|v| *v <= 100)
+        });
+        NO_HAY.set(if r.is_none() { Some(Instant::now()) } else { None });
+        r
+    }
+}
+
+type Red = (bool, Option<u8>, Option<String>, Option<String>);
 
 thread_local! {
     /// Conectar con el servicio wifi es lo más caro de todo esto: se deja abierto.
@@ -80,11 +129,14 @@ thread_local! {
 fn wifi() -> Red {
     RED.with_borrow_mut(|g| match g {
         Some((t, r)) if t.elapsed().as_millis() < 4500 => r.clone(),
-        _ => g.insert((Instant::now(), leer_wifi())).1.clone(),
+        _ => {
+            let (hay, senal, ssid) = leer_wifi();
+            g.insert((Instant::now(), (hay, senal, ssid, crate::vpn::en_uso()))).1.clone()
+        }
     })
 }
 
-fn leer_wifi() -> Red {
+fn leer_wifi() -> (bool, Option<u8>, Option<String>) {
     unsafe {
         let mut version = 0u32;
         let mut cliente = WLAN.take().unwrap_or_default();
@@ -201,20 +253,148 @@ fn powershell(orden: &str) -> Option<String> {
     Some(String::from_utf8_lossy(&salida.stdout).trim().to_string())
 }
 
-/// Brillo de la pantalla (0–100); `None` si el equipo no lo permite (monitores externos).
-pub fn brillo_leer() -> Option<u8> {
+/// Brillo de la pantalla del portátil (0–100); `None` si no tiene.
+fn brillo_leer() -> Option<u8> {
+    if let Some(v) = pantalla_brillo(None) {
+        return Some(v);
+    }
     let t = powershell(
         "(Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction SilentlyContinue | Select-Object -First 1).CurrentBrightness",
     )?;
     t.parse::<u8>().ok().filter(|v| *v <= 100)
 }
 
-pub fn brillo_fijar(porcentaje: u8) {
+fn brillo_fijar(porcentaje: u8) {
+    if pantalla_brillo(Some(porcentaje)).is_some() {
+        return;
+    }
     let orden = format!(
         "Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightnessMethods | Invoke-CimMethod -MethodName WmiSetBrightness -Arguments @{{Timeout=1;Brightness={}}} | Out-Null",
         porcentaje.min(100)
     );
     let _ = powershell(&orden);
+}
+
+/// Una pantalla a la que se le puede cambiar el brillo.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Brillo {
+    pub nombre: String,
+    /// De 0 a 1.
+    pub valor: f32,
+    /// La pantalla externa, por el cable (DDC/CI); `None`, la del portátil.
+    externa: Option<isize>,
+}
+
+/// Hace algo con el monitor que hay al otro lado del cable.
+fn con_monitor<R>(m: isize, f: impl Fn(windows::Win32::Foundation::HANDLE) -> Option<R>) -> Option<R> {
+    use windows::Win32::Devices::Display::{DestroyPhysicalMonitors, GetNumberOfPhysicalMonitorsFromHMONITOR, GetPhysicalMonitorsFromHMONITOR, PHYSICAL_MONITOR};
+    let m = windows::Win32::Graphics::Gdi::HMONITOR(m as *mut c_void);
+    unsafe {
+        let mut n = 0;
+        GetNumberOfPhysicalMonitorsFromHMONITOR(m, &mut n).ok()?;
+        let mut v = vec![PHYSICAL_MONITOR::default(); n as usize];
+        GetPhysicalMonitorsFromHMONITOR(m, &mut v).ok()?;
+        let r = v.iter().find_map(|p| f(p.hPhysicalMonitor));
+        let _ = DestroyPhysicalMonitors(&v);
+        r
+    }
+}
+
+/// Mínimo, actual y máximo de un monitor externo.
+fn brillo_externo(m: isize) -> Option<(u32, u32, u32)> {
+    con_monitor(m, |h| unsafe {
+        let (mut a, mut b, mut c) = (0, 0, 0);
+        (windows::Win32::Devices::Display::GetMonitorBrightness(h, &mut a, &mut b, &mut c) != 0 && c > a).then_some((a, b, c))
+    })
+}
+
+/// Las pantallas que dejan cambiarlo. Tarda: hay que preguntárselo a cada una.
+pub fn brillos() -> Vec<Brillo> {
+    let mut v = vec![];
+    if let Some(b) = brillo_leer() {
+        v.push(Brillo { nombre: crate::di("portátil").into(), valor: b as f32 / 100.0, externa: None });
+    }
+    for m in crate::pantallas::monitores() {
+        if let Some((a, b, c)) = brillo_externo(m) {
+            let n = v.iter().filter(|x| x.externa.is_some()).count();
+            let nombre = if n == 0 { "externa".into() } else { crate::frase!("externa {}", n + 1) };
+            v.push(Brillo { nombre, valor: (b.saturating_sub(a)) as f32 / (c - a) as f32, externa: Some(m) });
+        }
+    }
+    v
+}
+
+impl Brillo {
+    pub fn poner(&self) {
+        let x = self.valor.clamp(0.0, 1.0);
+        let Some(m) = self.externa else { return brillo_fijar((x * 100.0).round() as u8) };
+        if let Some((a, _, c)) = brillo_externo(m) {
+            let n = a + ((c - a) as f32 * x).round() as u32;
+            con_monitor(m, |h| unsafe { Some(windows::Win32::Devices::Display::SetMonitorBrightness(h, n)) });
+        }
+    }
+}
+
+/// Sube o baja el brillo de todas (`d` en puntos de cien). Los giros de rueda que lleguen mientras se cambia se suman.
+pub fn mover_brillo(d: i32) {
+    use std::sync::atomic::{AtomicBool, AtomicI32, Ordering::SeqCst};
+    static FALTA: AtomicI32 = AtomicI32::new(0);
+    static EN_ELLO: AtomicBool = AtomicBool::new(false);
+    FALTA.fetch_add(d, SeqCst);
+    if EN_ELLO.swap(true, SeqCst) {
+        return;
+    }
+    std::thread::spawn(|| {
+        let mut v = brillos();
+        loop {
+            let d = FALTA.swap(0, SeqCst);
+            if d == 0 {
+                break;
+            }
+            for b in &mut v {
+                // Nunca del todo a oscuras con la rueda.
+                b.valor = (b.valor + d as f32 / 100.0).clamp(0.05, 1.0);
+                b.poner();
+            }
+        }
+        EN_ELLO.store(false, SeqCst);
+    });
+}
+
+/// En qué escritorio virtual se está (desde 0) y cuántos hay.
+pub fn escritorios() -> (usize, usize) {
+    thread_local! {
+        /// Se mira varias veces por segundo: la clave se deja abierta.
+        static CLAVE: RefCell<Option<winreg::RegKey>> = const { RefCell::new(None) };
+    }
+    let abrir = || {
+        winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+            .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops")
+            .ok()
+    };
+    let leer = |k: &winreg::RegKey| Some((k.get_raw_value("CurrentVirtualDesktop").ok()?.bytes, k.get_raw_value("VirtualDesktopIDs").ok()?.bytes));
+    CLAVE.with_borrow_mut(|g| {
+        let v = g.as_ref().and_then(leer).or_else(|| {
+            // La primera vez, o si Explorer la ha hecho de nuevo.
+            *g = abrir();
+            g.as_ref().and_then(leer)
+        });
+        v.map_or((0, 1), |(a, t)| cual_escritorio(&a, &t))
+    })
+}
+
+fn cual_escritorio(actual: &[u8], todos: &[u8]) -> (usize, usize) {
+    let mut v = todos.chunks_exact(16);
+    let n = v.len().max(1);
+    (v.position(|x| x == actual).unwrap_or(0), n)
+}
+
+/// El sonido de aviso que tenga puesto Windows.
+pub fn sonar() {
+    use windows::Win32::Media::Audio::{PlaySoundW, SND_ALIAS, SND_ASYNC};
+    unsafe {
+        let _ = PlaySoundW(windows::core::w!("SystemExclamation"), None, SND_ALIAS | SND_ASYNC);
+    }
 }
 
 /// Abre una página de Configuración de Windows (p. ej. `ms-settings:display`).
@@ -261,6 +441,12 @@ pub fn alternar_silencio() {
     }
 }
 
+/// Si está enchufado, y por cuánto va la batería. Sin batería, nada. Cuesta microsegundos.
+pub fn enchufado() -> Option<(bool, u8)> {
+    let (b, si) = bateria();
+    b.map(|b| (si, b))
+}
+
 fn bateria() -> (Option<u8>, bool) {
     unsafe {
         let mut s = SYSTEM_POWER_STATUS::default();
@@ -301,6 +487,15 @@ fn idioma() -> String {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn sabe_en_que_escritorio_esta() {
+        let id = |n: u8| [n; 16];
+        let t = [id(1), id(2), id(3)].concat();
+        assert_eq!(cual_escritorio(&id(3), &t), (2, 3));
+        assert_eq!(cual_escritorio(&id(9), &t), (0, 3));
+        assert_eq!(cual_escritorio(&[], &[]), (0, 1));
+    }
 
     /// Lo que cuesta cada cosa.
     #[test]

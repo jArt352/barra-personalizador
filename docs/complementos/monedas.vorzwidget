@@ -1,0 +1,28 @@
+{
+  "formato": 1,
+  "id": "monedas",
+  "nombre": "Monedas",
+  "autor": "Vorz",
+  "version": "1.0",
+  "detalle": "Cuánto vale una moneda en otra y cómo ha ido este mes",
+  "web": "https://github.com/jArt352/barra-personalizador",
+  "icono": "e8c7",
+  "tam": [300, 132],
+  "pide": {"nombre": "De una a otra", "valor": "USD/PEN"},
+  "datos": {"url": "https://api.frankfurter.dev/v2/rates?base={parte(texto, 0) | mayúsculas}&quotes={parte(texto, 1) | mayúsculas}&from={fecha(-30)}", "cada": 360, "muestra": [{"date": "2026-12-20", "base": "USD", "quote": "PEN", "rate": 3.4713}, {"date": "2026-12-21", "base": "USD", "quote": "PEN", "rate": 3.4731}, {"date": "2026-12-22", "base": "USD", "quote": "PEN", "rate": 3.4825}, {"date": "2026-12-23", "base": "USD", "quote": "PEN", "rate": 3.4897}, {"date": "2026-12-24", "base": "USD", "quote": "PEN", "rate": 3.488}, {"date": "2026-12-25", "base": "USD", "quote": "PEN", "rate": 3.4862}, {"date": "2026-12-26", "base": "USD", "quote": "PEN", "rate": 3.4921}, {"date": "2026-12-27", "base": "USD", "quote": "PEN", "rate": 3.4955}, {"date": "2026-12-28", "base": "USD", "quote": "PEN", "rate": 3.4936}, {"date": "2026-12-29", "base": "USD", "quote": "PEN", "rate": 3.4999}]},
+  "idiomas": {
+    "en": {"Monedas": "Currencies", "Cuánto vale una moneda en otra y cómo ha ido este mes": "What one currency is worth in another, and how this month went", "De una a otra": "From one to another", "en 30 días": "in 30 days", "Buscando…": "Loading…"},
+    "pt": {"Monedas": "Moedas", "Cuánto vale una moneda en otra y cómo ha ido este mes": "Quanto vale uma moeda em outra e como foi este mês", "De una a otra": "De uma para outra", "en 30 días": "em 30 dias", "Buscando…": "Buscando…"},
+    "fr": {"Monedas": "Devises", "Cuánto vale una moneda en otra y cómo ha ido este mes": "La valeur d’une devise dans une autre, et son évolution ce mois-ci", "De una a otra": "De l’une à l’autre", "en 30 días": "en 30 jours", "Buscando…": "Chargement…"},
+    "de": {"Monedas": "Währungen", "Cuánto vale una moneda en otra y cómo ha ido este mes": "Was eine Währung in einer anderen wert ist und wie der Monat lief", "De una a otra": "Von einer zur anderen", "en 30 días": "in 30 Tagen", "Buscando…": "Wird geladen…"},
+    "it": {"Monedas": "Valute", "Cuánto vale una moneda en otra y cómo ha ido este mes": "Quanto vale una valuta in un’altra e com’è andato il mese", "De una a otra": "Da una all’altra", "en 30 días": "in 30 giorni", "Buscando…": "Caricamento…"}
+  },
+  "piezas": [
+    {"tipo": "texto", "en": [20, 16], "texto": "1 {parte(texto, 0) | mayúsculas}", "tam": 13, "color": "suave"},
+    {"tipo": "texto", "en": [20, 34], "texto": "{datos.ultimo.rate | 3} {parte(texto, 1) | mayúsculas}", "tam": 25, "letra": "titular", "ancho": 170, "encoge": true, "si": "datos.ultimo.rate"},
+    {"tipo": "texto", "en": [20, 40], "texto": "Buscando…", "tam": 15, "color": "suave", "si": "falta(datos.ultimo.rate)"},
+    {"tipo": "texto", "en": [280, 18], "texto": "{(datos.ultimo.rate / datos.0.rate - 1) * 100 | 1 | +} %", "tam": 15, "letra": "fuerte", "alinea": "derecha", "color": "acento", "ancho": 90, "si": "datos.ultimo.rate"},
+    {"tipo": "texto", "en": [280, 38], "texto": "en 30 días", "tam": 11, "alinea": "derecha", "color": "suave", "ancho": 90, "si": "datos.ultimo.rate"},
+    {"tipo": "grafica", "en": [18, 72], "tam": [264, 44], "valores": "datos.*.rate", "color": "acento", "grosor": 2.5}
+  ]
+}

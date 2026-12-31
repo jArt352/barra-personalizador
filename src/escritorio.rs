@@ -205,6 +205,9 @@ fn cargar() -> Memoria {
 }
 
 fn guardar(m: &Memoria) {
+    if let Ok(mut o) = OCUPADO.lock() {
+        *o = m.puesto.iter().map(|i| (i.x, i.y)).collect();
+    }
     if let Ok(t) = serde_json::to_string(m) {
         let _ = std::fs::write(archivo(), t);
     }
@@ -232,11 +235,71 @@ fn area_de_trabajo() -> Area {
     (r.left, r.top, r.right, r.bottom)
 }
 
-/// Separación entre columnas (o filas): la menor distancia entre dos valores distintos.
-fn paso(v: impl Iterator<Item = i32>, normal: i32) -> i32 {
+/// Separación entre columnas (o filas) y por dónde empiezan: la cuadrícula en la que encajan más iconos. Los que se
+/// hayan soltado fuera de ella no cuentan.
+fn rejilla(v: impl Iterator<Item = i32>, normal: i32) -> (i32, i32) {
     let mut v: Vec<i32> = v.collect();
     v.sort_unstable();
-    v.windows(2).map(|p| p[1] - p[0]).filter(|d| *d >= normal / 2).min().unwrap_or(normal).min(normal * 2)
+    let mut distintos = v.clone();
+    distintos.dedup();
+    let mut pasos: Vec<i32> = distintos
+        .iter()
+        .enumerate()
+        .flat_map(|(i, a)| distintos[i + 1..].iter().map(move |b| b - a))
+        .filter(|d| (normal / 2..=normal * 2).contains(d))
+        .collect();
+    pasos.sort_unstable();
+    pasos.dedup();
+    if pasos.is_empty() {
+        pasos.push(normal);
+    }
+    let (mut mejor, mut dentro) = ((normal, v.first().copied().unwrap_or(0)), 0);
+    for p in pasos {
+        for cero in &distintos {
+            let n = v.iter().filter(|x| (*x - cero) % p == 0).count();
+            if n > dentro {
+                (mejor, dentro) = ((p, *cero), n);
+            }
+        }
+    }
+    mejor
+}
+
+/// Pone en la cuadrícula los que estén sueltos, cada uno en la celda libre más cercana. Los demás no se mueven.
+fn alinear(v: &[Icono], area: Area) -> Vec<Icono> {
+    let ((px, x0), (py, y0)) = (rejilla(v.iter().map(|i| i.x), 100), rejilla(v.iter().map(|i| i.y), 110));
+    let mut r = v.to_vec();
+    let mut ocupadas: Vec<(i32, i32)> = vec![];
+    let mut sueltos = vec![];
+    for (k, i) in v.iter().enumerate() {
+        if (i.x - x0) % px == 0 && (i.y - y0) % py == 0 && !ocupadas.contains(&(i.x, i.y)) {
+            ocupadas.push((i.x, i.y));
+        } else {
+            sueltos.push(k);
+        }
+    }
+    let celdas = |cero: i32, p: i32, a: i32, b: i32| -> Vec<i32> { (0..=(b - a) / p).map(|k| a + (cero - a).rem_euclid(p) + k * p).filter(|c| *c <= b).collect() };
+    let (cols, filas) = (celdas(x0, px, area.0 + px / 4, area.2 - px * 2 / 3), celdas(y0, py, area.1, area.3 - py));
+    let mut libres: Vec<(i32, i32)> = cols.iter().flat_map(|x| filas.iter().map(move |y| (*x, *y))).filter(|c| !ocupadas.contains(c)).collect();
+    let lejos = |i: &Icono, c: &(i32, i32)| (i.x - c.0).pow(2) + (i.y - c.1).pow(2);
+    // Primero el que tenga su celda más a mano.
+    while let Some((s, l)) = (0..sueltos.len()).flat_map(|s| (0..libres.len()).map(move |l| (s, l))).min_by_key(|(s, l)| lejos(&v[sueltos[*s]], &libres[*l])) {
+        let k = sueltos.remove(s);
+        (r[k].x, r[k].y) = libres.remove(l);
+    }
+    r
+}
+
+/// ¿Es la misma cuadrícula, contada desde la esquina de cada área? Entonces la de Explorer también vale y no hace falta
+/// apagarla.
+fn misma(casa: &[Icono], de: Area, puesto: &[Icono], a: Area) -> bool {
+    let eje = |c: Vec<i32>, p: Vec<i32>, d: i32, normal: i32| {
+        let ((pc, cc), (pp, cp)) = (rejilla(c.into_iter(), normal), rejilla(p.iter().copied(), normal));
+        pc == pp && (cp - cc - d) % pc == 0 && p.iter().all(|x| (x - cp) % pp == 0)
+    };
+    let x = |v: &[Icono]| v.iter().map(|i| i.x).collect::<Vec<_>>();
+    let y = |v: &[Icono]| v.iter().map(|i| i.y).collect::<Vec<_>>();
+    eje(x(casa), x(puesto), a.0 - de.0, 100) && eje(y(casa), y(puesto), a.1 - de.1, 110)
 }
 
 /// Un grupo de columnas (o filas) seguidas, que se mueve junto: sumar y, si falta sitio, juntar un poco.
@@ -326,7 +389,7 @@ impl Eje {
 ///
 /// Tiene que caber la celda entera: si no, Explorer los recoloca en cuanto se toca un icono.
 fn encajar(casa: &[Icono], de: Area, a: Area) -> (Vec<Icono>, (Eje, Eje)) {
-    let (px, py) = (paso(casa.iter().map(|i| i.x), 100), paso(casa.iter().map(|i| i.y), 110));
+    let (px, py) = (rejilla(casa.iter().map(|i| i.x), 100).0, rejilla(casa.iter().map(|i| i.y), 110).0);
     // Medido: abajo Explorer pide algo más que una celda (136 px con filas cada 130).
     let (ax, tx, ay, ty) = (px / 3, px - px / 3, 2, py + 8);
     let dentro_x = |x: i32| x - ax >= a.0 && x + tx <= a.2;
@@ -376,14 +439,14 @@ fn se_ve(i: &Icono) -> bool {
 }
 
 /// `encajar` para los de la pantalla principal. Los de otras se quedan donde estaban, y los de una que ya no está
-/// conectada, donde los haya dejado Explorer. `barra`: si la barra está en otra, esa pantalla y lo que deja libre.
-fn repartir(casa: &[Icono], de: Area, a: Area, p: (i32, i32), barra: Option<(Area, Area)>, se_ve: impl Fn(&Icono) -> bool) -> (Vec<Icono>, (Eje, Eje)) {
+/// conectada, donde los haya dejado Explorer. `barras`: las demás pantallas con una barra, enteras y lo que dejan libre.
+fn repartir(casa: &[Icono], de: Area, a: Area, p: (i32, i32), barras: &[(Area, Area)], se_ve: impl Fn(&Icono) -> bool) -> (Vec<Icono>, (Eje, Eje)) {
     let (mios, otros): (Vec<Icono>, Vec<Icono>) = casa.iter().cloned().partition(|i| en_principal(i, p));
     let (mut r, ejes) = encajar(&mios, de, a);
     let mut otros: Vec<Icono> = otros.into_iter().filter(|i| se_ve(i)).collect();
-    if let Some((toda, libre)) = barra {
+    for &(toda, libre) in barras {
         let dentro = |i: &Icono, a: Area| (a.0..a.2).contains(&i.x) && (a.1..a.3).contains(&i.y);
-        let (suyos, resto): (Vec<Icono>, Vec<Icono>) = otros.into_iter().partition(|i| dentro(i, toda));
+        let (suyos, resto): (Vec<Icono>, Vec<Icono>) = std::mem::take(&mut otros).into_iter().partition(|i| dentro(i, toda));
         // Solo si la barra taparía alguno.
         let cabe = |i: &Icono| dentro(i, libre) && dentro(&Icono { id: String::new(), x: i.x + 75, y: i.y + 100 }, libre);
         // Con otra escala la celda no se mide igual: unos píxeles de más, que son del aire de la franja.
@@ -420,12 +483,32 @@ impl Memoria {
         (self.pantalla, self.apagada, self.otras) = (p, apagada, otras);
     }
 
+    /// La cuadrícula es la de Explorer y ha juntado o separado un poco las filas: desde ahora esa es la buena.
+    fn adoptar(&mut self, ahora: &[Icono], area: Area) {
+        if self.casa.len() == ahora.len() && self.casa.iter().all(|a| ahora.iter().any(|b| a.id == b.id)) {
+            (self.casa, self.area_casa, self.ejes) = (ahora.to_vec(), area, Default::default());
+        }
+    }
+
+    /// Los que se soltaron en cualquier parte, a su celda. Solo los de la pantalla principal.
+    fn ordenar(&mut self) -> bool {
+        let (mios, otros): (Vec<Icono>, Vec<Icono>) = self.casa.iter().cloned().partition(|i| en_principal(i, self.pantalla));
+        let r = [alinear(&mios, self.area_casa), otros].concat();
+        let cambia = r.iter().any(|i| !self.casa.contains(i));
+        if cambia {
+            self.casa = r;
+        }
+        cambia
+    }
+
     /// Apunta lo que se haya movido a mano (o es nuevo) desde la última vez.
     fn anotar(&mut self, ahora: &[Icono], area: Area) -> bool {
         if ahora.is_empty() {
             return false;
         }
-        if self.casa.is_empty() || self.pantalla != pantalla() || area == self.area_casa {
+        // Volver al área donde se guardó no basta para apuntarlo todo: si ahí no cabían, lo que se ve es el ajuste
+        // que se les hizo y no el orden de quien usa el equipo.
+        if self.casa.is_empty() || self.pantalla != pantalla() {
             let cambia = self.casa != ahora || self.area_casa != area;
             self.pantalla = pantalla();
             self.casa = ahora.to_vec();
@@ -458,6 +541,25 @@ impl Memoria {
     }
 }
 
+/// ¿Está delante el escritorio? Es lo que pasa al arrastrar un icono.
+fn en_el_escritorio() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, GetForegroundWindow, GA_ROOT};
+    crate::lista_de_iconos().is_some_and(|l| unsafe { GetAncestor(l, GA_ROOT) == GetForegroundWindow() })
+}
+
+/// Lo que ocupan los iconos de la pantalla principal, para no ponerles nada encima.
+pub fn ocupado() -> Vec<Area> {
+    let mut v = OCUPADO.lock().map(|v| v.clone()).unwrap_or_default();
+    if v.is_empty() {
+        // La configuración es otro proceso: lo último que apuntó la barra.
+        v = cargar().puesto.iter().map(|i| (i.x, i.y)).collect();
+    }
+    let ((px, _), (py, _)) = (rejilla(v.iter().map(|i| i.0), 100), rejilla(v.iter().map(|i| i.1), 110));
+    v.iter().map(|i| (i.0 - px / 3, i.1 - 2, i.0 + px - px / 3, i.1 + py - 2)).collect()
+}
+
+static OCUPADO: std::sync::Mutex<Vec<(i32, i32)>> = std::sync::Mutex::new(vec![]);
+
 enum Aviso {
     Antes(std::sync::mpsc::Sender<()>),
     Despues { primera: bool },
@@ -479,6 +581,9 @@ fn canal() -> &'static std::sync::mpsc::Sender<Aviso> {
 
 /// Llamar justo antes de cambiar el espacio reservado: apunta el orden y congela los iconos.
 pub fn antes() {
+    if crate::otras::soy() {
+        return crate::otras::iconos_antes();
+    }
     let (tx, rx) = std::sync::mpsc::channel();
     let _ = canal().send(Aviso::Antes(tx));
     let _ = rx.recv_timeout(std::time::Duration::from_millis(500));
@@ -486,11 +591,17 @@ pub fn antes() {
 
 /// Llamar justo después: repone el orden en cuanto Explorer termine de recolocar.
 pub fn despues(primera: bool) {
+    if crate::otras::soy() {
+        return crate::otras::iconos_despues();
+    }
     let _ = canal().send(Aviso::Despues { primera });
 }
 
 /// Al cerrar la barra: la cuadrícula vuelve a estar como estaba.
 pub fn salir() {
+    if crate::otras::soy() {
+        return antes();
+    }
     let (tx, rx) = std::sync::mpsc::channel();
     let _ = canal().send(Aviso::Salir(tx));
     let _ = rx.recv_timeout(std::time::Duration::from_millis(1200));
@@ -507,9 +618,14 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
     let mut intentos = 0;
     // Se puede apuntar: ya se colocó una vez y no hay un cambio a medias.
     let mut lista = false;
-    let mut barra_vista = None;
+    let mut barras_vistas = vec![];
+    // Quien tiene apagada «Alinear a la cuadrícula» los quiere donde los suelta.
+    let mut con_rejilla = m.apagada || cuadricula(None);
+    let mut cabal = false;
+    let mut mirado = Instant::now();
     loop {
-        let espera = if pendiente.is_some() { 8 } else { 15_000 };
+        // Con la de Explorer apagada los alinea la barra, y se nota si tarda.
+        let espera = if pendiente.is_some() { 8 } else if m.apagada && lista { 1000 } else { 15_000 };
         match rx.recv_timeout(Duration::from_millis(espera)) {
             Ok(Aviso::Antes(ok)) => {
                 if m.pantalla != pantalla() {
@@ -519,6 +635,7 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
                 }
                 crate::congelar_iconos(true);
                 congelado = true;
+                con_rejilla = m.apagada || cuadricula(None);
                 if m.apagada {
                     cuadricula(Some(true));
                     m.apagada = false;
@@ -531,7 +648,9 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
                 if primera {
                     m.cambiar(pantalla());
                 }
-                pendiente = Some((Instant::now(), if primera { 6000 } else { 2600 }));
+                // Si aún se vigilaba el arranque, no se acorta.
+                let queda = pendiente.map_or(0, |(t, c)| c.saturating_sub(t.elapsed().as_millis() as u64));
+                pendiente = Some((Instant::now(), queda.max(if primera { 6000 } else { 2600 })));
                 lista_para = None;
                 intentos = 0;
                 lista = true;
@@ -564,38 +683,50 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
                     continue;
                 }
             }
-            if lista && m.anotar(&leer(), area_de_trabajo()) {
-                guardar(&m);
+            // Leerlos cuesta un poco: cada segundo, solo si se está en el escritorio y ya se ha soltado el botón.
+            let toca = !m.apagada || mirado.elapsed().as_secs() >= 15 || (en_el_escritorio() && !crate::pulsando_iconos());
+            if lista && toca {
+                mirado = Instant::now();
+                if m.anotar(&leer(), area_de_trabajo()) {
+                    if m.apagada && m.ordenar() {
+                        pendiente = Some((Instant::now(), 400));
+                        (lista_para, intentos) = (None, 0);
+                    }
+                    guardar(&m);
+                }
             }
             continue;
         };
         let pasado = t.elapsed().as_millis() as u64;
         let area = area_de_trabajo();
-        let barra = crate::pantallas::fuera_de_la_principal();
+        let barras = crate::pantallas::fuera_de_la_principal();
         // Al encender, Explorer va añadiendo iconos: se vuelve a preparar cada segundo.
         if !m.casa.is_empty()
-            && (m.area != area || barra != barra_vista || lista_para.is_none() || (cuanto > 3000 && preparada_en.elapsed().as_secs() >= 1))
+            && (m.area != area || barras != barras_vistas || lista_para.is_none() || (cuanto > 3000 && preparada_en.elapsed().as_secs() >= 1))
         {
-            let (sitios, ejes) = repartir(&m.casa, m.area_casa, area, pantalla(), barra, se_ve);
-            barra_vista = barra;
+            if con_rejilla {
+                m.ordenar();
+            }
+            let (sitios, ejes) = repartir(&m.casa, m.area_casa, area, pantalla(), &barras, se_ve);
+            barras_vistas = barras;
             m.ejes = ejes;
             m.puesto = sitios.clone();
             m.area = area;
+            let suyos = |v: &[Icono]| v.iter().filter(|i| en_principal(i, m.pantalla)).cloned().collect::<Vec<_>>();
+            cabal = misma(&suyos(&m.casa), m.area_casa, &suyos(&sitios), area);
             lista_para = Preparada::nueva(&sitios);
             preparada_en = Instant::now();
         }
         if let Some(l) = &lista_para {
-            // En un área del mismo tamaño la cuadrícula es la misma y se deja encendida; si Explorer
-            // insiste en alinear alguno que se soltó fuera de ella, se respeta.
-            let igual = area.2 - area.0 == m.area_casa.2 - m.area_casa.0
-                && area.3 - area.1 == m.area_casa.3 - m.area_casa.1;
-            if !(igual && intentos >= 3) && l.fuera() {
+            // Si la cuadrícula es la misma se deja encendida; si Explorer insiste en alinear alguno a su manera,
+            // se respeta.
+            if !(cabal && intentos >= 3) && l.fuera() {
                 m.apagada |= l.aplicar();
                 intentos += 1;
-                if m.apagada && igual {
-                    cuadricula(Some(true));
-                    m.apagada = false;
-                }
+            }
+            if m.apagada && cabal {
+                cuadricula(Some(true));
+                m.apagada = false;
             }
         }
         if congelado && pasado > 2100 {
@@ -618,6 +749,8 @@ fn hilo(rx: std::sync::mpsc::Receiver<Aviso>) {
             }
             if m.casa.is_empty() {
                 m.anotar(&previo, area);
+            } else if cabal && !tocando {
+                m.adoptar(&previo, area);
             }
             guardar(&m);
         }
@@ -653,6 +786,36 @@ mod pruebas {
     }
 
     #[test]
+    fn los_sueltos_van_a_la_celda_libre_mas_cercana() {
+        // Como quedaron en un escritorio de verdad: siete filas, y ocho iconos soltados en cualquier parte.
+        let i = |id: &str, x, y| Icono { id: id.into(), x, y };
+        let buenos: Vec<Icono> = (0..6).map(|f| i(&format!("a{f}"), 124, 2 + 136 * f)).chain([0, 2, 3, 4, 5].map(|f| i(&format!("b{f}"), 244, 2 + 136 * f))).collect();
+        let sueltos = [i("s0", 245, 782), i("s1", 359, 9), i("s2", 251, 139), i("s3", 371, 137), i("s4", 134, 801), i("s5", 127, 918), i("s6", 262, 918)];
+        let c = [buenos.clone(), sueltos.to_vec()].concat();
+        assert_eq!((rejilla(c.iter().map(|i| i.x), 100).0, rejilla(c.iter().map(|i| i.y), 110).0), (120, 136));
+        let r = alinear(&c, IZQ);
+        assert_eq!(r[..buenos.len()], buenos);
+        let en = |id: &str| r.iter().find(|i| i.id == id).map(|i| (i.x, i.y)).unwrap();
+        assert_eq!((en("s0"), en("s1"), en("s2"), en("s3"), en("s4")), ((244, 818), (364, 2), (244, 138), (364, 138), (124, 818)));
+        sin_encimar(&r, 120);
+        assert!(r.iter().all(|i| (i.x - 124) % 120 == 0 && (i.y - 2) % 136 == 0 && i.y + 136 <= 1080), "{r:?}");
+        assert_eq!(alinear(&r, IZQ), r);
+        // Sin la barra a la izquierda la cuadrícula es la misma, corrida; con las filas juntas o con la mitad pegada al otro borde, no.
+        let libre = (0, 0, 1920, 1080);
+        assert!(misma(&r, IZQ, &encajar(&r, IZQ, libre).0, libre));
+        assert!(!misma(&malla(6, 8), IZQ, &encajar(&malla(6, 8), IZQ, (0, 0, 1920, 996)).0, (0, 0, 1920, 996)));
+    }
+
+    #[test]
+    fn con_el_escritorio_lleno_ninguno_se_pierde() {
+        let mut c = malla(15, 8);
+        c.push(Icono { id: "sobra".into(), x: 500, y: 500 });
+        let r = alinear(&c, IZQ);
+        assert_eq!((r.len(), &r[..c.len() - 1]), (c.len(), &c[..c.len() - 1]));
+        assert!(alinear(&[], IZQ).is_empty());
+    }
+
+    #[test]
     fn ocupan_el_hueco_que_deja_la_barra() {
         let c = malla(3, 3);
         assert_eq!(encajar(&c, IZQ, (0, 0, 1920, 996)).0, movido(&c, -84, 0));
@@ -683,7 +846,7 @@ mod pruebas {
         let principal = malla(2, 8);
         let otros = [Icono { id: "a".into(), x: 467, y: -1078 }, Icono { id: "b".into(), x: 567, y: -1078 }];
         let c = [principal.clone(), otros.to_vec()].concat();
-        let va = |casa: &[Icono]| repartir(casa, IZQ, IZQ, (1920, 1080), Some((toda, libre)), |_| true).0;
+        let va = |casa: &[Icono]| repartir(casa, IZQ, IZQ, (1920, 1080), &[(toda, libre)], |_| true).0;
         let r = va(&c);
         assert_eq!(r[..principal.len()], principal);
         assert!(r[principal.len()..].iter().all(|i| i.x >= 502 && i.y == -1078), "{r:?}");
@@ -707,11 +870,28 @@ mod pruebas {
     }
 
     #[test]
+    fn ajustarlos_para_que_quepan_no_cambia_lo_guardado() {
+        // Guardados con la barra arriba, pero con una fila de más, que se añadió con la barra a la izquierda.
+        let arriba = (0, 84, 1920, 1080);
+        let c = movido(&malla(2, 8), -84, 84);
+        let (r, ejes) = encajar(&c, arriba, arriba);
+        assert_ne!(r, c);
+        let mut m = Memoria { pantalla: pantalla(), casa: c.clone(), area_casa: arriba, puesto: r.clone(), area: arriba, ejes, ..Default::default() };
+        assert!(!m.anotar(&r, arriba));
+        assert_eq!((&m.casa, encajar(&m.casa, arriba, IZQ).0), (&c, malla(2, 8)));
+        // Mover uno solo cambia ese.
+        let mut otro = r.clone();
+        otro[3].x += 400;
+        assert!(m.anotar(&otro, arriba));
+        assert!(m.casa.iter().zip(&c).enumerate().all(|(i, (a, b))| (a == b) == (i != 3)));
+    }
+
+    #[test]
     fn los_de_otra_pantalla_no_se_tocan() {
         // Otra pantalla encima, como la de un HDMI: sus iconos tienen la altura negativa.
         let (a, b) = (malla(2, 8), vec![Icono { id: "otra".into(), x: 467, y: -1078 }]);
         let c = [a.clone(), b.clone()].concat();
-        let va = |area: Area, hay: bool| repartir(&c, IZQ, area, (1920, 1080), None, |_| hay).0;
+        let va = |area: Area, hay: bool| repartir(&c, IZQ, area, (1920, 1080), &[], |_| hay).0;
         assert_eq!(va(IZQ, true), c);
         assert_eq!(va((0, 0, 1836, 1080), true), [movido(&a, -84, 0), b].concat());
         // Al desconectarla, los suyos no se mandan a donde ya no se ven.

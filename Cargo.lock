@@ -708,6 +708,7 @@ dependencies = [
 name = "eframe"
 version = "0.31.1"
 dependencies = [
+ "ab_glyph",
  "egui",
  "egui-winit",
  "windows 0.61.3",
@@ -1874,6 +1875,8 @@ dependencies = [
  "serde",
  "serde_json",
  "windows 0.61.3",
+ "windows-collections",
+ "windows-numerics",
  "winreg",
  "winresource",
 ]

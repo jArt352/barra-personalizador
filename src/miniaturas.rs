@@ -355,7 +355,7 @@ impl Barra {
         if cambia && a.ventana != 0 {
             colocar(a.ventana);
         }
-        let (mut elegida, mut fuera) = (None, None);
+        let (mut elegida, mut fuera, mut de_menu) = (None, None, None);
         ctx.show_viewport_immediate(
             egui::ViewportId::from_hash_of("miniaturas"),
             egui::ViewportBuilder::default()
@@ -370,7 +370,7 @@ impl Barra {
                 .with_resizable(false),
             |ctx, _| {
                 if a.ventana == 0 {
-                    a.ventana = unsafe { FindWindowW(None, &HSTRING::from(TITULO)) }.map_or(0, |h| h.0 as isize);
+                    a.ventana = crate::otras::ventana_mia(TITULO).map_or(0, |h| h.0 as isize);
                     if a.ventana != 0 {
                         let _ = unsafe { SetWindowSubclass(hwnd(a.ventana), Some(sin_marco), 1, 0) };
                         colocar(a.ventana);
@@ -378,7 +378,7 @@ impl Barra {
                 }
                 egui::CentralPanel::default().frame(egui::Frame::NONE).show(ctx, |ui| {
                     let r = ui.max_rect();
-                    vidrio_con(ui.painter(), r, ESQUINA as u8, false);
+                    vidrio_con(ui.painter(), r, ESQUINA as u8);
                     if hay_mas {
                         pie(ui, r, n, columnas, filas, tope_fila, &mut fila, &mut a.rueda);
                     }
@@ -410,15 +410,15 @@ impl Barra {
                         }
                         let x = if dibujo.is_some() { ic.right() + 8.0 } else { ic.left() };
                         let fin = if encima { aspa.left() - 4.0 } else { rc.right() - AIRE - 2.0 };
-                        let mut j = egui::text::LayoutJob::simple_singleline(titulo.to_string(), FontId::proportional(13.0), TEXTO);
+                        let mut j = egui::text::LayoutJob::simple_singleline(titulo.to_string(), FontId::proportional(13.0), tinta());
                         j.wrap = egui::text::TextWrapping::truncate_at_width(fin - x);
                         let g = p.layout_job(j);
-                        p.galley(pos2(x, ic.center().y - g.size().y / 2.0), g, TEXTO);
+                        p.galley(pos2(x, ic.center().y - g.size().y / 2.0), g, tinta());
                         if encima {
                             if cierra.hovered() {
                                 p.rect_filled(aspa, CornerRadius::same(8), Color32::from_rgb(196, 43, 28));
                             }
-                            let tono = Stroke::new(1.5f32, if cierra.hovered() { Color32::WHITE } else { TENUE });
+                            let tono = Stroke::new(1.5f32, if cierra.hovered() { Color32::WHITE } else { tinta_suave() });
                             let c = aspa.center();
                             p.line_segment([c + vec2(-4.0, -4.0), c + vec2(4.0, 4.0)], tono);
                             p.line_segment([c + vec2(-4.0, 4.0), c + vec2(4.0, -4.0)], tono);
@@ -433,12 +433,14 @@ impl Barra {
                                 p.image(d, Rect::from_center_size(zona.center() - vec2(0.0, 8.0), vec2(48.0, 48.0)), todo, Color32::WHITE);
                             }
                             let c = pos2(zona.center().x, zona.bottom() - 18.0);
-                            p.text(c, egui::Align2::CENTER_CENTER, "Minimizada", FontId::proportional(12.0), TENUE);
+                            p.text(c, egui::Align2::CENTER_CENTER, crate::di("Minimizada"), FontId::proportional(12.0), tinta_suave());
                         }
                         if cierra.clicked() || resp.middle_clicked() {
                             fuera = Some(*id);
                         } else if resp.clicked() {
                             elegida = Some(*id);
+                        } else if resp.secondary_clicked() {
+                            de_menu = Some(*id);
                         }
                     }
                 });
@@ -452,7 +454,14 @@ impl Barra {
         if let Some(id) = elegida {
             traer(id);
         }
-        elegida.is_some()
+        if let Some(id) = de_menu {
+            let mut v: Vec<menu::Nodo> = mover::menu(&pantallas::todas(), mover::donde_estan(&[id]).as_deref(), &[id]).into_iter().collect();
+            v.push(menu::orden(crate::di("Cerrar ventana"), Accion::CerrarVentanas(vec![id])));
+            let fr = self.franja.unwrap_or(Rect::NOTHING);
+            let z = (fr.left() as i32, fr.top() as i32, fr.right() as i32, fr.bottom() as i32);
+            self.menu_abierto = Some(menu::abrir(v, self.borde, z, ctx.clone()));
+        }
+        elegida.is_some() || de_menu.is_some()
     }
 }
 
@@ -474,7 +483,7 @@ fn pie(ui: &mut egui::Ui, r: Rect, n: usize, columnas: usize, filas: usize, tope
         if sirve && resp.clicked() {
             mover += lado as isize;
         }
-        let tono = Stroke::new(1.5f32, if sirve { TEXTO } else { blanco(40) });
+        let tono = Stroke::new(1.5f32, if sirve { tinta() } else { blanco(40) });
         let c = b.center();
         ui.painter().line_segment([c + vec2(-5.0, -2.5 * lado), c + vec2(0.0, 2.5 * lado)], tono);
         ui.painter().line_segment([c + vec2(0.0, 2.5 * lado), c + vec2(5.0, -2.5 * lado)], tono);
@@ -485,8 +494,8 @@ fn pie(ui: &mut egui::Ui, r: Rect, n: usize, columnas: usize, filas: usize, tope
         ui.ctx().request_repaint();
     }
     let desde = *fila * columnas;
-    let texto = format!("{}–{} de {n}", desde + 1, (desde + columnas * filas).min(n));
-    ui.painter().text(pos2(r.center().x, y), egui::Align2::CENTER_CENTER, texto, FontId::proportional(13.0), TENUE);
+    let texto = crate::frase!("{}–{} de {n}", desde + 1, (desde + columnas * filas).min(n));
+    ui.painter().text(pos2(r.center().x, y), egui::Align2::CENTER_CENTER, texto, FontId::proportional(13.0), tinta_suave());
 }
 
 #[cfg(test)]

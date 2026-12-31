@@ -284,6 +284,10 @@ fn recibir(de: &mut impl Read) -> Option<(String, RgbaImage)> {
 /// Lado de los iconos de las listas, en píxeles.
 const LADO_LISTA: i32 = 64;
 
+/// Delante de una ruta, pide su miniatura (la foto o la primera página, si la tiene) en vez del icono. No vale en un nombre.
+pub const MINIATURA: char = '*';
+pub const LADO_MINIATURA: i32 = 96;
+
 /// El trabajo del ayudante: una ruta por línea, un icono por respuesta. Acaba cuando la barra deja de pedir.
 pub fn ayudar() {
     win::iniciar_com();
@@ -300,7 +304,11 @@ pub fn ayudar() {
     });
     let mut salida = std::io::stdout().lock();
     for ruta in por_hacer {
-        if let Some(i) = imagen(&ruta, LADO_LISTA) {
+        let i = match ruta.strip_prefix(MINIATURA) {
+            Some(r) => win::miniatura(r, LADO_MINIATURA),
+            None => imagen(&ruta, LADO_LISTA),
+        };
+        if let Some(i) = i {
             if enviar(&mut salida, &ruta, &i).is_err() {
                 return;
             }

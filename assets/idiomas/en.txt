@@ -1,0 +1,1164 @@
+No	No
+Logotipo	Logo
+Saludo	Greeting
+Anillo	Ring
+Píldora	Pill
+Luz	Glow
+Apagando…	Shutting down…
+Reiniciando…	Restarting…
+Cerrando sesión…	Signing out…
+Buenos días	Good morning
+Buenas tardes	Good afternoon
+Buenas noches	Good evening
+Hasta pronto	See you soon
+Batería cargada	Battery charged
+Cargando	Charging
+Con batería	On battery
+Plantilla de Personalizador	Personalizador template
+Configuración de Personalizador	Personalizador settings
+Abrir el lanzador	Open the launcher
+Ajustes rápidos	Quick settings
+Calendario y tiempo	Calendar and weather
+Abrir la repisa	Open the shelf
+Mostrar el escritorio	Show the desktop
+Ocultar o fijar la barra	Hide or pin the bar
+Recorte de pantalla	Screenshot
+Siguiente fondo	Next wallpaper
+Modo claro u oscuro	Light or dark mode
+Silenciar	Mute
+Subir el volumen	Volume up
+Bajar el volumen	Volume down
+Pausar o seguir la música	Pause or resume music
+Siguiente canción	Next song
+Canción anterior	Previous song
+Bloquear el equipo	Lock the PC
+Suspender el equipo	Put the PC to sleep
+Configuración de la barra	Bar settings
+Retroceso	Backspace
+Intro	Enter
+Pausa	Pause
+Espacio	Space
+Re Pág	Page Up
+Av Pág	Page Down
+Fin	End
+Inicio	Start
+Izquierda	Left
+Arriba	Top
+Derecha	Right
+Abajo	Bottom
+Impr Pant	Print Screen
+Supr	Delete
+Bloq Despl	Scroll Lock
+Bloq Núm	Num Lock
+Núm {}	Num {}
+Mayús	Shift
+Añade Ctrl, Alt, Mayús o Windows: sola, los programas dejarían de recibirla.	Add Ctrl, Alt, Shift or Windows: on its own, programs would stop receiving it.
+Esa tecla no se puede usar.	That key can’t be used.
+Windows + número abre los programas de la barra.	Windows + number opens the programs on the bar.
+Añade otra más: esa ya la usan muchos programas.	Add one more: many programs already use that one.
+Esa es de Windows.	That one belongs to Windows.
+No se ha podido guardar: {e}	It could not be saved: {e}
+Queda muy poca batería	Battery very low
+Batería baja	Battery low
+Está al {b} %. Conecta el cargador.	It’s at {b}%. Plug in the charger.
+Ya puedes desconectar el cargador.	You can unplug the charger now.
+Ha vuelto a las {}.	It came back at {}.
+La Wi-Fi se ha desconectado	Wi-Fi disconnected
+El equipo sigue sin red.	The PC is still offline.
+Avisos	Notifications
+Vaciar	Clear
+Nada nuevo	Nothing new
+Notificaciones de Windows	Windows notifications
+Apagar	Shut down
+Apaga el equipo	Turns the PC off
+Reiniciar	Restart
+Reinicia el equipo	Restarts the PC
+Cerrar sesión	Sign out
+Sale de tu cuenta de Windows	Signs out of your Windows account
+Suspender	Sleep
+Deja el equipo en reposo	Puts the PC to sleep
+Bloquear	Lock
+Pide la contraseña para volver	Asks for the password to come back
+Esconde todas las ventanas	Hides every window
+Quita o devuelve el sonido	Turns the sound off or back on
+Posición, tamaño y fondo	Position, size and backdrop
+Configuración de Windows	Windows settings
+Todos los ajustes	All settings
+Ajustes de red	Network settings
+Añadir o quitar redes privadas	Add or remove private networks
+Dispositivos conectados	Connected devices
+Pantalla	Display
+Resolución, brillo y escala	Resolution, brightness and scale
+Fondos de pantalla	Wallpapers
+Elige uno aquí mismo	Pick one right here
+Cambia el fondo de pantalla por otro	Switches to another wallpaper
+Sonido	Sound
+Altavoces y micrófono	Speakers and microphone
+Desinstalar un programa	Uninstall a program
+Aplicaciones instaladas	Installed apps
+Administrador de tareas	Task Manager
+Programas en marcha y consumo	Running programs and usage
+Explorador de archivos	File Explorer
+Tus carpetas	Your folders
+Descargas	Downloads
+Carpeta	Folder
+Documentos	Documents
+Papelera de reciclaje	Recycle Bin
+Lo que has borrado	What you have deleted
+Captura una parte	Captures part of the screen
+Google Imágenes	Google Images
+Internet	Internet
+Trabajo	Work
+Crear	Create
+Ocio	Leisure
+Juegos	Games
+Programar	Coding
+Sistema	System
+Otras	Others
+Sonidos de Windows	Windows sounds
+Encendido	Uptime
+Procesador	Processor
+Memoria	Memory
+Disco	Disk
+Consultando el tiempo…	Checking the weather…
+El tiempo	Weather
+Pulsa para elegir ciudad	Click to choose a city
+No suena nada	Nothing playing
+Ese archivo no es una plantilla de Personalizador.	That file isn’t a Personalizador template.
+Plantilla	Template
+No se ha podido abrir tu imagen de fondo. Prueba sin ella.	Couldn’t open your wallpaper image. Try without it.
+No se ha podido guardar ahí: {e}	Couldn’t save there: {e}
+Esa plantilla es de una versión más nueva de Personalizador. Actualízalo para abrirla.	That template is from a newer version of Personalizador. Update to open it.
+Esa plantilla está dañada o es de una versión más nueva.	That template is damaged or from a newer version.
+La imagen de esa plantilla está dañada.	The image in that template is damaged.
+No se ha podido guardar su imagen: {e}	Couldn’t save its image: {e}
+Reproductor flotante con la letra en modo karaoke, para Spotify	Floating player with karaoke-style lyrics, for Spotify
+Uso y límites de Claude, ChatGPT, Gemini y otras IA	Usage and limits for Claude, ChatGPT, Gemini and other AIs
+Iconos, carpetas, fondo y sonidos de Windows	Windows icons, folders, wallpaper and sounds
+No se pudo descargar. Comprueba la conexión y vuelve a intentarlo	Couldn’t download. Check your connection and try again
+No se pudo instalar. Vuelve a intentarlo	Couldn’t install. Try again
+Descargando…	Downloading…
+Instalando…	Installing…
+Instalar	Install
+Abrir	Open
+Quitar	Remove
+No se pudo quitar. Ciérralo y vuelve a intentarlo	Couldn’t remove it. Close it and try again
+Configuración de la barra de tareas	Taskbar settings
+Barra	Bar
+Botones	Buttons
+Atajos	Shortcuts
+Aspecto	Appearance
+Plantillas	Templates
+Escritorio	Desktop
+Fondos	Wallpapers
+Historial	History
+Rendimiento	Performance
+Complementos	Add-ons
+Máximo rendimiento	Maximum performance
+Equilibrado	Balanced
+Visual	Visual
+Con la batería	On battery
+A pantalla completa	In full screen
+Posición	Position
+Al pasar el ratón	On hover
+Animaciones	Animations
+Tamaño	Size
+Tamaño de los iconos	Icon size
+Al iniciar sesión	At sign-in
+Al apagar	At shutdown
+Al enchufar	When plugged in
+Ocultar la barra	Hide the bar
+Ventanas abiertas	Open windows
+Fondo adaptable	Adaptive backdrop
+Colores del fondo de pantalla	Wallpaper colors
+Actualizar el programa solo	Update automatically
+Exportar la configuración	Export settings
+Importar una configuración	Import settings
+Botón de inicio	Start button
+Fecha en el reloj	Date on the clock
+Segundos en el reloj	Seconds on the clock
+Formato de la hora	Time format
+Botón de apagado	Power button
+Añadir un atajo	Add a shortcut
+Windows + número	Windows + number
+Rueda del ratón	Mouse wheel
+Escritorios virtuales	Virtual desktops
+Temperatura	Temperature
+Título de la ventana	Window title
+Programas en segundo plano	Background programs
+Campana de avisos	Notification bell
+Repisa	Shelf
+Vaciar al arrastrar	Empty on drag
+Bloq Mayús	Caps Lock
+Control en el borde	Edge control
+Temas de la barra	Bar themes
+Tu color	Your color
+Variante del color	Color variant
+Modo	Mode
+Diseño	Design
+Forma	Shape
+Material	Material
+Transparencia	Transparency
+Esquinas de la barra	Bar corners
+Marco de la pantalla	Screen frame
+Orden de los botones	Button order
+Marco de neón	Neon frame
+Visualizador	Visualizer
+Tus temas	Your themes
+Reloj	Clock
+Horas	Hours
+Minutos	Minutes
+Fecha	Date
+Separar horas y minutos	Separate hours and minutes
+Calendario	Calendar
+Música	Music
+Equipo	PC
+Nota	Note
+Texto	Text
+Caja de iconos	Icon box
+Plantillas de Vorz	Vorz templates
+Guardar tu escritorio	Save your desktop
+Añadir una plantilla	Add a template
+Temas de escritorio	Desktop themes
+Editar en el escritorio	Edit on the desktop
+Usar este fondo en todos	Use this backdrop for all
+Detrás de la figura del fondo	Behind the wallpaper’s subject
+Buscar las letras en	Look for lyrics on
+Fijar en su sitio	Lock in place
+Ocultar los iconos de Windows	Hide Windows icons
+Fondo de pantalla	Wallpaper
+Fondos de Vorz	Vorz wallpapers
+Fondo con movimiento	Moving wallpaper
+Cambiar solo	Change on its own
+Colores de la letra	Lyrics colors
+Ajuste	Fit
+Imágenes	Images
+Últimos 30 cambios	Last 30 changes
+Normal	Normal
+Con la misma claridad que los demás	With the same brightness as the others
+Barra, paneles y widgets	Bar, panels and widgets
+Oscuro	Dark
+Claro	Light
+Como Windows	Same as Windows
+Cómo se dibuja lo que lleva	How its contents are drawn
+Original	Original
+Bloques	Blocks
+Una pieza	One piece
+Cómo ocupa el borde	How it fills the edge
+Flotante	Floating
+Islas	Islands
+Pegada	Attached
+Completa	Full
+De qué está hecha	What it’s made of
+Cristal	Glass
+Sólido	Solid
+Transparente	Transparent
+Cuánto deja ver lo que tiene detrás	How much of what’s behind shows through
+Rectas o redondeadas	Square or rounded
+Un borde fino con las esquinas redondeadas	A thin border with rounded corners
+Grueso del marco	Frame thickness
+Con una ventana maximizada solo se ven las esquinas	With a maximized window only the corners show
+Curva del marco	Frame curve
+Las esquinas de la pantalla	The corners of the screen
+Una luz con tus colores que recorre el borde de todas las pantallas	A light in your colors running along the edge of every screen
+Su dibujo	Its artwork
+Cuadros	Squares
+Puntos	Dots
+Lupa	Magnifier
+Imagen…	Image…
+Imagen del botón	Button image
+Se mueve	Moves
+Puede ser un GIF	It can be a GIF
+Cambiar	Change
+Siempre	Always
+Con el ratón	With the mouse
+El día y el mes, debajo de la hora	Day and month, below the time
+La barra se dibuja una vez por segundo: gasta algo más	The bar is drawn once per second: uses a bit more
+Un botón numerado por cada uno, si hay más de uno	A numbered button for each one, if there’s more than one
+La de {c}. Datos de Open-Meteo	For {c}. Data from Open-Meteo
+Elige antes tu ciudad: clic en el reloj de la barra	Choose your city first: click the bar’s clock
+Con el diseño Bloques, de punta a punta	With the Blocks design, end to end
+Los que Windows guarda junto al reloj	The ones Windows keeps next to the clock
+Batería, Wi-Fi y temporizador	Battery, Wi-Fi and timer
+Si hay alguno	If there are any
+Suelta archivos en la barra y arrástralos después a donde quieras	Drop files on the bar and drag them later wherever you want
+Lo que sueltas en otro sitio deja la repisa	What you drop elsewhere leaves the shelf
+Una señal en la barra mientras está puesto	A sign on the bar while it’s on
+Bloquear, suspender, reiniciar o apagar	Lock, sleep, restart or shut down
+Cambia de escritorio, y el volumen y el brillo en su icono	Switches desktops, and volume and brightness on their icon
+Volumen y brillo, al lado contrario	Volume and brightness, on the opposite side
+Al cambiar	On change
+Y con el ratón	And with the mouse
+Sale al cambiarlos y también al dejar el ratón en el centro de ese borde.	Appears when you change them and when the mouse rests at the center of that edge.
+menos del 0,1 %	less than 0.1%
+Sin animaciones ni fondos en movimiento. Todo funciona igual.	No animations or moving wallpapers. Everything works the same.
+Todos los efectos, y se calman si no miras. El de siempre.	Every effect, calming down when you’re not looking. The usual one.
+Lo más fluido: el sonido y la letra a 60 imágenes por segundo.	The smoothest: sound and lyrics at 60 frames per second.
+Cuándo ahorrar solo	When to save power
+Nunca	Never
+Con el ahorro	With battery saver
+Sin enchufar	Unplugged
+Con un juego o un vídeo, también al máximo rendimiento	With a game or a video, also at maximum performance
+Por el ahorro de batería de Windows	Because of Windows battery saver
+Porque el equipo no está enchufado	Because the PC is unplugged
+Porque hay algo a pantalla completa	Because something is in full screen
+El que has elegido	The one you chose
+Ahora	Now
+Lo que usa la barra	What the bar uses
+Con sus widgets y sus fondos, y sin contar esta ventana	With its widgets and wallpapers, not counting this window
+Abre el programa de ese lugar de la barra. Con Mayús, otra ventana	Opens the program in that slot of the bar. With Shift, another window
+Y con la tecla Windows	And with the Windows key
+Además de su botón	In addition to its button
+Ninguno	None
+Ver	View
+Una bienvenida	A welcome
+Desde la barra	From the bar
+Y al desenchufar	And when unplugged
+Arrástralos. Un clic en idioma, Wi-Fi, volumen o batería lo quita o lo pone	Drag them. A click on language, Wi-Fi, volume or battery removes it or puts it back
+El de antes	The earlier one
+Crecen el icono y sus vecinos	The icon and its neighbors grow
+El icono crece un poco	The icon grows a little
+Sin movimiento: gasta menos	No motion: uses less
+Ni se mueve ni se resalta	No motion or highlight
+Barra que estás cambiando	Bar you’re changing
+Cada pantalla tiene la suya	Each screen has its own
+Otra barra: pantalla {}	Another bar: screen {}
+Elige arriba cuál cambiar	Choose above which one to change
+Con su propio borde, tamaño, tema y botones	With its own edge, size, theme and buttons
+Programas anclados	Pinned programs
+Los que ancles en esta barra	The ones you pin to this bar
+Los mismos que en la principal	The same as on the main one
+Los mismos	The same
+Los suyos	Its own
+Igual que la principal	Same as the main one
+Copia sus ajustes y su tema. Después puedes seguir cambiándola	Copies its settings and theme. You can keep changing it afterwards
+Copiar	Copy
+Quitar esta barra	Remove this bar
+Lo que has cambiado se guarda por si la vuelves a poner	Your changes are kept in case you put it back
+Buscar	Search
+No hay ninguna opción con ese nombre. Prueba con otra palabra.	No option has that name. Try another word.
+1 opción	1 option
+{n} opciones	{n} options
+Guardada en el archivo.	Saved to the file.
+Barra, aspecto y widgets en un archivo, con el texto de tus notas	Bar, appearance and widgets in one file, including the text of your notes
+Sustituye la de ahora, que se guarda por si quieres volver	Replaces the current one, which is kept in case you want to go back
+Exportar	Export
+Importar	Import
+Volver	Go back
+Puesta. Con Volver tienes otra vez la de antes.	Applied. Go back restores the previous one.
+Está como antes de importar.	It’s back as it was before importing.
+Versión 	Version 
+Elige qué barra usa este equipo. El cambio se aplica al momento y se mantiene al reiniciar.	Choose which bar this PC uses. The change applies at once and survives a restart.
+Lo que lleva la barra junto al reloj y en el borde de la pantalla.	What the bar shows next to the clock and at the edge of the screen.
+Abre lo que quieras desde cualquier sitio, sin tocar el ratón.	Open whatever you want from anywhere, without touching the mouse.
+Elige un tema o combina las opciones. El cambio se ve al momento.	Choose a theme or combine the options. Changes show at once.
+Widgets sobre el fondo, detrás de las ventanas. Ponlos de una vez o de uno en uno.	Widgets on the wallpaper, behind your windows. Add them all at once or one by one.
+El fondo, los widgets y la barra a juego, con un clic. Siempre puedes volver.	Wallpaper, widgets and bar to match, in one click. You can always go back.
+Elige una imagen y se pone al momento. Los colores de la barra pueden seguirla.	Choose an image and it’s set at once. The bar’s colors can follow it.
+Cómo estaban la barra, los widgets y el fondo. Un clic y vuelve a estar así.	How the bar, widgets and wallpaper were. One click and it’s like that again.
+Cuánto se mueven la barra, los widgets y los fondos. El cambio es al momento.	How much the bar, widgets and wallpapers move. Changes apply at once.
+Otros programas de Vorz, gratuitos. Se descargan de su página de GitHub al instalarlos.	Other free programs by Vorz. They’re downloaded from their GitHub page when installed.
+Las plantillas se ponen con la barra Personalizador puesta.	Templates need the Personalizador bar turned on.
+Se puede volver con la barra Personalizador puesta.	Going back needs the Personalizador bar turned on.
+Funcionan con la barra Personalizador puesta.	They work with the Personalizador bar turned on.
+Con el aspecto que elijas	With the look you choose
+La barra normal del sistema	The standard system bar
+Borde de la pantalla	Screen edge
+Dónde se muestra	Where it’s shown
+Las que enseña esta barra	The ones this bar shows
+Todas	All
+Las de su pantalla	On its screen
+Ampliar	Magnify
+Suave	Soft
+Resaltar	Highlight
+Nada	None
+Paneles que se deslizan, el salto al abrir un programa…	Sliding panels, the bounce when opening a program…
+{} %, sin cambiar la barra	{}%, without changing the bar
+Sale al llevar el ratón al borde. Las ventanas usan toda la pantalla	Appears when the mouse reaches the edge. Windows use the whole screen
+Continúa los colores de al lado. No con el material sólido	Continues the colors next to it. Not with the solid material
+En VorzLetras, VorzTokens y la barra, si no eliges otro	In VorzLetras, VorzTokens and the bar, unless you choose another
+Ese archivo no es una configuración de Personalizador.	That file isn’t a Personalizador settings file.
+Ese archivo es de otro programa.	That file belongs to another program.
+No se ha podido abrir: {e}	Couldn’t open: {e}
+La hora en grande y la letra de lo que suena	A large clock and the lyrics of what’s playing
+Océano	Ocean
+La hora en contorno y mucho espacio	An outlined clock and plenty of space
+Contorno	Outline
+Tu música, la hora y el tiempo	Your music, the time and the weather
+Póster	Poster
+Atardecer	Sunset
+Horas y minutos en cifras grandes	Hours and minutes in large digits
+Piezas	Pieces
+Neón	Neon
+Barras que siguen la música, con su letra	Bars that follow the music, with its lyrics
+Concierto	Concert
+Selva	Jungle
+Lo esencial del día en una columna	The day’s essentials in one column
+Esencial	Essential
+Invierno	Winter
+Cristal líquido sobre la nieve	Liquid glass on the snow
+Líquido	Liquid
+Santuario	Shrine
+Letra de libro, como una portada	A book typeface, like a magazine cover
+Revista	Magazine
+Acampada	Campsite
+Un tocadiscos en tonos cálidos	A record player in warm tones
+Vinilo	Vinyl
+Mañana	Morning
+En claro, con el mes y tus notas	In light mode, with the month and your notes
+Agenda	Planner
+Ciudad	City
+Dos columnas para trabajar	Two columns to work with
+Estudio	Studio
+Profundidad	Depth
+La hora, detrás del ave	The time, behind the bird
+Tejado	Rooftop
+La hora arriba y la música abajo	The time at the top and the music below
+Despejado	Clear
+Cerezo	Cherry blossom
+Solo la fecha, la hora y lo que suena	Just the date, the time and what’s playing
+Mínimo	Minimal
+Windows no deja cambiar el fondo ahora. No se ha tocado nada.	Windows won’t let the wallpaper change right now. Nothing was touched.
+Esa plantilla ya no está.	That template is no longer there.
+No se ha podido cambiar el fondo. Puede que tu organización lo impida.	Couldn’t change the wallpaper. Your organization may be blocking it.
+Puesta, menos el fondo: esa imagen ya no está. Elige otra en Fondos.	Applied, except the wallpaper: that image is gone. Choose another in Wallpapers.
+Mi escritorio {i}	My desktop {i}
+Ya tienes {MIAS}: borra alguna, o usa su nombre para cambiarla.	You already have {MIAS}: delete one, or use its name to replace it.
+Ya tienes {MIAS}: borra alguna antes de añadir otra.	You already have {MIAS}: delete one before adding another.
+Ya no está guardado lo que tenías antes.	What you had before is no longer saved.
+Todo ha vuelto menos el fondo: esa imagen ya no está. Elige otra en Fondos.	Everything is back except the wallpaper: that image is gone. Choose another in Wallpapers.
+Se guardó antes de poner la primera plantilla	Saved before applying the first template
+Un momento	One moment
+Tu escritorio de antes	Your previous desktop
+Listo	Done
+El fondo lo cambia ahora {q}: al volver queda solo la última imagen.	The wallpaper is now changed by {q}: going back leaves only the last image.
+Ya tienes 12: borra alguna o usa su nombre	You already have 12: delete one or use its name
+El fondo, los widgets y la barra que tienes ahora	The wallpaper, widgets and bar you have now
+Guardar	Save
+Nombre	Name
+De un archivo que te hayan pasado. No cambia nada hasta que la pongas	From a file someone gave you. Nothing changes until you apply it
+Tus plantillas	Your templates
+Guardada en este equipo	Saved on this PC
+¿Borrar?	Delete?
+Borrar	Delete
+Compartir en un archivo	Share as a file
+¿Con tu imagen de fondo?	With your wallpaper image?
+Con la imagen	With the image
+Sin ella	Without it
+La letra de las canciones se busca en lrclib.net y en Unison. El tiempo es el de tu ciudad: se elige con un clic en el reloj.	Song lyrics are looked up on lrclib.net and Unison. The weather is for your city: choose it by clicking the clock.
+Dibujando el fondo a la medida de tus pantallas…	Drawing the wallpaper to fit your screens…
+Poniendo tu escritorio…	Setting up your desktop…
+Puesta. Con Volver lo dejas como estaba	Applied. Go back leaves it as it was
+Volviendo a lo de antes…	Going back to how it was…
+Está como antes	It’s back as it was
+Guardando…	Saving…
+Guardada con tus plantillas	Saved with your templates
+Elige el archivo…	Choose the file…
+Añadida con tus plantillas. Púlsala para ponerla	Added to your templates. Click it to apply
+Elige dónde guardarla…	Choose where to save it…
+Guardada en el archivo. No lleva el texto de tus notas	Saved to the file. It doesn’t include the text of your notes
+Borrando…	Deleting…
+Borrada. Tu escritorio sigue igual	Deleted. Your desktop stays the same
+Puesta	In use
+La suya	Its own
+La de la barra	The bar’s
+Noche	Night
+Bosque	Forest
+Vino	Wine
+Gris	Gray
+Windows no deja cambiar el fondo ahora.	Windows won’t let the wallpaper change right now.
+No se ha podido poner. Puede que la imagen ya no esté o que tu organización lo impida.	Couldn’t set it. The image may be gone, or your organization may be blocking it.
+una presentación	a slideshow
+Contenido destacado de Windows	Windows Spotlight
+Uno al azar cada vez	A random one each time
+Salen de «{}»	They come from “{}”
+Salen de los fondos de Vorz	They come from the Vorz wallpapers
+Usar los de «Imágenes»	Use the ones in “Images”
+Cómo ocupa la pantalla	How it fills the screen
+Rellenar	Fill
+Ajustar	Fit
+Centrar	Center
+Mosaico	Tile
+Extender	Stretch across
+Cada pantalla tiene el suyo. Aquí se pone el mismo en todas	Each screen has its own. Here the same one goes on all
+La palabra que se canta, en grande. La letra se busca en lrclib.net	The word being sung, in large type. Lyrics are looked up on lrclib.net
+Lo mueve la tarjeta gráfica, y se para cuando las ventanas lo tapan	Moved by the graphics card, and it stops when windows cover it
+La letra se busca en lrclib.net	Lyrics are looked up on lrclib.net
+El degradado que va detrás	The gradient behind it
+De la portada	From the cover
+De la barra	From the bar
+Poniendo…	Applying…
+Otro de los que se ven abajo	Another of those shown below
+Volver al que tenías	Go back to the one you had
+Lo que tienes puesto	What you have now
+Dónde se pone	Where it goes
+Pulsa arriba una pantalla para cambiar solo esa	Click a screen above to change only that one
+En todas	On all
+Elegir imagen	Choose image
+Con movimiento	Moving
+Cambio y ajuste	Change and fit
+Hechas para el escritorio	Made for the desktop
+También las carpetas de dentro	Subfolders too
+De Vorz	By Vorz
+Tus imágenes	Your images
+De Windows	By Windows
+Una carpeta	A folder
+Al tamaño justo de cada pantalla	Sized exactly for each screen
+Elegir otra carpeta	Choose another folder
+Ahora lo cambia solo {q}. Al elegir una imagen, deja de hacerlo.	It’s now changed automatically by {q}. Choosing an image stops that.
+Aquí no hay imágenes que sirvan de fondo.	There are no images here that work as a wallpaper.
+la posición	the position
+el aspecto	the appearance
+la barra	the bar
+los widgets	the widgets
+el fondo	the wallpaper
+No se ha podido guardar el historial: {e}	Couldn’t save the history: {e}
+Ese momento ya no está guardado.	That moment is no longer saved.
+Hoy	Today
+Ayer	Yesterday
+El primero que se guardó	The first one saved
+Cambió {a}	Changed {a}
+Cambió {} y {z}	Changed {1} and {2}
+Leyendo el historial…	Reading the history…
+Se guarda solo, en este equipo. Volver a uno no borra los demás	Saved automatically, on this PC. Going back to one doesn’t delete the rest
+¿Seguro?	Sure?
+Cuando cambies algo, aquí saldrá cómo estaba antes.	When you change something, how it was before will appear here.
+Tus programas anclados y lo escrito en tus notas se quedan como estén.	Your pinned programs and the text in your notes stay as they are.
+Volviendo a ese momento…	Going back to that moment…
+Está como entonces. Lo que tenías sigue en la lista	It’s as it was then. What you had is still in the list
+Vaciando…	Clearing…
+Vacío. Tu escritorio sigue igual	Empty. Your desktop stays the same
+Archivo	File
+Ya tienes la {NOMBRE} instalada.\n\n¿Quieres cambiarla por esta versión ({})? Tus ajustes se conservan.	{NOMBRE} is already installed.\n\nDo you want to replace it with this version ({})? Your settings are kept.
+¿Quieres instalar la {NOMBRE}?\n\nSe usará en lugar de la barra de tareas de Windows, que solo se oculta. Puedes volver a ella cuando quieras: menú Inicio → Configuración de la barra de tareas.\n\nSe quita desde Configuración → Aplicaciones instaladas.	Do you want to install {NOMBRE}?\n\nIt will be used instead of the Windows taskbar, which is only hidden. You can go back to it whenever you want: Start menu → Taskbar settings.\n\nTo remove it, go to Settings → Installed apps.
+No se pudo instalar.\n\n{e}	Couldn’t install.\n\n{e}
+Windows + Alt + Espacio	Windows + Alt + Space
+Alt + Espacio	Alt + Space
+Busca una app, haz una cuenta o escribe «apagar»…	Find an app, do a sum or type “shut down”…
+¿{} ahora?	{} now?
+Pulsa Intro otra vez. Guarda antes lo que tengas abierto.	Press Enter again. Save whatever you have open first.
+Intro copia el resultado	Enter copies the result
+Abrir la página	Open the page
+Buscar «{t}»	Search for “{t}”
+En internet · también yt, img, maps, w, gh o sp delante, y > para las órdenes	On the web · also yt, img, maps, w, gh or sp first, and > for commands
+En {}	On {}
+Intro lo pone en todas las pantallas	Enter sets it on every screen
+Ábrelo con la tecla Windows	Open it with the Windows key
+Flechas para moverte, Intro para abrir	Arrows to move, Enter to open
+Otro programa usa el atajo	Another program uses the shortcut
+Los dos	Both
+Quitar la barra de esta pantalla	Remove the bar from this screen
+Pantalla {}	Screen {}
+Una barra en cada pantalla…	A bar on each screen…
+Posición de la barra	Bar position
+ (lo usa otro programa)	 (used by another program)
+Menú Inicio de Windows	Windows Start menu
+Herramientas del sistema	System tools
+Este botón y la tecla Windows abren	This button and the Windows key open
+El lanzador	The launcher
+El menú Inicio de Windows	The Windows Start menu
+Atajo del lanzador	Launcher shortcut
+Atajos de teclado…	Keyboard shortcuts…
+Ocultar	Hide
+Mostrar	Show
+Más opciones	More options
+Ejecutar como administrador	Run as administrator
+Abrir ubicación del archivo	Open file location
+Propiedades	Properties
+Carpeta nueva	New folder
+Meter en una carpeta	Put in a folder
+Desanclar de la barra	Unpin from the bar
+Anclar a la barra	Pin to the bar
+Finalizar tarea	End task
+Cerrar ventana	Close window
+Cerrar todas las ventanas	Close all windows
+Buscar y abrir	Search and open
+Añadir app	Add app
+Añadir a la barra	Add to the bar
+Buscar una app…	Search for an app…
+añadida	added
+No hay ninguno ahora mismo	There are none right now
+Clic para cambiar el nombre	Click to rename
+Mostrar en la carpeta	Show in folder
+Quitar de la repisa	Remove from the shelf
+Sacar de la carpeta	Take out of the folder
+Mostrar en su carpeta	Show in its folder
+{} de {}	{} of {}
+Hay una versión nueva	There’s a new version
+Se pondrá sola cuando no uses el equipo.	It will install itself when you’re not using the PC.
+Un atajo no funciona	A shortcut isn’t working
+{n} ya lo usa otro programa.	Another program already uses {n}.
+Añadir una app…	Add an app…
+Cambiar el aspecto	Change the look
+Abrir la carpeta	Open the folder
+Deshacer la carpeta	Ungroup the folder
+Preferencias de idioma	Language preferences
+Configuración de red e Internet	Network and Internet settings
+Configuración de sonido	Sound settings
+Mezclador de volumen	Volume mixer
+Configuración de energía	Power settings
+Ahorro de batería	Battery saver
+Vista de tareas	Task View
+Escritorio nuevo	New desktop
+Cerrar este escritorio	Close this desktop
+Vaciar la repisa	Empty the shelf
+Mostrar u ocultar	Show or hide
+Desactivar {}	Turn off {}
+Activar el sonido	Turn sound on
+Idioma del teclado (clic: cambiar)	Keyboard language (click: change)
+{} · clic: pronóstico	{} · click: forecast
+1 aviso nuevo	1 new notification
+{n} avisos nuevos	{n} new notifications
+Repisa · suelta aquí tus archivos	Shelf · drop your files here
+Repisa · 1 archivo	Shelf · 1 file
+Repisa · {n} archivos	Shelf · {n} files
+Bloq Mayús activado · clic: quitar	Caps Lock on · click: turn off
+Apagar, reiniciar o suspender	Shut down, restart or sleep
+Escritorio {} · estás aquí	Desktop {} · you’re here
+Escritorio {} · clic: ir	Desktop {} · click: go
+Wi-Fi conectado · señal {} %	Wi-Fi connected · signal {}%
+Wi-Fi sin conexión	Wi-Fi not connected
+Sin adaptador Wi-Fi	No Wi-Fi adapter
+{t} · VPN: {v}	{t} · VPN: {v}
+Volumen {} % · rueda: ajustar	Volume {}% · wheel: adjust
+Batería {} %{} · rueda: brillo	Battery {1}%{2} · wheel: brightness
+ · cargando	 · charging
+Suelta para dejarlo en la repisa	Drop to leave it on the shelf
+Suelta para anclarlo a la barra	Drop to pin it to the bar
+Ajustar fecha y hora	Adjust date and time
+Escritorio virtual nuevo	New virtual desktop
+{} ventanas abiertas	{} open windows
+Se acabó el tiempo	Time’s up
+Ha pasado 1 minuto.	1 minute has passed.
+Han pasado {m} minutos.	{m} minutes have passed.
+VorzLetras y VorzTokens	VorzLetras and VorzTokens
+Idioma	Language
+Volumen	Volume
+Batería	Battery
+Apagado	Power
+Minimizada	Minimized
+{}–{} de {n}	{}–{} of {n}
+Elige entre la barra del Personalizador y la de Windows	Choose between the Personalizador bar and the Windows one
+Añadir una caja de iconos	Add an icon box
+Añadir un reloj	Add a clock
+Añadir una nota	Add a note
+Más widgets…	More widgets…
+Fondos de pantalla…	Wallpapers…
+Cambiar el aspecto…	Change the look…
+Configurar la barra…	Configure the bar…
+Usar la barra de Windows	Use the Windows bar
+Elige entre la barra del Personalizador y la de Windows, y cambia su posición y tamaño.	Choose between the Personalizador bar and the Windows one, and change its position and size.
+Escritorio y barra	Desktop and bar
+Pasar	Move
+Pasar todas	Move all
+{que} a la pantalla {n}	{que} to screen {n}
+{que} a otra pantalla	{que} to another screen
+La barra, en la pantalla que quieras	The bar, on whichever screen you want
+Arrástrala por los tres puntos hasta un borde de otra pantalla, o elígela en su menú.	Drag it by the three dots to an edge of another screen, or choose it in its menu.
+Vuelve sola	Comes back on its own
+Si desconectas esa pantalla, pasa a la principal y vuelve cuando la conectas.	If you disconnect that screen, it moves to the main one and returns when you reconnect it.
+Paneles sin restos	Cleaner panels
+A veces mostraban encima un título antiguo de Windows.	They sometimes showed an old Windows title on top.
+Novedades	What’s new
+Entendido	Got it
+Ver todos los cambios	See all changes
+Seguridad de Windows	Windows Security
+Ballena	Whale
+Zorro	Fox
+Globo	Balloon
+Gato	Cat
+Lago	Lake
+Ave de Vorz	Vorz bird
+Surfista	Surfer
+Caballero	Knight
+Flautista	Flute player
+Casa del árbol	Treehouse
+Río	River
+Velero	Sailboat
+Valle	Valley
+Nubes	Clouds
+Isla	Island
+Aurora	Aurora
+Montaña	Mountain
+Dunas	Dunes
+Pliegues	Folds
+Esferas	Spheres
+Relieve	Relief
+Horizonte	Horizon
+Píxeles	Pixels
+Nebulosa	Nebula
+Papel	Paper
+Principal	Main
+De la derecha	On the right
+De la izquierda	On the left
+De abajo	Below
+De arriba	Above
+Reproductor con letra	Player with lyrics
+el reproductor	the player
+Uso de tus IA	Usage of your AIs
+el uso de tus IA	your AI usage
+Redes Wi-Fi	Wi-Fi networks
+Buscando…	Searching…
+Windows no deja ver las redes. Puede faltar el permiso de ubicación.	Windows isn’t showing the networks. The location permission may be missing.
+No se ve ninguna red.	No networks in sight.
+Conectada	Connected
+Guardada	Saved
+Con contraseña	Password-protected
+Abierta	Open
+Ajustes de Wi-Fi	Wi-Fi settings
+El Bluetooth está apagado.	Bluetooth is off.
+Windows no contesta. Prueba en sus ajustes.	Windows isn’t answering. Try its settings.
+No hay ningún dispositivo emparejado.	No paired devices.
+Conectado · clic: desconectar	Connected · click: disconnect
+Conectado	Connected
+Clic: conectar	Click: connect
+Se conecta solo al usarlo	Connects by itself when used
+Ajustes de Bluetooth	Bluetooth settings
+Windows no tiene ninguna guardada. Añádela una vez en sus ajustes y podrás conectarla desde aquí.	Windows has none saved. Add it once in its settings and you can connect it from here.
+Desconectando…	Disconnecting…
+Conectada · clic: desconectar	Connected · click: disconnect
+Conectando… · clic: cancelar	Connecting… · click: cancel
+Conectando…	Connecting…
+De otros programas	From other programs
+Encendida · se maneja en su programa	On · managed in its own program
+Añadir o quitar en Windows	Add or remove in Windows
+Volumen por aplicación	Volume per app
+Salida	Output
+Ninguna aplicación tiene sonido abierto.	No app is using sound.
+Silenciado	Muted
+Mezclador de Windows	Windows mixer
+Sin conexión	Offline
+Abrir ajustes	Open settings
+Sin conectar	Not connected
+Elegir una	Choose one
+Sin configurar	Not set up
+Zona Wi-Fi	Hotspot
+Capturar	Capture
+Elegir una parte	Choose an area
+Elegir tiempo	Choose a time
+{} · quitar	{} · remove
+Temporizador	Timer
+Luz nocturna	Night light
+Modo avión	Airplane mode
+Accesibilidad	Accessibility
+Consultando…	Checking…
+No disponible en esta pantalla	Not available on this screen
+Brillo	Brightness
+Brillo · {}	Brightness · {}
+Por aplicación	Per app
+Pulsa otra vez: {}	Click again: {}
+Ajustes de Windows	Windows settings
+Han pasado {minutos} minutos.	{minutos} minutes have passed.
+Aceptar	OK
+5 minutos más	5 more minutes
+Los archivos no se borran	The files aren’t deleted
+Llevar todos	Take them all
+Arrastra este botón a donde los quieras	Drag this button wherever you want them
+Arrástralos a donde los necesites	Drag them wherever you need them
+Suelta archivos o carpetas en la barra	Drop files or folders on the bar
+Se quedan aquí hasta que los quites	They stay here until you remove them
+Ya no está en su sitio	It’s no longer in its place
+Suelta para dejarlo aquí	Drop to leave it here
+portátil	laptop
+externa {}	external {}
+Nubes y claros	Partly cloudy
+Nublado	Cloudy
+Niebla	Fog
+Llovizna	Drizzle
+Lluvia	Rain
+Nieve	Snow
+Chubascos	Showers
+Tormenta	Storm
+Sin conexión. Se volverá a intentar.	Offline. It will try again.
+Sensación {}°	Feels like {}°
+Humedad {} %	Humidity {}%
+Viento {} km/h	Wind {} km/h
+Sensación	Feels like
+Humedad	Humidity
+Viento	Wind
+Lluvia hoy	Rain today
+Amanece	Sunrise
+Anochece	Sunset
+¿De qué ciudad quieres el tiempo?	Which city’s weather do you want?
+Escríbela y pulsa Intro	Type it and press Enter
+No la encuentro. Prueba a escribirla de otra forma.	Can’t find it. Try writing it another way.
+Sin conexión. Vuelve a intentarlo.	Offline. Try again.
+Se envía a Open-Meteo.com, sin tu nombre ni tu cuenta.	Sent to Open-Meteo.com, without your name or account.
+{:.1} de {:.0} GB	{} of {} GB
+{:.0} de {:.0} GB	{} of {} GB
+hoy	today
+Datos de Open-Meteo.com	Data from Open-Meteo.com
+Carpetas frecuentes	Frequent folders
+Recientes	Recent
+Abre o trae el programa	Opens the program or brings it to front
+Acción	Action
+Página web	Web page
+Ya la usas para «{}».	You already use it for “{}”.
+Con esa se escribe «{l}» en tu teclado.	That one types “{l}” on your keyboard.
+Ya la usa Windows u otro programa.	Windows or another program already uses it.
+Pulsa la combinación. Escape para dejarlo	Press the combination. Escape to cancel
+Haz clic para cambiarla	Click to change it
+Está libre. Haz clic para cambiarla	It’s free. Click to change it
+Haz clic y pulsa la combinación	Click and press the combination
+Combinación	Combination
+Programa	Program
+Archivo o carpeta	File or folder
+Sin elegir	Not chosen
+Se abre con su programa de siempre	Opens with its usual program
+Dirección de la página, por ejemplo github.com	Page address, for example github.com
+Escribe la dirección completa de una página web.	Type the full address of a web page.
+Cancelar	Cancel
+Falta una combinación que se pueda usar	A usable combination is missing
+Falta elegir qué hace	Choose what it does
+Buscar un programa	Search for a program
+Buscando tus programas…	Looking for your programs…
+No hay ninguno con ese nombre.	None with that name.
+Del fondo de pantalla	From the wallpaper
+Azul	Blue
+Celeste	Sky blue
+Menta	Mint
+Verde	Green
+Ámbar	Amber
+Coral	Coral
+Rosa	Pink
+Violeta	Violet
+Plata	Silver
+El tuyo	Yours
+Equilibrada	Balanced
+La de siempre: un toque de color en los paneles	The usual one: a touch of color in the panels
+Viva	Vivid
+El color más intenso, también en los paneles	A stronger color, in the panels too
+Tonos pastel y paneles menos oscuros	Pastel tones and lighter panels
+Profunda	Deep
+Los paneles, teñidos del color	Panels tinted with the color
+Neutra	Neutral
+Paneles grises: solo lleva color lo que resalta	Gray panels: only highlights carry color
+Dúo	Duo
+Los paneles, del color contrario	Panels in the opposite color
+Mono	Mono
+Todo en blanco, negro y grises	Everything in white, black and grays
+Pura	Pure
+Paneles negros del todo o, en claro, blancos	Fully black panels or, in light mode, white
+Grafito	Graphite
+Medianoche	Midnight
+Cereza	Cherry
+Tono	Hue
+Fondo	Backdrop
+Media hora	Half an hour
+Cada hora	Every hour
+Cada día	Every day
+la comunidad	the community
+Letra de Unison · enviada por {}	Lyrics from Unison · submitted by {}
+Quieto	Still
+Estrellas	Stars
+Luciérnagas	Fireflies
+Burbujas	Bubbles
+Pétalos	Petals
+Letra de la canción	Song lyrics
+Vídeo o GIF…	Video or GIF…
+Pide tus datos · clic: abrir en Windows	Asks for your details · click: open in Windows
+El servidor no contesta · clic: reintentar	The server isn’t answering · click: retry
+No se ha podido (error {n}) · clic: reintentar	Didn’t work (error {n}) · click: retry
+Ya tienes 12: borra alguno, o usa el nombre de uno para cambiarlo	You already have 12: delete one, or use its name to replace it
+Con sus sitios, estilos y colores	With their places, styles and colors
+Guardar como tema	Save as theme
+Tamaño, inclinación y sonido, viéndolo moverse	Size, tilt and sound, watching it move
+Tamaño, inclinación y cualquier letra	Size, tilt and any font
+Contenido	Content
+Estilo	Style
+Quedan sueltos, con la fecha aparte	They’re left loose, with the date apart
+Figura	Subject
+Por detrás	Behind
+Por delante	In front
+Llevarlo a la figura	Take it to the subject
+La figura del fondo queda delante de este widget. También con tus fotos, si se distingue una figura: se busca en tu equipo, sin internet.	The wallpaper’s subject stays in front of this widget. It works with your photos too, if a subject can be made out: it’s found on your PC, offline.
+La de siempre	The usual
+Letra	Font
+El de la barra	The bar’s
+Los widgets se ven con la barra Personalizador puesta.	Widgets show with the Personalizador bar turned on.
+Lo que tenías antes	What you had before
+Vuelve a la colocación anterior al tema. Tus textos no se pierden	Returns to the layout before the theme. Your texts aren’t lost
+Añadir un widget	Add a widget
+Los que tienes puestos	The ones you have on
+Conjunto de inicio	Starter set
+Reloj, tiempo, música y equipo, ya colocados	Clock, weather, music and PC, already in place
+Poner	Apply
+Si no, se mueven arrastrándolos. Con clic derecho hay más opciones	Otherwise, drag them to move them. Right-click for more options
+Vuelven al quitar las cajas o al cerrar la barra	They return when you remove the boxes or close the bar
+LRCLIB, y Unison por el tiempo de cada palabra	LRCLIB, and Unison for the timing of each word
+La que más canciones tiene. Casi siempre por líneas	The one with the most songs. Almost always line by line
+Palabra a palabra, pero con menos canciones	Word by word, but with fewer songs
+Widget · {}	Widget · {}
+Buscar una letra	Search for a font
+Archivo…	File…
+Ese archivo no es una letra que se pueda usar.	That file isn’t a usable font.
+la de siempre	the usual
+Inclinación	Tilt
+Giro  {:.0}°	Rotation  {}°
+Recto	Straight
+Buscando las instaladas…	Looking for installed ones…
+Dejarlo como estaba	Leave it as it was
+Aquí sale la letra de lo que suene	Lyrics of what’s playing appear here
+Buscando la letra…	Looking for lyrics…
+No se puede consultar la letra ahora	Lyrics can’t be checked right now
+♪  Instrumental	♪  Instrumental
+Esta canción no tiene letra con tiempos	This song has no timed lyrics
+Letra de Unison	Lyrics from Unison
+enviada por {corto}	submitted by {corto}
+Elegir ciudad	Choose city
+Pulsa aquí	Click here
+Máx. {}°  Mín. {}°	High {}°  Low {}°
+Un título	A title
+Escribe aquí…	Write here…
+Tareas	Tasks
+Todo hecho	All done
+Queda 1	1 left
+Quedan {n}	{n} left
+Escribe una tarea por línea	Write one task per line
+Tu texto	Your text
+Pulsa aquí y escribe lo que quieras	Click here and write whatever you want
+Pulsa aquí y escribe tu frase favorita	Click here and write your favorite quote
+Tu etiqueta	Your label
+No hay nada de este tipo	There’s nothing of this type
+ · negrita	 · bold
+{:.0} % del día	{}% of the day
+Pon algo de música	Play some music
+Letra de canción	Song lyrics
+Hora y fecha	Time and date
+El mes o el día	The month or the day
+Ahora y estos días	Now and the coming days
+Lo que suena	What’s playing
+Procesador y memoria	Processor and memory
+Se guarda sola	Saves itself
+Tu escritorio, por tipos	Your desktop, by type
+Un rótulo o una frase	A label or a phrase
+Se mueve con el sonido	Moves with the sound
+Se enciende al cantarse	Lights up as it’s sung
+Sueltos, donde quieras	Loose, wherever you want
+El día, el mes o la luna	Day, month or moon
+Digital	Digital
+Vertical	Vertical
+Agujas	Hands
+Palabras	Words
+Fichas	Flip
+Anillos	Rings
+Matriz	Dot matrix
+Números	Numbers
+Línea	Line
+Gigante	Giant
+Día	Day
+Segundos	Seconds
+Órbita	Orbit
+Binario	Binary
+Torre	Tower
+Panorama	Panorama
+Mes	Month
+Cinco días	Five days
+Tarjeta	Card
+Portada	Cover
+Onda	Wave
+Cápsula	Capsule
+Cartel	Billboard
+Aro	Hoop
+Ecualizador	Equalizer
+Inclinada	Tilted
+Barras	Bars
+Título	Title
+Lista	List
+Todo	Everything
+Programas	Programs
+Carpetas	Folders
+Imágenes y vídeos	Images and videos
+Rótulo	Lettering
+Frase	Phrase
+Cita	Quote
+Etiqueta	Label
+Espejo	Mirror
+Círculo	Circle
+Pulso	Pulse
+Encendida	Lit
+Renglón	One line
+Columna	Column
+Palabra	Word
+Máquina	Typewriter
+Cinta	Ribbon
+Mensajes	Messages
+Subtítulo	Subtitle
+Grande	Large
+Relleno	Filled
+Franjas	Stripes
+Eco	Echo
+Número	Number
+Hoja	Sheet
+Semana	Week
+Año	Year
+Luna	Moon
+Sello	Stamp
+Cristal líquido	Liquid glass
+Sin fondo	No backdrop
+Pequeño	Small
+Mediano	Medium
+Muy grande	Extra large
+Editar aquí	Edit here
+Buscar la letra en	Look for lyrics on
+Ver esta letra en Unison	View these lyrics on Unison
+Enviada por {}	Submitted by {}
+Personalizar los widgets	Customize the widgets
+Luna nueva	New moon
+Creciente	Waxing crescent
+Cuarto creciente	First quarter
+Gibosa creciente	Waxing gibbous
+Luna llena	Full moon
+Gibosa menguante	Waning gibbous
+Cuarto menguante	Last quarter
+Menguante	Waning crescent
+Hoy es {dia}	Today is {dia}
+de {mes}	of {mes}
+día {va} de {largo}	day {va} of {largo}
+hoy termina	ends today
+quedan {}	{} left
+Graves	Bass
+Voces	Vocals
+Agudos	Treble
+Detalle	Detail
+Columnas	Columns
+Grosor	Thickness
+Suavidad	Smoothness
+Sensibilidad	Sensitivity
+Como venía	Reset
+Mi tema {i}	My theme {i}
+Windows no deja cambiarlo sin permisos de administrador.	Windows won’t allow this change without administrator permission.
+Enlace no válido.	Invalid link.
+No se pudo abrir el navegador.	Couldn’t open the browser.
+{h} h {m} min	{h} h {m} min
+El de la barra, los paneles y los widgets	For the bar, panels and widgets
+Versión {}. Las nuevas se ponen cuando no usas el equipo	Version {}. New ones install when you’re not using the PC
+24 horas	24-hour
+12 horas	12-hour
+Color	Color
+ahora	now
+Espacio|tecla	Space
+Inicio|tecla	Home
+Arriba|tecla	Up
+Abajo|tecla	Down
+Encendido|aparato	On
+Apagado|aparato	Off
+Complemento de Personalizador	Personalizador add-on
+Widgets hechos por otras personas. Son archivos sin programa dentro: solo dicen qué dibujar.	Widgets made by other people. They are files with no program inside: they only say what to draw.
+Hay demasiados paréntesis	There are too many parentheses
+Hay unas comillas sin cerrar	A quote is not closed
+Hay una cuenta sin terminar	An expression is unfinished
+Hay una cuenta demasiado larga	An expression is too long
+Hay una llave sin cerrar	A brace is not closed
+Falta «{s}»	«{s}» is missing
+Falta «{q}»	«{q}» is missing
+«{t}» no es un número	«{t}» is not a number
+Falta algo detrás de «{}.»	Something is missing after «{}.»
+No se entiende «{c}»	«{c}» is not understood
+No se entiende «{q}»	«{q}» is not understood
+No existe «{n}»	«{n}» does not exist
+No existe «{}»	«{}» does not exist
+«{n}» no lleva {} datos	«{n}» does not take {} values
+No existe el formato «{p}»	The format «{p}» does not exist
+No existe el color «{t}»	The colour «{t}» does not exist
+No existe el icono «{t}»	The icon «{t}» does not exist
+cada hora	every hour
+cada minuto	every minute
+cada {} horas	every {} hours
+cada {} minutos	every {} minutes
+No usa internet	Does not use the internet
+Consulta {} {}	Checks {} {}
+Consulta {}	Checks {}
+Le envía lo que escribas en «{}»	Sends it what you type in «{}»
+la música	the music
+el tiempo de tu ciudad	the weather in your city
+el uso del equipo	computer usage
+la batería	the battery
+Enseña {}	Shows {}
+Con un clic, pausa o cambia la canción	A click pauses or changes the song
+Con un clic, abre una página web	A click opens a web page
+No lleva ningún programa dentro	Has no program inside
+Sin autor	No author
+De {}	By {}
+Vista con datos de ejemplo	Preview with sample data
+Añadir	Add
+Su página	Its page
+Añadir desde un archivo	Add from a file
+Los complementos acaban en .{EXTENSION}	Add-ons end in .{EXTENSION}
+Un momento…	One moment…
+Elegir archivo	Choose file
+Añadir desde un enlace	Add from a link
+El del archivo, también en GitHub	The file’s link, also on GitHub
+¿Quitar?	Remove?
+Para empezar	To get started
+Crear uno	Make one
+Es un archivo de texto: la guía explica cada pieza	It is a text file: the guide explains each piece
+Guía	Guide
+Guardar un ejemplo	Save a sample
+ejemplo	sample
+«{}» ya está en el escritorio	«{}» is now on the desktop
+«{}» está al día	«{}» is up to date
+«{}» ya no está	«{}» is gone
+Ya tienes «{v}»: se cambia por este	You already have «{v}»: this one replaces it
+Añádelo en Configuración	Add it in Settings
+Título de la canción	Song title
+Artista	Artist
+Tu ciudad	Your city
+Falta el complemento «{}»	The add-on «{}» is missing
+Falta el complemento	The add-on is missing
+Complemento	Add-on
+Cambiar «{}»	Change «{}»
+El archivo es demasiado grande	The file is too large
+Ese archivo no es un complemento	That file is not an add-on
+Es para una versión más nueva de Personalizador	It is for a newer version of Personalizador
+El «id» lleva de 5 a 40 letras minúsculas, números o guiones	The «id» takes 5 to 40 lowercase letters, numbers or hyphens
+Falta el nombre	The name is missing
+La dirección de los datos empieza por https:// y el nombre completo del sitio	The data address starts with https:// and the full name of the site
+Usa «datos» sin decir de dónde salen	It uses «datos» without saying where they come from
+Usa «texto» sin decir qué se pide	It uses «texto» without saying what to ask for
+La imagen no se entiende	The image cannot be read
+Las imágenes son demasiado grandes	The images are too large
+Los enlaces empiezan por https://	Links start with https://
+No se puede abrir ese archivo	That file cannot be opened
+Eso no es un enlace que empiece por https://	That is not a link starting with https://
+No se ha podido descargar. Comprueba que el enlace lleve al archivo	It could not be downloaded. Check that the link leads to the file
+Ya tienes demasiados: quita alguno	You have too many: remove one
+No se puede leer: línea {}, columna {}	It cannot be read: line {}, column {}
+Tiene un fallo: {e}	It has an error: {e}
+El tamaño va de {} × {} a {} × {}	The size goes from {} × {} to {} × {}
+Lleva de 1 a {PIEZAS} piezas	It takes 1 to {PIEZAS} pieces
+«{p}» no se puede mandar por internet	«{p}» cannot be sent over the internet
+«{q}» no se puede mandar por internet	«{q}» cannot be sent over the internet
+Pieza {}: {e}	Piece {}: {e}
+Figura del fondo	Wallpaper subject
+Lo que queda delante de los widgets que van por detrás	What stays in front of the widgets placed behind it
+Corregir con un pincel	Fix with a brush
+Con este fondo no se puede. Hace falta una imagen quieta que llene la pantalla.	This wallpaper can’t be used. It has to be a still image that fills the screen.
+Buscando la figura del fondo…	Looking for the wallpaper’s subject…
+Cerrar	Close
+No se ha podido guardar.	It could not be saved.
+Hay cambios sin guardar.	There are unsaved changes.
+Salir sin guardar	Leave without saving
+Seguir pintando	Keep painting
+Lo que se ve con sus colores queda delante de tus widgets. Con el botón derecho se hace lo contrario y con la rueda cambia el tamaño.	Whatever shows its own colours stays in front of your widgets. The right button does the opposite, and the wheel changes the size.
+Lo que se ve con sus colores quedará delante de los widgets que pongas por detrás. Con el botón derecho se hace lo contrario y con la rueda cambia el tamaño.	Whatever shows its own colours will stay in front of the widgets you place behind it. The right button does the opposite, and the wheel changes the size.
+Seguir los bordes	Follow the edges
+Pinta solo lo que tiene el color de debajo del centro, sin pasarse del borde	Paints only what matches the colour under the centre, without crossing the edge
+Deshacer	Undo
+Volver a la automática	Back to the automatic one
+Mover abajo	Move down
+Mover arriba	Move up
+Corregir la figura…	Fix the subject…
+Corregir la figura con un pincel…	Fix the subject with a brush…
+Por detrás, la figura del fondo tapa parte del widget. También con tus fotos: la figura se busca en tu equipo, sin internet, y la puedes corregir con un pincel.	Behind, the wallpaper’s subject covers part of the widget. It works with your photos too: the subject is found on your computer, without internet, and you can fix it with a brush.
+Corregirla…	Fix it…
+Widgets en el escritorio	Desktop widgets
+Reloj, tiempo, música, la letra de la canción y más, con muchos estilos. Están en Configuración → Escritorio.	Clock, weather, music, song lyrics and more, in many styles. They are in Settings → Desktop.
+Escritorios completos con un clic	Complete desktops in one click
+Catorce plantillas con el fondo, los widgets y la barra a juego. «Volver» lo deja como estaba.	Fourteen templates with matching wallpaper, widgets and bar. “Go back” leaves it as it was.
+Fondos, también con movimiento	Wallpapers, moving ones too
+Treinta de Vorz, tus fotos o un vídeo. Los widgets pueden quedar detrás de la figura.	Thirty by Vorz, your photos or a video. Widgets can sit behind the subject.
+Aspecto a tu gusto	Make it look your way
+Doce temas, formas, colores y animaciones. La barra de siempre sigue siendo la predeterminada.	Twelve themes, shapes, colours and animations. The original bar is still the default.
+Una barra por pantalla	One bar per screen
+Cada una con su sitio, su aspecto y sus programas. Y ahora, en seis idiomas.	Each with its own place, look and programs. And now in six languages.

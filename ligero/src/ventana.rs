@@ -1,5 +1,6 @@
 //! Ventanas, ratón, teclado y cuándo toca volver a dibujar.
 
+use crate::giro::{Giro, Hoja};
 use crate::pintor::{Lienzo, Texturas, Zona};
 use crate::{App, AppCreator, CreationContext, Frame, NativeOptions, Result};
 use egui::ahash::HashSet;
@@ -9,10 +10,10 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, POINT, RECT, SIZE};
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
 use windows::Win32::Graphics::Gdi::*;
-use windows::Win32::UI::WindowsAndMessaging::IsWindowVisible;
+use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, IsWindowVisible, UpdateLayeredWindowIndirect, ULW_ALPHA, UPDATELAYEREDWINDOWINFO};
 use winit::application::ApplicationHandler;
 use winit::event::{StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -47,13 +48,21 @@ fn recoger() {
 }
 
 /// La memoria donde se pinta una ventana antes de pasarla a la pantalla.
-struct Papel {
+pub(crate) struct Papel {
     hwnd: HWND,
     dc: HDC,
     mapa: HBITMAP,
     puntos: *mut u32,
     tam: (i32, i32),
     lienzo: Lienzo,
+    /// Lo que va por delante de lo dibujado, y si se le hace caso; sin decidir hasta que se dibuja.
+    tapa: Option<(Vec<u8>, Option<bool>)>,
+    /// Con más de estas partes de cien tapadas, no se le hace caso.
+    tope: u64,
+    /// Lo que va por debajo.
+    debajo: Option<Vec<u32>>,
+    /// Cómo se ve, si no es de frente, y dónde queda ya inclinado.
+    giro: Option<(Giro, Hoja)>,
     visto: bool,
     /// Qué parte de la ventana se ve (la barra recorta la suya), y otra para comparar.
     recorte: (bool, HRGN),
@@ -67,15 +76,23 @@ impl Papel {
         let RawWindowHandle::Win32(h) = w.window_handle().ok()?.as_raw() else {
             return None;
         };
+        Self::de(HWND(h.hwnd.get() as *mut _))
+    }
+
+    pub(crate) fn de(hwnd: HWND) -> Option<Self> {
         // SAFETY: crea un contexto de memoria propio; se suelta en `drop`.
         let dc = unsafe { CreateCompatibleDC(None) };
         (!dc.is_invalid()).then(|| Self {
-            hwnd: HWND(h.hwnd.get() as *mut _),
+            hwnd,
             dc,
             mapa: HBITMAP::default(),
             puntos: std::ptr::null_mut(),
             tam: (0, 0),
             lienzo: Lienzo::default(),
+            tapa: None,
+            tope: 50,
+            debajo: None,
+            giro: None,
             visto: false,
             // SAFETY: dos zonas vacías propias; se sueltan en `drop`.
             recorte: (false, unsafe { CreateRectRgn(0, 0, 0, 0) }),
@@ -136,7 +153,8 @@ impl Papel {
         }
     }
 
-    fn pintar(
+    /// Pinta en memoria y dice qué zona ha cambiado.
+    fn componer(
         &mut self,
         tam: (i32, i32),
         ppp: f32,
@@ -144,13 +162,9 @@ impl Papel {
         ctx: &egui::Context,
         formas: Vec<egui::epaint::ClippedShape>,
         t: &Texturas,
-    ) {
-        if tam.0 <= 0 || tam.1 <= 0 {
-            return;
-        }
-        let nuevo = self.tam != tam;
-        if !self.medida(tam) {
-            return;
+    ) -> Option<Zona> {
+        if tam.0 <= 0 || tam.1 <= 0 || !self.medida(tam) {
+            return None;
         }
         let [r, g, b, a] = fondo.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
         // SAFETY: `puntos` apunta al mapa de ancho × alto recién comprobado, que nadie más toca.
@@ -160,7 +174,166 @@ impl Papel {
         };
         let formas = self.lienzo.elegir(formas, tam, ppp, u32::from_le_bytes([b, g, r, a]), t);
         let mallas = if formas.is_empty() { vec![] } else { ctx.tessellate(formas, ppp) };
-        let mut z = self.lienzo.pintar(px, &mallas, t);
+        Some(self.lienzo.pintar(px, &mallas, t))
+    }
+
+    /// Lo que hay pintado, y cuánto mide.
+    pub(crate) fn copia(&self) -> ((i32, i32), Vec<u32>) {
+        if self.puntos.is_null() {
+            return ((0, 0), vec![]);
+        }
+        if let Some((_, h)) = &self.giro {
+            return (h.tam, h.copia());
+        }
+        // SAFETY: `puntos` es el mapa de bits propio, de ese tamaño, y no cambia mientras se copia.
+        (self.tam, unsafe { std::slice::from_raw_parts(self.puntos, (self.tam.0 * self.tam.1) as usize) }.to_vec())
+    }
+
+    pub(crate) fn tapar(&mut self, m: Option<Vec<u8>>, tope: u64) {
+        if self.tapa.as_ref().map(|t| &t.0) != m.as_ref() || std::mem::replace(&mut self.tope, tope) != tope {
+            self.tapa = m.map(|m| (m, None));
+            self.lienzo.olvidar();
+        }
+    }
+
+    pub(crate) fn inclinar(&mut self, g: Option<Giro>) {
+        if self.giro.as_ref().map(|g| &g.0) == g.as_ref() {
+            return;
+        }
+        let antes = self.giro.take().map(|g| g.1);
+        self.giro = g.and_then(|g| {
+            let h = antes.filter(|h| h.tam == g.tam).or_else(|| Hoja::nueva(g.tam))?;
+            Some((g, h))
+        });
+        self.lienzo.olvidar();
+    }
+
+    pub(crate) fn debajo(&mut self, m: Option<Vec<u32>>) {
+        if self.debajo.is_some() || m.is_some() {
+            self.debajo = m;
+            self.lienzo.olvidar();
+        }
+    }
+
+    /// Mezcla lo recién pintado en `z` con lo que va por debajo.
+    fn poner_debajo(&mut self, z: Zona) {
+        let (w, n) = (self.tam.0 as usize, (self.tam.0 * self.tam.1) as usize);
+        let Some(m) = self.debajo.as_ref().filter(|m| m.len() == n && !self.puntos.is_null()) else { return };
+        // SAFETY: `puntos` es el mapa propio, de ese tamaño, y nadie más lo toca.
+        let px = unsafe { std::slice::from_raw_parts_mut(self.puntos, n) };
+        for y in z.y0 as usize..z.y1 as usize {
+            let fila = y * w + z.x0 as usize..y * w + z.x1 as usize;
+            for (p, m) in px[fila.clone()].iter_mut().zip(&m[fila]) {
+                let q = 255 - (*p >> 24);
+                if q == 255 {
+                    *p = *m;
+                } else if q > 0 {
+                    // De dos en dos colores.
+                    let por = |c: u32| {
+                        let v = (c & 0x00ff_00ff) * q + 0x0080_0080;
+                        (v + (v >> 8 & 0x00ff_00ff)) >> 8 & 0x00ff_00ff
+                    };
+                    *p += por(*m) | por(*m >> 8) << 8;
+                }
+            }
+        }
+    }
+
+    /// Quita de lo recién pintado en `z` lo que queda detrás de la tapa.
+    fn quitar_lo_tapado(tapa: &mut Option<(Vec<u8>, Option<bool>)>, tope: u64, px: &mut [u32], w: usize, z: Zona) {
+        let Some((m, caso)) = tapa else { return };
+        if m.len() != px.len() {
+            return;
+        }
+        // Se decide una vez, con todo recién pintado: que no cambie a mitad de un dibujo.
+        let caso = *caso.get_or_insert_with(|| {
+            let (mut todo, mut tapado) = (1u64, 0u64);
+            for (p, m) in px.iter().zip(m.iter()) {
+                let a = (p >> 24) as u64;
+                todo += a;
+                tapado += a * *m as u64 / 255;
+            }
+            tapado * 100 <= todo * tope
+        });
+        if !caso {
+            return;
+        }
+        for y in z.y0 as usize..z.y1 as usize {
+            let fila = y * w + z.x0 as usize..y * w + z.x1 as usize;
+            for (p, m) in px[fila.clone()].iter_mut().zip(&m[fila]) {
+                if *m > 0 && *p > 0 {
+                    let q = 255 - *m as u32;
+                    let por = |c: u32| ((*p >> c & 255) * q + 127) / 255 << c;
+                    // Un alfa de uno no se ve, y así se puede coger también por ahí.
+                    *p = por(0) | por(8) | por(16) | por(24).max(1 << 24);
+                }
+            }
+        }
+    }
+
+    /// Lo mismo en una ventana con transparencia de verdad (`WS_EX_LAYERED`), que de paso se coloca.
+    pub(crate) fn pintar_lamina(
+        &mut self,
+        sitio: (i32, i32),
+        tam: (i32, i32),
+        ppp: f32,
+        ctx: &egui::Context,
+        formas: Vec<egui::epaint::ClippedShape>,
+        t: &Texturas,
+    ) {
+        let nuevo = self.tam != tam;
+        let Some(mut z) = self.componer(tam, ppp, [0.0; 4], ctx, formas, t) else { return };
+        if z.vacia() && !nuevo {
+            return;
+        }
+        self.poner_debajo(z);
+        // SAFETY: `puntos` es el mapa propio, de ese tamaño, y nadie más lo toca.
+        let px = unsafe { std::slice::from_raw_parts_mut(self.puntos, (tam.0 * tam.1) as usize) };
+        let (dc, tam) = match &mut self.giro {
+            Some((g, h)) => {
+                h.girar(px, tam, &g.al_reves);
+                z = Zona { x0: 0, y0: 0, x1: h.tam.0, y1: h.tam.1 };
+                let ancho = h.tam.0 as usize;
+                Self::quitar_lo_tapado(&mut self.tapa, self.tope, h.px(), ancho, z);
+                (h.dc, h.tam)
+            }
+            None => {
+                Self::quitar_lo_tapado(&mut self.tapa, self.tope, px, tam.0 as usize, z);
+                (self.dc, tam)
+            }
+        };
+        let sucio = RECT { left: z.x0, top: z.y0, right: z.x1, bottom: z.y1 };
+        let mezcla = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
+        let (pos, medida, origen) = (POINT { x: sitio.0, y: sitio.1 }, SIZE { cx: tam.0, cy: tam.1 }, POINT::default());
+        let i = UPDATELAYEREDWINDOWINFO {
+            cbSize: size_of::<UPDATELAYEREDWINDOWINFO>() as u32,
+            pptDst: &pos,
+            psize: &medida,
+            hdcSrc: dc,
+            pptSrc: &origen,
+            pblend: &mezcla,
+            dwFlags: ULW_ALPHA,
+            // Solo se manda lo que ha cambiado.
+            prcDirty: if nuevo || self.giro.is_some() { std::ptr::null() } else { &sucio },
+            ..Default::default()
+        };
+        // SAFETY: todo lo que señala vive hasta el final de la llamada, y la ventana es propia.
+        if !unsafe { UpdateLayeredWindowIndirect(self.hwnd, &i) }.as_bool() {
+            self.lienzo.olvidar();
+        }
+    }
+
+    fn pintar(
+        &mut self,
+        tam: (i32, i32),
+        ppp: f32,
+        fondo: [f32; 4],
+        ctx: &egui::Context,
+        formas: Vec<egui::epaint::ClippedShape>,
+        t: &Texturas,
+    ) {
+        let nuevo = self.tam != tam;
+        let Some(mut z) = self.componer(tam, ppp, fondo, ctx, formas, t) else { return };
         // SAFETY: solo consultas y una copia a la ventana propia.
         unsafe {
             // Windows pudo tirar lo que había (al esconderla, por ejemplo): entonces se le da todo otra vez.
@@ -382,6 +555,18 @@ impl Ventanas {
     }
 }
 
+/// Dónde está el cursor, en píxeles de la ventana.
+fn cursor_dentro(w: &Window) -> Option<winit::dpi::PhysicalPosition<f64>> {
+    let Ok(RawWindowHandle::Win32(h)) = w.window_handle().map(|h| h.as_raw()) else { return None };
+    let mut p = POINT::default();
+    // SAFETY: la ventana está viva y `p` dura las dos llamadas.
+    unsafe {
+        GetCursorPos(&mut p).ok()?;
+        ScreenToClient(HWND(h.hwnd.get() as *mut _), &mut p).ok().ok()?;
+    }
+    Some(winit::dpi::PhysicalPosition::new(p.x as f64, p.y as f64))
+}
+
 /// Con `si`, Windows trata la ventana como abierta pero no la enseña. Dice si lo ha aceptado.
 fn tapar_ventana(w: &Window, si: bool) -> bool {
     let Ok(RawWindowHandle::Win32(h)) = w.window_handle().map(|h| h.as_raw()) else { return false };
@@ -576,13 +761,21 @@ impl Corredor<'_> {
                 }
                 return;
             }
+            // Llegan sin despertar al bucle: quien arrastra es otro programa.
+            WindowEvent::HoveredFile(_) | WindowEvent::HoveredFileCancelled | WindowEvent::DroppedFile(_) => ctx.request_repaint_of(id),
             _ => {}
         }
         let Some(v) = vs.vistas.get_mut(&id) else { return };
         let (Some(vent), Some(ent)) = (&v.ventana, &mut v.entrada) else {
             return;
         };
-        let repinta = ent.on_window_event(vent, &e).repaint;
+        let mut repinta = ent.on_window_event(vent, &e).repaint;
+        if let WindowEvent::CursorEntered { device_id } = e {
+            // Si vuelve justo al punto del que salió, winit no dice dónde está: se le pregunta a Windows.
+            if let Some(position) = cursor_dentro(vent) {
+                repinta |= ent.on_window_event(vent, &WindowEvent::CursorMoved { device_id, position }).repaint;
+            }
+        }
         drop(vs);
         if repinta && ahora && id == ViewportId::ROOT {
             // Al cambiar de tamaño se pinta en el acto; si no, parpadea.

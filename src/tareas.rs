@@ -216,7 +216,7 @@ pub fn listas(id: &str, exe: &str) -> Lista {
     if pide || (l.grupos.is_empty() && l.tareas.is_empty()) {
         let v = recientes(id, exe);
         if !v.is_empty() {
-            let t = if id == "Microsoft.Windows.Explorer" { "Carpetas frecuentes" } else { "Recientes" };
+            let t = if id == "Microsoft.Windows.Explorer" { crate::di("Carpetas frecuentes") } else { crate::di("Recientes") };
             l.grupos.insert(0, (t.into(), v));
         }
     }

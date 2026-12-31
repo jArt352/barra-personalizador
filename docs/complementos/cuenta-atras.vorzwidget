@@ -1,0 +1,30 @@
+{
+  "formato": 1,
+  "id": "cuenta-atras",
+  "nombre": "Cuenta atrás",
+  "autor": "Vorz",
+  "version": "1.0",
+  "detalle": "Los días que faltan para una fecha",
+  "web": "https://github.com/jArt352/barra-personalizador",
+  "icono": "e787",
+  "tam": [300, 118],
+  "pide": {"nombre": "Fecha", "valor": "31/12/2027"},
+  "idiomas": {
+    "en": {"Cuenta atrás": "Countdown", "Los días que faltan para una fecha": "Days left until a date", "Fecha": "Date", "Faltan": "Only", "Desde entonces": "Since then", "{dias(texto) = 1 ? 'día' : 'días'}": "{dias(texto) = 1 ? 'day left' : 'days left'}", "Es hoy": "It is today", "{-dias(texto)} días": "{-dias(texto)} days", "Escribe una fecha como 31/12/2027": "Type a date like 31/12/2027"},
+    "pt": {"Cuenta atrás": "Contagem regressiva", "Los días que faltan para una fecha": "Os dias que faltam para uma data", "Fecha": "Data", "Faltan": "Faltam", "Desde entonces": "Desde então", "{dias(texto) = 1 ? 'día' : 'días'}": "{dias(texto) = 1 ? 'dia' : 'dias'}", "Es hoy": "É hoje", "{-dias(texto)} días": "{-dias(texto)} dias", "Escribe una fecha como 31/12/2027": "Escreva uma data como 31/12/2027"},
+    "fr": {"Cuenta atrás": "Compte à rebours", "Los días que faltan para una fecha": "Les jours restants avant une date", "Fecha": "Date", "Faltan": "Plus que", "Desde entonces": "Depuis", "{dias(texto) = 1 ? 'día' : 'días'}": "{dias(texto) = 1 ? 'jour' : 'jours'}", "Es hoy": "C’est aujourd’hui", "{-dias(texto)} días": "{-dias(texto)} jours", "Escribe una fecha como 31/12/2027": "Écrivez une date comme 31/12/2027"},
+    "de": {"Cuenta atrás": "Countdown", "Los días que faltan para una fecha": "Die Tage bis zu einem Datum", "Fecha": "Datum", "Faltan": "Noch", "Desde entonces": "Seitdem", "{dias(texto) = 1 ? 'día' : 'días'}": "{dias(texto) = 1 ? 'Tag' : 'Tage'}", "Es hoy": "Es ist heute", "{-dias(texto)} días": "{-dias(texto)} Tage", "Escribe una fecha como 31/12/2027": "Datum eingeben, z. B. 31/12/2027"},
+    "it": {"Cuenta atrás": "Conto alla rovescia", "Los días que faltan para una fecha": "I giorni che mancano a una data", "Fecha": "Data", "Faltan": "Mancano", "Desde entonces": "Da allora", "{dias(texto) = 1 ? 'día' : 'días'}": "{dias(texto) = 1 ? 'giorno' : 'giorni'}", "Es hoy": "È oggi", "{-dias(texto)} días": "{-dias(texto)} giorni", "Escribe una fecha como 31/12/2027": "Scrivi una data come 31/12/2027"}
+  },
+  "piezas": [
+    {"tipo": "icono", "en": [262, 34], "icono": "e787", "tam": 22, "color": "acento"},
+    {"tipo": "texto", "en": [20, 18], "texto": "Faltan", "tam": 13, "color": "suave", "si": "dias(texto) > 0"},
+    {"tipo": "texto", "en": [20, 36], "texto": "{dias(texto)}", "tam": 42, "letra": "titular", "ancho": 150, "encoge": true, "si": "dias(texto) > 0"},
+    {"tipo": "texto", "en": [280, 64], "texto": "{dias(texto) = 1 ? 'día' : 'días'}", "tam": 16, "letra": "fuerte", "alinea": "derecha", "ancho": 110, "si": "dias(texto) > 0"},
+    {"tipo": "texto", "en": [20, 42], "texto": "Es hoy", "tam": 30, "letra": "titular", "color": "acento", "encoge": true, "ancho": 220, "si": "dias(texto) = 0"},
+    {"tipo": "texto", "en": [20, 18], "texto": "Desde entonces", "tam": 13, "color": "suave", "si": "dias(texto) < 0"},
+    {"tipo": "texto", "en": [20, 40], "texto": "{-dias(texto)} días", "tam": 28, "letra": "titular", "encoge": true, "ancho": 220, "si": "dias(texto) < 0"},
+    {"tipo": "texto", "en": [20, 46], "texto": "Escribe una fecha como 31/12/2027", "tam": 13, "lineas": 2, "ancho": 210, "si": "falta(dias(texto))"},
+    {"tipo": "texto", "en": [20, 90], "texto": "{texto}", "tam": 12, "color": "suave"}
+  ]
+}

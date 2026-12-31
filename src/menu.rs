@@ -88,12 +88,12 @@ fn del_programa(id: &str, exe: &str) -> Vec<Nodo> {
     v
 }
 
-/// Menús oscuros (la misma llamada que usan el Explorador y el Bloc de notas).
+/// Menús oscuros o claros, como la barra (la misma llamada que usan el Explorador y el Bloc de notas).
 unsafe fn oscuro() {
     let Ok(m) = LoadLibraryW(w!("uxtheme.dll")) else { return };
     if let Some(f) = GetProcAddress(m, PCSTR(135 as *const u8)) {
         let modo: extern "system" fn(i32) -> i32 = std::mem::transmute(f);
-        modo(2);
+        modo(if crate::tema::claro() { 3 } else { 2 });
     }
     if let Some(f) = GetProcAddress(m, PCSTR(136 as *const u8)) {
         let refrescar: extern "system" fn() = std::mem::transmute(f);

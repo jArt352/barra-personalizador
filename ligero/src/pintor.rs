@@ -227,8 +227,10 @@ const NADA: Zona = Zona { x0: 0, y0: 0, x1: 0, y1: 0 };
 /// Recuerda lo que hay pintado en una ventana.
 #[derive(Default)]
 pub struct Lienzo {
-    /// Ancho, alto, escala, fondo y versión de las imágenes con que se pintó lo que hay.
+    /// Ancho, alto, escala, fondo y versión de las letras con que se pintó lo que hay.
     como: (i32, i32, u32, u32, u32),
+    /// La versión de las imágenes que lleva.
+    vista: u32,
     formas: Vec<ClippedShape>,
     /// Los cuadros que pueden haber cambiado, y la zona que ocupan.
     dudosos: Vec<bool>,
@@ -241,12 +243,44 @@ pub struct Lienzo {
     pares: Vec<(u32, u32)>,
 }
 
+/// egui dibuja mal los trazos que miden casi un píxel (de 0,9 a 1): sus dos bordes se cruzan y el centro se pinta tres
+/// veces, así que uno tenue sale casi blanco. Se les da el píxel entero.
+fn a_un_pixel(f: &mut Shape, ppp: f32) {
+    let w = match f {
+        Shape::Vec(v) => return v.iter_mut().for_each(|f| a_un_pixel(f, ppp)),
+        Shape::Circle(f) => &mut f.stroke.width,
+        Shape::Ellipse(f) => &mut f.stroke.width,
+        Shape::LineSegment { stroke, .. } => &mut stroke.width,
+        Shape::Path(f) => &mut f.stroke.width,
+        Shape::Rect(f) => &mut f.stroke.width,
+        Shape::QuadraticBezier(f) => &mut f.stroke.width,
+        Shape::CubicBezier(f) => &mut f.stroke.width,
+        _ => return,
+    };
+    if (0.9..1.0).contains(&(*w * ppp)) {
+        *w = 1.0 / ppp;
+    }
+}
+
+/// Lleva una imagen puesta después de esa versión.
+fn lleva_otra(f: &Shape, t: &Texturas, vista: u32) -> bool {
+    match f {
+        Shape::Vec(v) => v.iter().any(|f| lleva_otra(f, t, vista)),
+        f => t.t.get(&f.texture_id()).is_some_and(|t| t.version > vista),
+    }
+}
+
 impl Lienzo {
     /// Compara las formas con las de la vez anterior y devuelve las que hacen falta para rehacer lo que cambia.
-    pub fn elegir(&mut self, formas: Vec<ClippedShape>, (w, h): (i32, i32), ppp: f32, fondo: u32, t: &Texturas) -> Vec<ClippedShape> {
+    pub fn elegir(&mut self, mut formas: Vec<ClippedShape>, (w, h): (i32, i32), ppp: f32, fondo: u32, t: &Texturas) -> Vec<ClippedShape> {
+        formas.iter_mut().for_each(|f| a_un_pixel(&mut f.shape, ppp));
         let (cw, ch) = ((w + LADO - 1) / LADO, (h + LADO - 1) / LADO);
         let n = (cw * ch) as usize;
-        let como = (w, h, ppp.to_bits(), fondo, t.version);
+        // Con otra hoja de letras cambia todo. Con otra imagen, solo lo que la lleva.
+        let letras = t.t.get(&TextureId::default()).map_or(0, |t| t.version);
+        let como = (w, h, ppp.to_bits(), fondo, letras);
+        let vista = std::mem::replace(&mut self.vista, t.version);
+        let otra = |f: &ClippedShape| vista != t.version && lleva_otra(&f.shape, t, vista);
         self.dudosos.clear();
         if self.como != como || self.antes.len() != n {
             self.como = como;
@@ -282,7 +316,7 @@ impl Lienzo {
         };
         for i in 0..formas.len().max(self.formas.len()) {
             match (self.formas.get(i), formas.get(i)) {
-                (Some(a), Some(b)) if igual(a, b) => {}
+                (Some(a), Some(b)) if igual(a, b) && !otra(b) => {}
                 (a, b) => a.into_iter().chain(b).for_each(&mut duda),
             }
         }
@@ -760,6 +794,27 @@ mod pruebas {
     }
 
     #[test]
+    fn una_raya_tenue_lo_es_a_cualquier_tamano() {
+        for ppp in [0.8f32, 0.9, 0.93, 0.9625, 0.99, 1.0, 1.05, 1.25] {
+            let (ctx, mut tex, mut l, mut px) = (egui::Context::default(), Texturas::default(), Lienzo::default(), vec![0; 30000]);
+            ctx.set_pixels_per_point(ppp);
+            let e = || egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 150.0) / ppp)), ..Default::default() };
+            tex.poner(&ctx.run(e(), |_| {}).textures_delta);
+            let s = ctx.run(e(), |ctx| {
+                let (p, t) = (ctx.layer_painter(egui::LayerId::background()), egui::Stroke::new(1.0f32, Color32::from_white_alpha(34)));
+                p.line_segment([pos2(20.0, 20.0), pos2(100.0, 20.0)], t);
+                p.rect_stroke(Rect::from_min_max(pos2(20.0, 40.0), pos2(100.3, 90.7)), 12.0, t, egui::StrokeKind::Inside);
+            });
+            tex.poner(&s.textures_delta);
+            let f = l.elegir(s.shapes, (200, 150), ppp, 0, &tex);
+            l.pintar(&mut px, &ctx.tessellate(f, ppp), &tex);
+            let claro = px.iter().map(|c| c & 255).max().unwrap();
+            let tono = Color32::from_white_alpha(34).r() as u32;
+            assert!(claro > 50 && claro <= tono + 6, "{ppp}: {claro} de {tono}");
+        }
+    }
+
+    #[test]
     fn a_trozos_sale_igual_que_entero() {
         let (ctx, mut tex, mut l, mut px) = (egui::Context::default(), Texturas::default(), Lienzo::default(), vec![0; 30000]);
         pinta(&mut l, &mut px, &ctx, &mut tex, 0.0);
@@ -771,6 +826,31 @@ mod pruebas {
         assert!(px == entero);
         let claros = px.iter().filter(|c| c.to_le_bytes().iter().all(|v| *v > 200)).count();
         assert!(claros > 100, "se ven las letras: {claros}");
+    }
+
+    #[test]
+    fn otra_imagen_solo_toca_su_sitio() {
+        let (ctx, mut tex, mut l, mut px) = (egui::Context::default(), Texturas::default(), Lienzo::default(), vec![0; 30000]);
+        let img = |c| egui::ColorImage::new([8, 8], c);
+        let mut mano = ctx.load_texture("a", img(Color32::RED), egui::TextureOptions::LINEAR);
+        let mut pon = |l: &mut Lienzo, px: &mut [u32], id: TextureId| {
+            let s = ctx.run(egui::RawInput { screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 150.0))), ..Default::default() }, |ctx| {
+                let p = ctx.layer_painter(egui::LayerId::background());
+                p.rect_filled(Rect::from_min_size(pos2(8.0, 8.0), vec2(180.0, 130.0)), 12.0, Color32::from_rgb(40, 90, 160));
+                p.add(Shape::Vec(vec![Shape::image(id, Rect::from_min_size(pos2(36.0, 36.0), vec2(20.0, 20.0)), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE)]));
+            });
+            tex.poner(&s.textures_delta);
+            let f = l.elegir(s.shapes, (200, 150), 1.0, 0, &tex);
+            l.pintar(px, &ctx.tessellate(f, 1.0), &tex)
+        };
+        pon(&mut l, &mut px, mano.id());
+        assert!(pon(&mut l, &mut px, mano.id()).vacia());
+        mano.set(img(Color32::GREEN), egui::TextureOptions::LINEAR);
+        assert_eq!(pon(&mut l, &mut px, mano.id()), Zona { x0: 32, y0: 32, x1: 64, y1: 64 });
+        let mut entero = vec![0; 30000];
+        pon(&mut Lienzo::default(), &mut entero, mano.id());
+        assert!(px == entero && px[45 * 200 + 45] == 0xff00_ff00);
+        assert!(pon(&mut l, &mut px, mano.id()).vacia());
     }
 
     #[test]

@@ -5,6 +5,7 @@
 //! ninguna ventana llega al límite se ve el fondo de escritorio, que ya es continuo.
 //! Solo se guardan en memoria los colores de ese canto: nunca una imagen de la pantalla.
 
+use crate::gasto::{self, Perfil};
 use crate::vigia::sin_tocar;
 use crate::Borde;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
@@ -52,6 +53,9 @@ pub fn luz() -> f32 {
     f32::from_bits(LUZ.load(Ordering::Relaxed))
 }
 
+/// Lo que tienen que cambiar la luz y la presencia para que en la barra se note. Con menos no se redibuja.
+pub const SE_NOTA: f32 = 0.03;
+
 /// Cuánto se ve la franja (0 = solo el fondo de escritorio).
 pub fn presencia() -> f32 {
     f32::from_bits(PRESENCIA.load(Ordering::Relaxed))
@@ -77,7 +81,7 @@ pub fn poner(e: Escena) {
         *m = Some(e);
     }
     HILO.call_once(|| {
-        std::thread::spawn(|| unsafe { bucle() });
+        let _ = std::thread::Builder::new().name("ambiente".into()).spawn(|| unsafe { bucle() });
     });
 }
 
@@ -115,7 +119,7 @@ unsafe fn crear() -> Option<HWND> {
 }
 
 /// Mapa de bits de 32 bits con su propio contexto de dibujo.
-struct Lienzo {
+pub struct Lienzo {
     dc: HDC,
     bmp: HBITMAP,
     previo: HGDIOBJ,
@@ -125,7 +129,7 @@ struct Lienzo {
 }
 
 impl Lienzo {
-    unsafe fn nuevo(w: i32, h: i32) -> Option<Self> {
+    pub unsafe fn nuevo(w: i32, h: i32) -> Option<Self> {
         let dc = CreateCompatibleDC(None);
         let info = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
@@ -147,8 +151,16 @@ impl Lienzo {
         Some(Lienzo { dc, bmp, previo, px: px as *mut u32, w, h })
     }
 
-    unsafe fn pixeles(&mut self) -> &mut [u32] {
+    pub unsafe fn pixeles(&mut self) -> &mut [u32] {
         std::slice::from_raw_parts_mut(self.px, (self.w * self.h) as usize)
+    }
+
+    /// Lo da a Windows como contenido de esa ventana, con transparencia por píxel, en ese sitio de la pantalla.
+    pub unsafe fn entregar(&self, h: HWND, x: i32, y: i32) {
+        let pos = POINT { x, y };
+        let tam = SIZE { cx: self.w, cy: self.h };
+        let mezclar = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
+        let _ = UpdateLayeredWindow(h, None, Some(&pos), Some(&tam), Some(self.dc), Some(&POINT::default()), COLORREF(0), Some(&mezclar), ULW_ALPHA);
     }
 }
 
@@ -201,29 +213,34 @@ unsafe fn marco(h: HWND) -> Option<RECT> {
 /// Una ventana que no se dejó recolocar: se queda como está.
 static REBELDE: AtomicIsize = AtomicIsize::new(0);
 
+fn clase_de(h: HWND) -> String {
+    let mut clase = [0u16; 32];
+    let n = unsafe { GetClassNameW(h, &mut clase) } as usize;
+    String::from_utf16_lossy(&clase[..n])
+}
+
+/// Maximizada, y no a pantalla completa: esas se quitan el marco, y algunas solo el título.
+unsafe fn maximizada(h: HWND) -> bool {
+    if !IsZoomed(h).as_bool() || !IsWindowVisible(h).as_bool() {
+        return false;
+    }
+    let estilo = GetWindowLongW(h, GWL_STYLE) as u32;
+    if estilo & WS_THICKFRAME.0 == 0 {
+        return false;
+    }
+    // Chrome y los programas hechos con Electron siempre quitan el marco a pantalla completa.
+    if estilo & WS_CAPTION.0 != WS_CAPTION.0 && !clase_de(h).starts_with("Chrome_WidgetWin") {
+        let mut recorte = RECT::default();
+        return GetWindowRgnBox(h, &mut recorte).0 > NULLREGION.0;
+    }
+    true
+}
+
 /// Dónde debería estar una ventana maximizada que pisa el borde de la barra, o nada si está bien.
 /// Pasa cuando el borde se reserva y el programa va lento: Windows no llega a encogerla.
 unsafe fn descolocada(h: HWND) -> Option<RECT> {
-    if !IsZoomed(h).as_bool() || !IsWindowVisible(h).as_bool() || REBELDE.load(Ordering::Relaxed) == h.0 as isize {
+    if REBELDE.load(Ordering::Relaxed) == h.0 as isize || !maximizada(h) || clase_de(h) == "ApplicationFrameWindow" {
         return None;
-    }
-    // A pantalla completa de verdad se quitan el marco, y algunas solo el título: esas no se tocan.
-    let estilo = GetWindowLongW(h, GWL_STYLE) as u32;
-    if estilo & WS_THICKFRAME.0 == 0 {
-        return None;
-    }
-    let mut clase = [0u16; 32];
-    let n = GetClassNameW(h, &mut clase) as usize;
-    let clase = String::from_utf16_lossy(&clase[..n]);
-    if clase == "ApplicationFrameWindow" {
-        return None;
-    }
-    // Chrome y los programas hechos con Electron siempre quitan el marco a pantalla completa.
-    if estilo & WS_CAPTION.0 != WS_CAPTION.0 && !clase.starts_with("Chrome_WidgetWin") {
-        let mut recorte = RECT::default();
-        if GetWindowRgnBox(h, &mut recorte).0 <= NULLREGION.0 {
-            return None;
-        }
     }
     let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
     let mut r = RECT::default();
@@ -294,7 +311,10 @@ impl Descolocadas {
 unsafe fn es_completa() -> bool {
     let m = crate::pantallas::mia();
     let h = GetForegroundWindow();
-    marco(h).is_some_and(|r| r.left <= m.0 && r.top <= m.1 && r.right >= m.2 && r.bottom >= m.3) && descolocada(h).is_none()
+    marco(h).is_some_and(|r| r.left <= m.0 && r.top <= m.1 && r.right >= m.2 && r.bottom >= m.3)
+        && descolocada(h).is_none()
+        // Sin sitio reservado, una maximizada también llega a todos los bordes.
+        && !(crate::pantallas::libre() == Some(m) && maximizada(h))
 }
 
 /// Espera, pero no más de lo que tarde algo en ocupar toda la pantalla o en dejarla.
@@ -424,7 +444,18 @@ fn destapar(v: &mut [Color], tapado: (i32, i32), antes: Option<&[Color]>) {
         return;
     }
     if let Some(q) = antes.filter(|q| q.len() == n) {
-        v[a..b].copy_from_slice(&q[a..b]);
+        // Si lo de alrededor ha cambiado, lo de antes cambia con ello: si no, quedaría un trozo de otro color.
+        let resta = |i: usize| -> Color { std::array::from_fn(|k| v[i][k] - q[i][k]) };
+        let (i, f) = match (a > 0, b < n) {
+            (true, true) => (resta(a - 1), resta(b)),
+            (true, false) => (resta(a - 1), resta(a - 1)),
+            (false, true) => (resta(b), resta(b)),
+            (false, false) => ([0.0; 4], [0.0; 4]),
+        };
+        for k in a..b {
+            let d = mezcla(i, f, (k - a + 1) as f32 / (b - a + 1) as f32);
+            v[k] = std::array::from_fn(|n| (q[k][n] + d[n]).clamp(0.0, 255.0));
+        }
         return;
     }
     let (i, f) = match (a > 0, b < n) {
@@ -585,18 +616,45 @@ struct Pintado {
     luces: Vec<f32>,
 }
 
+/// Lo que pone cada uno de los tres cantos (exacto, poco y muy difuminado) en el color, y en la opacidad, a una
+/// distancia de la ventana. Es igual para toda la franja: calcularlo una vez ahorra casi todo el trabajo.
+fn pesos(Paso { poco, mucho, cerca }: Paso, presencia: f32) -> [[f32; 3]; 2] {
+    let ve = (OPACA + (1.0 - OPACA) * cerca) * presencia;
+    let tono = (HONDO + (1.0 - HONDO) * cerca) * ve;
+    let parte = [(1.0 - poco) * (1.0 - mucho), poco * (1.0 - mucho), mucho];
+    [parte.map(|p| p * tono), parte.map(|p| p * ve)]
+}
+
+/// Grano finísimo, entre -0,5 y 0,5: sin él, un degradado oscuro se ve a franjas.
+fn grano(x: u32, y: u32) -> f32 {
+    let n = x.wrapping_mul(374761393).wrapping_add(y.wrapping_mul(668265263));
+    let n = (n ^ (n >> 13)).wrapping_mul(1274126177);
+    ((n >> 16) & 255) as f32 / 255.0 - 0.5
+}
+
+/// Un punto de la franja. `c`: los tres cantos ahí.
+#[inline]
+fn punto(c: [&Color; 3], [tono, ve]: &[[f32; 3]; 2], grano: f32) -> u32 {
+    let suma = |k: usize, p: &[f32; 3]| c[0][k] * p[0] + c[1][k] * p[1] + c[2][k] * p[2];
+    // Sumar medio y cortar es redondear, y mucho más rápido que `round`.
+    let aa = (suma(3, ve) + 0.5) as u32;
+    let aa = aa.min(255);
+    let v = |k: usize| ((suma(k, tono) + grano + 0.5) as u32).min(aa);
+    (aa << 24) | (v(0) << 16) | (v(1) << 8) | v(2)
+}
+
 /// Dibuja la franja y la entrega a Windows con transparencia por píxel.
 unsafe fn pintar(h: HWND, l: &mut Lienzo, e: &Escena, t: &Tono, puesto: &mut Option<Pintado>) {
     let vertical = vertical(e.borde);
     let (w, al) = (l.w, l.h);
     let (largo, grueso) = if vertical { (al, w) } else { (w, al) };
     // A lo ancho, desde la ventana hacia el borde de la pantalla.
-    let pasos: Vec<Paso> = (0..grueso)
-        .map(|c| {
-            let t = c as f32 / (grueso - 1).max(1) as f32;
-            paso(if matches!(e.borde, Borde::Derecha | Borde::Abajo) { t } else { 1.0 - t })
-        })
-        .collect();
+    let paso_de = |c: i32| {
+        let t = c as f32 / (grueso - 1).max(1) as f32;
+        paso(if matches!(e.borde, Borde::Derecha | Borde::Abajo) { t } else { 1.0 - t })
+    };
+    let columnas: Vec<_> = (0..grueso).map(|c| pesos(paso_de(c), t.presencia)).collect();
+    let medio = paso_de(grueso / 2);
     if puesto.as_ref().is_none_or(|p| (p.tono.presencia - t.presencia).abs() > 0.001 || p.luces.len() != largo as usize) {
         *puesto = None;
     }
@@ -611,24 +669,11 @@ unsafe fn pintar(h: HWND, l: &mut Lienzo, e: &Escena, t: &Tono, puesto: &mut Opt
             }
             hecho.tono.anotar(t, i);
         }
-        let (exacto, poco, mucho) = (t.canto.0[0][i], t.canto.0[1][i], t.canto.0[2][i]);
-        for c in 0..grueso {
-            let Paso { poco: q1, mucho: q2, cerca } = pasos[c as usize];
-            let col = mezcla(mezcla(exacto, poco, q1), mucho, q2);
-            let ve = (OPACA + (1.0 - OPACA) * cerca) * t.presencia;
-            let tono = (HONDO + (1.0 - HONDO) * cerca) * ve;
-            // Grano finísimo: sin él, un degradado oscuro se ve a franjas.
-            let (x, y) = if vertical { (c, a) } else { (a, c) };
-            let n = (x as u32).wrapping_mul(374761393).wrapping_add((y as u32).wrapping_mul(668265263));
-            let n = (n ^ (n >> 13)).wrapping_mul(1274126177);
-            let grano = ((n >> 16) & 255) as f32 / 255.0 - 0.5;
-            let v = |k: usize| ((col[k] * tono + grano).round()).clamp(0.0, 255.0) as u32;
-            let aa = ((col[3] * ve).round().max(0.0) as u32).min(255);
-            let (r, g, b) = (v(0).min(aa), v(1).min(aa), v(2).min(aa));
-            px[(y * w + x) as usize] = (aa << 24) | (r << 16) | (g << 8) | b;
-            if c == grueso / 2 {
-                hecho.luces[a as usize] = brillo(col);
-            }
+        let (exacto, poco, mucho) = (&t.canto.0[0][i], &t.canto.0[1][i], &t.canto.0[2][i]);
+        hecho.luces[a as usize] = brillo(mezcla(mezcla(*exacto, *poco, medio.poco), *mucho, medio.mucho));
+        for (c, p) in columnas.iter().enumerate() {
+            let (x, y) = if vertical { (c as i32, a) } else { (a, c as i32) };
+            px[(y * w + x) as usize] = punto([exacto, poco, mucho], p, grano(x as u32, y as u32));
         }
     }
     let (a, b) = (e.tramo.0.clamp(0, largo - 1) as usize, e.tramo.1.clamp(0, largo - 1) as usize);
@@ -639,18 +684,12 @@ unsafe fn pintar(h: HWND, l: &mut Lienzo, e: &Escena, t: &Tono, puesto: &mut Opt
     LUZ.store(luz.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
     PRESENCIA.store((t.presencia * visto).to_bits(), Ordering::Relaxed);
 
-    let pos = POINT { x: e.franja.0, y: e.franja.1 };
-    let tam = SIZE { cx: w, cy: al };
-    let origen = POINT::default();
-    let mezclar = BLENDFUNCTION {
-        BlendOp: AC_SRC_OVER as u8,
-        BlendFlags: 0,
-        SourceConstantAlpha: 255,
-        AlphaFormat: AC_SRC_ALPHA as u8,
-    };
-    let _ = UpdateLayeredWindow(
-        h, None, Some(&pos), Some(&tam), Some(l.dc), Some(&origen), COLORREF(0), Some(&mezclar), ULW_ALPHA,
-    );
+    l.entregar(h, e.franja.0, e.franja.1);
+}
+
+/// Lleva más de dos segundos cambiando sin parar, y no es por haber pasado a otra ventana.
+fn agitada(desde: Instant, seguido: Instant, distinto: Instant) -> bool {
+    desde.elapsed().as_millis() > 2000 && distinto.elapsed().as_millis() < 1200 && (distinto - seguido).as_millis() > 2000
 }
 
 unsafe fn bucle() {
@@ -671,6 +710,7 @@ unsafe fn bucle() {
     let mut descolocadas = Descolocadas::default();
     let (mut reservada, mut repaso) = (Instant::now(), Instant::now());
     let mut distinto = Instant::now(); // la última vez que el límite cambió de color
+    let mut seguido = distinto; // desde cuándo cambia sin descanso
     loop {
         let mut m = MSG::default();
         while PeekMessageW(&mut m, None, 0, 0, PM_REMOVE).as_bool() {
@@ -745,10 +785,19 @@ unsafe fn bucle() {
             // Al cambiar de ventana se mira enseguida y otra vez cuando termina su animación. Luego se
             // sigue de cerca: si no, al desplazar la página se vería la línea.
             let pasado = desde.elapsed().as_millis();
+            let agitada = agitada(desde, seguido, distinto);
             // Si hace rato que no cambia nada, y menos aún si nadie toca el equipo, se mira más despacio.
-            let cada = match () {
+            // Con un vídeo o una animación sin fin al lado, seguirla tan de cerca no se nota y gasta.
+            let cada = match gasto::ahora() {
+                Perfil::Minimo => 3000,
+                Perfil::Completo if sin_tocar() < 2000 => 120,
+                _ if agitada && sin_tocar() > 10_000 => 1600,
+                _ if agitada && sin_tocar() > 2000 => 800,
+                _ if agitada => 450,
                 _ if distinto.elapsed().as_secs() < 3 => 250,
                 _ if sin_tocar() < 2000 => 350,
+                // Cada mirada copia un trozo de pantalla: si nadie toca el equipo y nada cambia, bastan pocas.
+                _ if sin_tocar() > 10_000 && distinto.elapsed().as_secs() > 10 => 3000,
                 _ => 1000,
             };
             let toca = match tomadas {
@@ -768,6 +817,9 @@ unsafe fn bucle() {
                             actual = Tono { presencia: actual.presencia, ..t.clone() };
                         }
                         if meta.distancia(&t) > 0.6 {
+                            if distinto.elapsed().as_millis() > 1200 {
+                                seguido = Instant::now();
+                            }
                             distinto = Instant::now();
                         }
                         meta = t;
@@ -777,7 +829,7 @@ unsafe fn bucle() {
             }
         }
 
-        let dt = reloj.elapsed().as_secs_f32().min(0.05);
+        let dt = reloj.elapsed().as_secs_f32().min(0.10);
         reloj = Instant::now();
         let d = actual.distancia(&meta);
         if falta || tramo {
@@ -786,8 +838,10 @@ unsafe fn bucle() {
         if d > 0.6 || falta || tramo {
             if d > 0.6 {
                 // Entre ventanas, con calma; dentro de la misma, casi al momento.
-                let tarda = if desde.elapsed().as_millis() < 900 { 0.17 } else { 0.07 };
-                actual.acercar(&meta, 1.0 - (-dt / tarda).exp());
+                let agitada = agitada(desde, seguido, distinto);
+                let tarda = if agitada && sin_tocar() > 2000 { 0.35 } else if agitada { 0.20 } else if desde.elapsed().as_millis() < 900 { 0.17 } else { 0.07 };
+                // Con el perfil de menos gasto, de una vez.
+                actual.acercar(&meta, if gasto::minimo() { 1.0 } else { 1.0 - (-dt / tarda).exp() });
             } else {
                 actual = meta.clone();
             }
@@ -807,7 +861,12 @@ unsafe fn bucle() {
                 );
             }
             // Dentro de la misma ventana bastan menos pasos.
-            std::thread::sleep(Duration::from_millis(if desde.elapsed().as_millis() < 900 { 14 } else { 28 }));
+            std::thread::sleep(Duration::from_millis(match desde.elapsed().as_millis() {
+                _ if agitada(desde, seguido, distinto) => if sin_tocar() > 2000 { 110 } else { 75 },
+                0..900 => 14,
+                _ if gasto::ahora() == Perfil::Completo => 14,
+                _ => 28,
+            }));
         } else {
             esperar(if sin_tocar() > 2000 { 200 } else { 90 }, false);
         }
@@ -829,6 +888,82 @@ mod pruebas {
         // Ya en su sitio, o sin ningún borde reservado.
         assert_eq!(encajar(r(-9, -9, 1845, 1089), m, r(0, 0, 1836, 1080)), None);
         assert_eq!(encajar(m, m, m), None);
+    }
+
+    #[test]
+    fn cada_punto_es_la_mezcla_de_los_tres_cantos() {
+        let (a, b, c) = ([250.0, 10.0, 40.0, 255.0], [90.0, 120.0, 0.0, 255.0], [0.0, 60.0, 200.0, 180.0]);
+        for i in 0..=50 {
+            for presencia in [0.0, 0.4, 1.0] {
+                let (p, g) = (paso(i as f32 / 50.0), grano(i, 7 * i));
+                assert!(g.abs() <= 0.5);
+                let col = mezcla(mezcla(a, b, p.poco), c, p.mucho);
+                let ve = (OPACA + (1.0 - OPACA) * p.cerca) * presencia;
+                let tono = (HONDO + (1.0 - HONDO) * p.cerca) * ve;
+                let aa = (col[3] * ve).round();
+                let bien = |k: usize| (col[k] * tono + g).round().clamp(0.0, 255.0).min(aa);
+                let v = punto([&a, &b, &c], &pesos(p, presencia), g).to_be_bytes();
+                for (x, y) in v.into_iter().zip([aa, bien(0), bien(1), bien(2)]) {
+                    assert!((x as f32 - y).abs() <= 1.0, "{i} {presencia}: {x} {y}");
+                }
+            }
+        }
+    }
+
+    /// `cargo test --release cuanto_tarda -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn cuanto_tarda() {
+        let e = Escena { franja: (0, 0, 84, 1080), borde: Borde::Izquierda, barra: 0, tramo: (100, 900), activo: true };
+        let tono = |v: f32| Tono { canto: Canto::nuevo(vec![[v, 90.0, 40.0, 255.0]; 1080]), presencia: 1.0 };
+        let (mut l, mut p) = (unsafe { Lienzo::nuevo(84, 1080) }.unwrap(), None);
+        let t = [tono(20.0), tono(200.0)];
+        let ya = Instant::now();
+        (0..200).for_each(|i| unsafe { pintar(HWND::default(), &mut l, &e, &t[i % 2], &mut p) });
+        println!("dibujar {:.2} ms", ya.elapsed().as_secs_f32() * 5.0);
+        let ya = Instant::now();
+        (0..200).for_each(|i| drop(std::hint::black_box(tono(i as f32))));
+        println!("difuminar {:.2} ms", ya.elapsed().as_secs_f32() * 5.0);
+    }
+
+    /// Lo que cuesta cada parte, con lo que haya en la pantalla. Solo mira.
+    #[test]
+    #[ignore]
+    fn cuanto_cuesta_mirar() {
+        unsafe {
+            let (_, _, _, al) = crate::pantallas::mia();
+            let e = Escena { barra: 0, franja: (0, 0, 45, al), borde: Borde::Izquierda, activo: true, tramo: (0, al) };
+            let mut l = Lienzo::nuevo(CANTO, al).unwrap();
+            let v = vecinas(&e);
+            let t = Instant::now();
+            (0..100).for_each(|_| drop(vecinas(&e)));
+            println!("vecinas ({}): {:?}", v.len(), t.elapsed() / 100);
+            let t = Instant::now();
+            (0..100).for_each(|_| { es_completa(); });
+            println!("completa: {:?}", t.elapsed() / 100);
+            for ms in [0, 100] {
+                let mut s = Duration::ZERO;
+                for _ in 0..20 {
+                    std::thread::sleep(Duration::from_millis(ms));
+                    let t = Instant::now();
+                    drop(muestrear(&e, &v, &mut l, None));
+                    s += t.elapsed();
+                }
+                println!("muestrear cada {ms} ms: {:?}", s / 20);
+            }
+        }
+    }
+
+    #[test]
+    fn solo_se_calma_con_lo_que_no_para() {
+        let ya = Instant::now();
+        let Some(hace) = ya.checked_sub(Duration::from_secs(10)) else { return };
+        let casi = ya - Duration::from_millis(300);
+        assert!(agitada(hace, hace, casi));
+        // Un cambio suelto, una ventana recién puesta y algo que ya se paró.
+        assert!(!agitada(hace, casi, ya));
+        assert!(!agitada(casi, hace, ya));
+        assert!(!agitada(hace, hace, ya - Duration::from_secs(3)));
     }
 
     #[test]
@@ -859,9 +994,16 @@ mod pruebas {
         let mut q = v.clone();
         destapar(&mut q, (3, 8), None);
         assert!(q.windows(2).all(|w| w[0][0] <= w[1][0]) && q[7][0] < 90.0);
-        // Si ya se había visto, se queda lo que había; fuera de los límites no falla.
-        destapar(&mut v, (3, 8), Some(&[[7.0; 4]; 10]));
+        // Si ya se había visto, se queda lo que había.
+        let mut antes = vec![[0.0; 4]; 10];
+        antes[8..].fill([90.0; 4]);
+        antes[5] = [7.0; 4];
+        destapar(&mut v, (3, 8), Some(&antes));
         assert_eq!((v[2][0], v[5][0], v[8][0]), (0.0, 7.0, 90.0));
+        // Y si alrededor ha cambiado de color, lo de antes cambia igual; fuera de los límites no falla.
+        let mut otro = vec![[50.0; 4]; 10];
+        destapar(&mut otro, (3, 8), Some(&[[7.0; 4]; 10]));
+        assert!(otro.iter().all(|c| (c[0] - 50.0).abs() < 0.01));
         destapar(&mut v, (-50, 400), None);
         destapar(&mut v, (20, 30), None);
     }

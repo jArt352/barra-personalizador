@@ -21,6 +21,7 @@ use winreg::RegKey;
 const TAREA: &str = "Barra Personalizador";
 const CLSID: &str = "{B7C1D0E4-5A3F-4C86-9E1B-6F2D84A7C935}";
 const NOMBRE: &str = "Barra de tareas Personalizador";
+const RELEVO: PCWSTR = w!("Local\\PersonalizadorBarraRelevo");
 const EVENTO: PCWSTR = w!("Local\\PersonalizadorBarraSalir");
 const MUTEX_GUARDIAN: PCWSTR = w!("Local\\PersonalizadorGuardian");
 /// Con este nombre sale en la lista de inicio.
@@ -62,13 +63,32 @@ fn yo() -> PathBuf {
 }
 
 fn lanzar(arg: &str) -> bool {
-    let probar = |banderas: u32| Command::new(yo()).arg(arg).creation_flags(banderas).spawn().is_ok();
+    let probar = |banderas: u32| Command::new(yo()).args(arg.split(' ')).creation_flags(banderas).spawn().is_ok();
     // Fuera del «trabajo» de quien nos abre: si aquel se cierra, la barra sigue.
     probar(FUERA_DEL_TRABAJO) || probar(0)
 }
 
 pub fn abrir_configuracion() {
     lanzar("--configuracion");
+}
+
+pub fn abrir_widgets() {
+    lanzar("--configuracion widgets");
+}
+
+pub fn abrir_aspecto() {
+    lanzar("--configuracion aspecto");
+}
+
+pub fn abrir_atajos() {
+    lanzar("--configuracion atajos");
+}
+
+/// Para corregir la figura del fondo de esa pantalla, por su orden.
+pub fn abrir_pincel(pantalla: usize) {
+    if !cfg!(test) {
+        lanzar(&format!("--pincel {pantalla}"));
+    }
 }
 
 pub fn lanzar_guardian() {
@@ -85,6 +105,24 @@ fn mutex_vivo(nombre: PCWSTR) -> bool {
             Err(_) => false,
         }
     }
+}
+
+/// Se está cambiando esta versión por otra: la nuestra vuelve enseguida, así que la de Windows no sale entremedias.
+pub fn relevo() -> bool {
+    mutex_vivo(RELEVO)
+}
+
+/// Mientras se guarde lo que devuelve, hay relevo.
+pub fn relevar() -> impl Drop {
+    struct Turno(Option<windows::Win32::Foundation::HANDLE>);
+    impl Drop for Turno {
+        fn drop(&mut self) {
+            if let Some(h) = self.0.take() {
+                let _ = unsafe { CloseHandle(h) };
+            }
+        }
+    }
+    Turno(unsafe { CreateMutexW(None, false, RELEVO) }.ok())
 }
 
 pub fn en_marcha() -> bool {
@@ -148,8 +186,16 @@ pub fn guardian() {
     }
     fin.store(true, Ordering::Relaxed);
     let _ = hilo.join();
-    barra_de_windows(true);
     iconos_escritorio(true);
+    if relevo() {
+        return;
+    }
+    devolver();
+}
+
+/// La barra de Windows, como estaba antes de poner la nuestra.
+pub fn devolver() {
+    barra_de_windows(true);
     // Sin la nuestra, la de Windows tiene que quedarse a la vista. La barra lo vuelve a poner al abrirse.
     autoocultar(false);
 }
@@ -177,14 +223,16 @@ pub fn cerrar_barra() {
             let _ = CloseHandle(e);
         }
     }
+    crate::vivo::cerrar();
     let t = Instant::now();
-    while en_marcha() && t.elapsed().as_secs() < 6 {
+    // Las de las otras pantallas se cierran detrás de la principal.
+    while (en_marcha() || mutex_vivo(crate::otras::VIVAS) || mutex_vivo(crate::vivo::MUTEX)) && t.elapsed().as_secs() < 6 {
         std::thread::sleep(Duration::from_millis(40));
     }
 }
 
 /// Las opciones de la barra de Windows (1: se oculta sola). `None` si Explorer no está.
-fn estado_de_windows() -> Option<(APPBARDATA, isize)> {
+pub fn estado_de_windows() -> Option<(APPBARDATA, isize)> {
     unsafe {
         let h = FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()).ok()?;
         let mut d = APPBARDATA { cbSize: std::mem::size_of::<APPBARDATA>() as u32, hWnd: h, ..Default::default() };
@@ -209,7 +257,7 @@ pub fn autoocultar(si: bool) {
 /// Windows apaga a veces esa opción por su cuenta, por ejemplo al conectar otra pantalla: su barra sigue oculta, pero
 /// vuelve a reservar su sitio y queda un hueco. Si ha pasado, se vuelve a poner. Dice si ya estaba bien.
 pub fn mantener_autoocultada() -> bool {
-    if crate::suelta() || !a_la_vista() || estado_de_windows().is_none_or(|(_, e)| e & 1 == 1) {
+    if crate::otras::soy() || crate::suelta() || !a_la_vista() || estado_de_windows().is_none_or(|(_, e)| e & 1 == 1) {
         return true;
     }
     // Mientras se arregla, Explorer enseña su barra varias veces.
@@ -255,15 +303,17 @@ fn valor(ruta: &str, nombre: &str, v: &str) -> Result<(), String> {
         .map_err(|e| format!("{ruta}: {e}"))
 }
 
-fn acceso_inicio() -> PathBuf {
-    PathBuf::from(std::env::var("APPDATA").unwrap_or_default())
-        .join(r"Microsoft\Windows\Start Menu\Programs")
-        .join("Configuración de la barra de tareas.lnk")
+/// El de este idioma, y los que se hayan podido dejar en otro.
+fn accesos_inicio() -> Vec<PathBuf> {
+    let c = PathBuf::from(std::env::var("APPDATA").unwrap_or_default()).join(r"Microsoft\Windows\Start Menu\Programs");
+    crate::idioma::en_todas(crate::configuracion::TITULO).into_iter().map(|n| c.join(format!("{n}.lnk"))).collect()
 }
 
 fn crear_acceso() -> Result<(), String> {
-    let que = "Elige entre la barra del Personalizador y la de Windows";
-    acceso(&acceso_inicio(), &yo(), "--configuracion", que)
+    let que = crate::di("Elige entre la barra del Personalizador y la de Windows");
+    let v = accesos_inicio();
+    v[1..].iter().for_each(|a| drop(std::fs::remove_file(a)));
+    acceso(&v[0], &yo(), "--configuracion", que)
 }
 
 /// Un acceso directo a `exe`, con su mismo icono.
@@ -286,8 +336,40 @@ pub fn acceso(lnk: &Path, exe: &Path, args: &str, que: &str) -> Result<(), Strin
     }
 }
 
+/// Lo que ofrece el clic derecho del escritorio.
+const EN_EL_ESCRITORIO: [(&str, &str); 8] = [
+    ("Añadir una caja de iconos", "--widget caja"),
+    ("Añadir un reloj", "--widget reloj"),
+    ("Añadir una nota", "--widget nota"),
+    ("Más widgets…", "--configuracion widgets"),
+    ("Fondos de pantalla…", "--configuracion fondos"),
+    ("Cambiar el aspecto…", "--configuracion aspecto"),
+    ("Configurar la barra…", "--configuracion"),
+    ("Usar la barra de Windows", "--usar-windows"),
+];
+
+const EN_EL_CLIC: &str = r"Software\Classes\DesktopBackground\Shell\PersonalizadorBarra";
+
+/// Al cambiar de idioma, lo que se lee fuera de la barra. Si no se había puesto nada, no pone nada.
+pub fn traducir_registro() {
+    if RegKey::predef(HKEY_CURRENT_USER).open_subkey(EN_EL_CLIC).is_ok() {
+        crate::win::iniciar_com();
+        let _ = en_windows();
+    }
+}
+
 /// Integra la barra en el sistema. Devuelve una línea por paso, para poder comprobarlo.
 pub fn registrar() -> Vec<String> {
+    // Como cualquier otro programa: sale en Configuración → Aplicaciones → Inicio, y ahí se puede apagar.
+    quitar_tarea();
+    let mut o = en_windows();
+    let r = valor(RUN, INICIO, &format!("\"{}\" --inicio", yo().to_string_lossy()));
+    o.insert(0, r.map_or_else(|e| format!("inicio: ERROR {e}"), |_| "inicio: ok".into()));
+    o
+}
+
+/// El panel de control, el clic derecho del escritorio y el menú Inicio.
+fn en_windows() -> Vec<String> {
     let exe = yo().to_string_lossy().into_owned();
     let orden = format!("\"{exe}\" --configuracion");
     let icono = format!("{exe},0");
@@ -299,13 +381,9 @@ pub fn registrar() -> Vec<String> {
         })
     };
 
-    // Como cualquier otro programa: sale en Configuración → Aplicaciones → Inicio, y ahí se puede apagar.
-    quitar_tarea();
-    paso("inicio", valor(RUN, INICIO, &format!("\"{exe}\" --inicio")));
-
     let c = format!(r"Software\Classes\CLSID\{CLSID}");
     let panel = valor(&c, "", NOMBRE)
-        .and_then(|_| valor(&c, "InfoTip", "Elige entre la barra del Personalizador y la de Windows, y cambia su posición y tamaño."))
+        .and_then(|_| valor(&c, "InfoTip", crate::di("Elige entre la barra del Personalizador y la de Windows, y cambia su posición y tamaño.")))
         .and_then(|_| valor(&c, "System.ApplicationName", "Personalizador.BarraDeTareas"))
         .and_then(|_| valor(&c, "System.ControlPanel.Category", "1")) // Apariencia y personalización
         .and_then(|_| valor(&format!(r"{c}\DefaultIcon"), "", &icono))
@@ -313,11 +391,14 @@ pub fn registrar() -> Vec<String> {
         .and_then(|_| valor(&format!(r"{PANEL}\{CLSID}"), "", NOMBRE));
     paso("panel de control", panel);
 
-    let d = r"Software\Classes\DesktopBackground\Shell\PersonalizadorBarra";
-    let escritorio = valor(d, "", "Barra de tareas…")
-        .and_then(|_| valor(d, "Icon", &icono))
-        .and_then(|_| valor(d, "Position", "Bottom"))
-        .and_then(|_| valor(&format!(r"{d}\command"), "", &orden));
+    // Un menú propio dentro del de Windows: sin vigilar el ratón y sin quitarle nada a nadie.
+    let d = EN_EL_CLIC;
+    let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey_all(d);
+    let mut escritorio = valor(d, "MUIVerb", crate::di("Escritorio y barra")).and_then(|_| valor(d, "Icon", &icono)).and_then(|_| valor(d, "Position", "Bottom")).and_then(|_| valor(d, "SubCommands", ""));
+    for (i, (nombre, args)) in EN_EL_ESCRITORIO.iter().enumerate() {
+        let k = format!(r"{d}\shell\{i}");
+        escritorio = escritorio.and_then(|_| valor(&k, "MUIVerb", crate::di(nombre))).and_then(|_| valor(&format!(r"{k}\command"), "", &format!("\"{exe}\" {args}")));
+    }
     paso("clic derecho del escritorio", escritorio);
     paso("menú Inicio", crear_acceso());
     o
@@ -332,11 +413,11 @@ pub fn quitar_registro() {
     for r in [
         format!(r"Software\Classes\CLSID\{CLSID}"),
         format!(r"{PANEL}\{CLSID}"),
-        r"Software\Classes\DesktopBackground\Shell\PersonalizadorBarra".to_string(),
+        EN_EL_CLIC.to_string(),
     ] {
         let _ = hkcu.delete_subkey_all(r);
     }
-    let _ = std::fs::remove_file(acceso_inicio());
+    accesos_inicio().iter().for_each(|a| drop(std::fs::remove_file(a)));
 }
 
 #[cfg(test)]

@@ -1,0 +1,33 @@
+{
+  "formato": 1,
+  "id": "proyecto-github",
+  "nombre": "Proyecto de GitHub",
+  "autor": "Vorz",
+  "version": "1.0",
+  "detalle": "Estrellas, copias e incidencias de un proyecto público",
+  "web": "https://github.com/jArt352/barra-personalizador",
+  "icono": "e943",
+  "tam": [300, 124],
+  "pide": {"nombre": "Proyecto", "valor": "jArt352/barra-personalizador"},
+  "datos": {"url": "https://api.github.com/repos/{texto}", "cada": 60, "muestra": {"name": "barra-personalizador", "description": "Una barra de tareas propia para Windows 11", "stargazers_count": 128, "forks_count": 9, "open_issues_count": 3}},
+  "abre": "https://github.com/{texto}",
+  "idiomas": {
+    "en": {"Proyecto de GitHub": "GitHub project", "Estrellas, copias e incidencias de un proyecto público": "Stars, forks and issues of a public project", "Proyecto": "Project", "Estrellas": "Stars", "Copias": "Forks", "Incidencias": "Issues"},
+    "pt": {"Proyecto de GitHub": "Projeto do GitHub", "Estrellas, copias e incidencias de un proyecto público": "Estrelas, forks e issues de um projeto público", "Proyecto": "Projeto", "Estrellas": "Estrelas", "Copias": "Forks", "Incidencias": "Issues"},
+    "fr": {"Proyecto de GitHub": "Projet GitHub", "Estrellas, copias e incidencias de un proyecto público": "Étoiles, forks et tickets d’un projet public", "Proyecto": "Projet", "Estrellas": "Étoiles", "Copias": "Forks", "Incidencias": "Tickets"},
+    "de": {"Proyecto de GitHub": "GitHub-Projekt", "Estrellas, copias e incidencias de un proyecto público": "Sterne, Forks und Issues eines öffentlichen Projekts", "Proyecto": "Projekt", "Estrellas": "Sterne", "Copias": "Forks", "Incidencias": "Issues"},
+    "it": {"Proyecto de GitHub": "Progetto GitHub", "Estrellas, copias e incidencias de un proyecto público": "Stelle, fork e issue di un progetto pubblico", "Proyecto": "Progetto", "Estrellas": "Stelle", "Copias": "Fork", "Incidencias": "Issue"}
+  },
+  "piezas": [
+    {"tipo": "texto", "en": [20, 14], "texto": "{parte(texto, 1)}", "tam": 16, "letra": "fuerte"},
+    {"tipo": "texto", "en": [20, 36], "texto": "{datos.description}", "tam": 12, "color": "suave", "si": "datos.description"},
+    {"tipo": "texto", "en": [56, 62], "texto": "{datos.stargazers_count}", "tam": 20, "letra": "titular", "alinea": "centro", "ancho": 84, "encoge": true},
+    {"tipo": "texto", "en": [56, 92], "texto": "Estrellas", "tam": 11.5, "alinea": "centro", "color": "suave", "ancho": 88},
+    {"tipo": "texto", "en": [150, 62], "texto": "{datos.forks_count}", "tam": 20, "letra": "titular", "alinea": "centro", "ancho": 84, "encoge": true},
+    {"tipo": "texto", "en": [150, 92], "texto": "Copias", "tam": 11.5, "alinea": "centro", "color": "suave", "ancho": 88},
+    {"tipo": "texto", "en": [244, 62], "texto": "{datos.open_issues_count}", "tam": 20, "letra": "titular", "alinea": "centro", "ancho": 84, "encoge": true},
+    {"tipo": "texto", "en": [244, 92], "texto": "Incidencias", "tam": 11.5, "alinea": "centro", "color": "suave", "ancho": 88},
+    {"tipo": "raya", "en": [103, 68], "hasta": [103, 106]},
+    {"tipo": "raya", "en": [197, 68], "hasta": [197, 106]}
+  ]
+}

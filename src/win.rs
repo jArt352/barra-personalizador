@@ -19,6 +19,13 @@ pub fn iniciar_com() {
     }
 }
 
+/// Para los hilos sin ventanas: los avisos de Windows les llegan sin tener que atender mensajes.
+pub fn iniciar_com_libre() {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    }
+}
+
 fn h(s: &str) -> HSTRING {
     HSTRING::from(s)
 }
@@ -233,14 +240,84 @@ pub fn crear_acceso_tienda(ruta: &Path, aumid: &str, icono: &str) -> Result<(), 
 
 /// Icono que muestra el Shell para una ruta o un nombre de análisis ("::{CLSID}").
 pub fn icono_shell(nombre: &str, lado: i32) -> Option<RgbaImage> {
+    dibujo_shell(nombre, lado, SIIGBF_ICONONLY).map(sin_recuadro)
+}
+
+/// Lo que enseña el Explorador: la foto, la primera página… o el icono, si no hay otra cosa.
+pub fn miniatura(ruta: &str, lado: i32) -> Option<RgbaImage> {
+    dibujo_shell(ruta, lado, SIIGBF_RESIZETOFIT)
+}
+
+fn dibujo_shell(nombre: &str, lado: i32, como: SIIGBF) -> Option<RgbaImage> {
     unsafe {
         let f: IShellItemImageFactory = SHCreateItemFromParsingName(&h(nombre), None).ok()?;
         let hbm = f
-            .GetImage(SIZE { cx: lado, cy: lado }, SIIGBF_ICONONLY)
+            .GetImage(SIZE { cx: lado, cy: lado }, como)
             .ok()?;
         let img = hbitmap_a_rgba(hbm);
         let _ = DeleteObject(hbm.into());
         img
+    }
+}
+
+/// Cuando un programa solo trae iconos pequeños, Windows los centra en un recuadro de borde fino: se quita, y queda el
+/// icono entero.
+fn sin_recuadro(i: RgbaImage) -> RgbaImage {
+    const BORDE: u32 = 3;
+    let (w, h) = i.dimensions();
+    if w != h || w < 32 {
+        return i;
+    }
+    let raya = |x: u32, y: u32| (1..=90).contains(&i.get_pixel(x, y)[3]);
+    let vacio = |n: u32| (n..w - n).all(|k| [(k, n), (k, w - 1 - n), (n, k), (w - 1 - n, k)].iter().all(|p| i.get_pixel(p.0, p.1)[3] == 0));
+    let entero = (w / 4..w * 3 / 4).all(|k| raya(k, 0) && raya(k, w - 1) && raya(0, k) && raya(w - 1, k));
+    if !entero || !vacio(BORDE) {
+        return i;
+    }
+    let dentro = |x: &u32, y: &u32| (BORDE..w - BORDE).contains(x) && (BORDE..w - BORDE).contains(y);
+    let margen = i.enumerate_pixels().filter(|(x, y, p)| p[3] > 0 && dentro(x, y)).map(|(x, y, _)| x.min(y).min(w - 1 - x).min(w - 1 - y)).min();
+    match margen {
+        Some(m) if m > BORDE => image::imageops::crop_imm(&i, m, m, w - 2 * m, w - 2 * m).to_image(),
+        _ => i,
+    }
+}
+
+/// Lo mismo que Win + D.
+pub fn ver_escritorio() {
+    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+    use windows::Win32::UI::Shell::{IShellDispatch4, Shell};
+    unsafe {
+        let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+        if let Ok(s) = CoCreateInstance::<_, IShellDispatch4>(&Shell, None, CLSCTX_INPROC_SERVER) {
+            let _ = s.ToggleDesktop();
+        }
+        if com {
+            CoUninitialize();
+        }
+    }
+}
+
+#[cfg(test)]
+mod pruebas_recuadro {
+    use super::*;
+
+    #[test]
+    fn se_quita_el_recuadro_de_windows() {
+        let con = |recuadro: bool| {
+            RgbaImage::from_fn(128, 128, |x, y| {
+                let d = x.min(y).min(127 - x).min(127 - y);
+                image::Rgba(match d {
+                    0 if recuadro => [0, 0, 0, 38],
+                    1 if recuadro => [255, 255, 255, 64],
+                    40.. => [9, 9, 9, 255],
+                    _ => [0; 4],
+                })
+            })
+        };
+        assert_eq!(sin_recuadro(con(true)).dimensions(), (48, 48));
+        assert_eq!(sin_recuadro(con(false)).dimensions(), (128, 128));
+        let lleno = RgbaImage::from_pixel(128, 128, image::Rgba([5, 5, 5, 60]));
+        assert_eq!(sin_recuadro(lleno.clone()), lleno);
     }
 }
 

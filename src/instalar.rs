@@ -42,9 +42,9 @@ pub fn ofrecer() -> bool {
         return false;
     }
     let texto = if exe.exists() {
-        format!("Ya tienes la {NOMBRE} instalada.\n\n¿Quieres cambiarla por esta versión ({})? Tus ajustes se conservan.", env!("CARGO_PKG_VERSION"))
+        crate::frase!("Ya tienes la {NOMBRE} instalada.\n\n¿Quieres cambiarla por esta versión ({})? Tus ajustes se conservan.", env!("CARGO_PKG_VERSION"))
     } else {
-        format!(
+        crate::frase!(
             "¿Quieres instalar la {NOMBRE}?\n\nSe usará en lugar de la barra de tareas de Windows, que solo se oculta. \
              Puedes volver a ella cuando quieras: menú Inicio → Configuración de la barra de tareas.\n\n\
              Se quita desde Configuración → Aplicaciones instaladas."
@@ -52,13 +52,23 @@ pub fn ofrecer() -> bool {
     };
     if aviso(&texto, MB_YESNO | MB_ICONQUESTION) == IDYES {
         if let Err(e) = instalar() {
-            aviso(&format!("No se pudo instalar.\n\n{e}"), MB_ICONERROR);
+            aviso(&crate::frase!("No se pudo instalar.\n\n{e}"), MB_ICONERROR);
         }
     }
     false
 }
 
 pub fn instalar() -> Result<(), String> {
+    let turno = modo::relevar();
+    let r = cambiar();
+    if r.is_err() && !modo::en_marcha() {
+        modo::devolver();
+    }
+    drop(turno);
+    r
+}
+
+fn cambiar() -> Result<(), String> {
     let exe = instalada();
     configuracion::cerrar();
     modo::cerrar_barra();
@@ -80,7 +90,9 @@ pub fn instalar() -> Result<(), String> {
         if let Err(e) = r {
             // Se queda como estaba: la versión anterior vuelve a abrirse.
             let _ = std::fs::remove_file(&copia);
-            let _ = Command::new(&exe).arg("--inicio").spawn();
+            if Command::new(&exe).arg("--inicio").spawn().is_ok() {
+                std::thread::sleep(Duration::from_millis(600));
+            }
             return Err(format!("cambiar: {e}"));
         }
     }
@@ -107,6 +119,7 @@ pub fn desinstalar() {
     modo::usar_windows();
     modo::quitar_registro();
     let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey_all(QUITAR);
+    crate::tema::olvidar();
     crate::tono::olvidar();
     let _ = std::fs::remove_dir_all(crate::iconos::carpeta_copias());
     let exe = instalada();

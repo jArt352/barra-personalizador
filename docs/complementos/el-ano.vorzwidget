@@ -1,0 +1,29 @@
+{
+  "formato": 1,
+  "id": "el-ano",
+  "nombre": "El tiempo que va",
+  "autor": "Vorz",
+  "version": "1.0",
+  "detalle": "Cuánto llevamos de año, de mes y de día",
+  "web": "https://github.com/jArt352/barra-personalizador",
+  "icono": "e916",
+  "tam": [300, 124],
+  "idiomas": {
+    "en": {"El tiempo que va": "Time gone by", "Cuánto llevamos de año, de mes y de día": "How much of the year, month and day has gone"},
+    "pt": {"El tiempo que va": "O tempo que passou", "Cuánto llevamos de año, de mes y de día": "Quanto já passou do ano, do mês e do dia"},
+    "fr": {"El tiempo que va": "Le temps écoulé", "Cuánto llevamos de año, de mes y de día": "La part écoulée de l’année, du mois et du jour"},
+    "de": {"El tiempo que va": "Vergangene Zeit", "Cuánto llevamos de año, de mes y de día": "Wie viel von Jahr, Monat und Tag vorbei ist"},
+    "it": {"El tiempo que va": "Il tempo passato", "Cuánto llevamos de año, de mes y de día": "Quanto è passato di anno, mese e giorno"}
+  },
+  "piezas": [
+    {"tipo": "texto", "en": [20, 15], "texto": "{año}", "tam": 13, "letra": "fuerte", "ancho": 190},
+    {"tipo": "texto", "en": [280, 16], "texto": "{avance_año | 0} %", "tam": 12, "alinea": "derecha", "color": "suave", "ancho": 60},
+    {"tipo": "barra", "en": [20, 35], "tam": [260, 6], "valor": "avance_año"},
+    {"tipo": "texto", "en": [20, 49], "texto": "{nombre_mes}", "tam": 13, "letra": "fuerte", "ancho": 190},
+    {"tipo": "texto", "en": [280, 50], "texto": "{avance_mes | 0} %", "tam": 12, "alinea": "derecha", "color": "suave", "ancho": 60},
+    {"tipo": "barra", "en": [20, 69], "tam": [260, 6], "valor": "avance_mes"},
+    {"tipo": "texto", "en": [20, 83], "texto": "{dia_semana}", "tam": 13, "letra": "fuerte", "ancho": 190},
+    {"tipo": "texto", "en": [280, 84], "texto": "{avance_dia | 0} %", "tam": 12, "alinea": "derecha", "color": "suave", "ancho": 60},
+    {"tipo": "barra", "en": [20, 103], "tam": [260, 6], "valor": "avance_dia"}
+  ]
+}

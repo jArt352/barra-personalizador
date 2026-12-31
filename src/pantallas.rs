@@ -2,9 +2,9 @@
 
 use std::sync::Mutex;
 use windows::core::{BOOL, PCWSTR};
-use windows::Win32::Foundation::{LPARAM, POINT, RECT};
+use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
 use windows::Win32::Graphics::Gdi::{
-    EnumDisplayDevicesW, EnumDisplayMonitors, GetMonitorInfoW, MonitorFromPoint, DISPLAY_DEVICEW, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW,
+    EnumDisplayDevicesW, EnumDisplayMonitors, GetMonitorInfoW, MonitorFromPoint, MonitorFromWindow, DISPLAY_DEVICEW, HDC, HMONITOR, MONITORINFO, MONITORINFOEXW,
     MONITOR_DEFAULTTONEAREST,
 };
 
@@ -48,6 +48,19 @@ unsafe extern "system" fn apuntar(m: HMONITOR, _: HDC, _: *mut RECT, l: LPARAM) 
 }
 
 /// Las conectadas, con la principal delante.
+/// Las que hay, como las llama Windows ahora mismo.
+pub fn monitores() -> Vec<isize> {
+    unsafe extern "system" fn uno(m: HMONITOR, _: HDC, _: *mut RECT, l: LPARAM) -> BOOL {
+        (*(l.0 as *mut Vec<isize>)).push(m.0 as isize);
+        true.into()
+    }
+    let mut v: Vec<isize> = vec![];
+    unsafe {
+        let _ = EnumDisplayMonitors(None, None, Some(uno), LPARAM(&mut v as *mut _ as isize));
+    }
+    v
+}
+
 fn conectadas() -> Vec<MONITORINFOEXW> {
     let mut v: Vec<MONITORINFOEXW> = vec![];
     unsafe {
@@ -91,7 +104,7 @@ pub fn actualizar() {
     e.mia = donde(&e.hay, &e.elegida);
 }
 
-fn donde(hay: &[Pantalla], elegida: &str) -> Option<Marco> {
+pub fn donde(hay: &[Pantalla], elegida: &str) -> Option<Marco> {
     hay.iter().find(|p| p.clave == elegida).or(hay.first()).map(|p| p.marco)
 }
 
@@ -132,10 +145,41 @@ pub fn libre() -> Option<Marco> {
     }
 }
 
-/// Si la barra no está en la principal: su pantalla y lo que deja libre en ella.
-pub fn fuera_de_la_principal() -> Option<(Marco, Marco)> {
-    let (m, primera) = (mia(), todas().first()?.marco);
-    (m != primera).then(|| libre().map(|l| (m, l)))?
+/// Cada pantalla: su clave, entera y lo que deja libre. La principal, delante.
+pub fn con_libre() -> Vec<(String, Marco, Marco)> {
+    conectadas().iter().map(|i| (describir(i).clave, marco(i.monitorInfo.rcMonitor), marco(i.monitorInfo.rcWork))).collect()
+}
+
+/// Las que tienen una barra y no son la principal: enteras y lo que dejan libre.
+pub fn fuera_de_la_principal() -> Vec<(Marco, Marco)> {
+    con_libre().into_iter().skip(1).filter(|p| p.1 != p.2).map(|p| (p.1, p.2)).collect()
+}
+
+/// La clave de esa pantalla, a partir de cómo la llama Windows.
+pub fn clave_de(m: isize) -> Option<String> {
+    let mut i = MONITORINFOEXW::default();
+    i.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+    unsafe { GetMonitorInfoW(HMONITOR(m as *mut _), &mut i as *mut _ as *mut MONITORINFO) }.as_bool().then(|| describir(&i).clave)
+}
+
+/// En qué pantalla está esa ventana, como la llama Windows.
+pub fn de_ventana(h: HWND) -> isize {
+    unsafe { MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST).0 as isize }
+}
+
+/// Cómo llama Windows ahora mismo a la de la barra.
+pub fn mango() -> isize {
+    let m = mia();
+    unsafe { MonitorFromPoint(POINT { x: (m.0 + m.2) / 2, y: (m.1 + m.3) / 2 }, MONITOR_DEFAULTTONEAREST).0 as isize }
+}
+
+/// Que Windows le diga a este proceso las medidas de verdad, sea cual sea la escala. Antes de mirar ninguna pantalla.
+pub fn en_pixeles() {
+    #[link(name = "user32", kind = "raw-dylib")]
+    unsafe extern "system" {
+        fn SetProcessDpiAwarenessContext(c: isize) -> i32;
+    }
+    unsafe { SetProcessDpiAwarenessContext(-4) };
 }
 
 /// Los píxeles por punto que Windows usa en esa pantalla.
@@ -159,11 +203,11 @@ pub fn nombres(hay: &[Pantalla]) -> Vec<String> {
     for (i, p) in hay.iter().enumerate() {
         let (dx, dy) = (medio(p.marco).0 - c.0, medio(p.marco).1 - c.1);
         let base = match (dx.abs() >= dy.abs(), dx > 0, dy > 0) {
-            _ if i == 0 => "Principal",
-            (true, true, _) => "De la derecha",
-            (true, false, _) => "De la izquierda",
-            (false, _, true) => "De abajo",
-            (false, _, false) => "De arriba",
+            _ if i == 0 => crate::di("Principal"),
+            (true, true, _) => crate::di("De la derecha"),
+            (true, false, _) => crate::di("De la izquierda"),
+            (false, _, true) => crate::di("De abajo"),
+            (false, _, false) => crate::di("De arriba"),
         };
         let iguales = v.iter().filter(|n| n.starts_with(base)).count();
         v.push(if iguales > 0 { format!("{base} {}", iguales + 1) } else { base.into() });

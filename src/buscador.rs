@@ -15,6 +15,9 @@ pub enum Orden {
     Escritorio,
     Silencio,
     ConfigurarBarra,
+    /// Los enseña para elegir.
+    Fondos,
+    OtroFondo,
     /// Algo que Windows sabe abrir: un programa, una carpeta o una página de Configuración.
     Abrir(&'static str),
 }
@@ -40,7 +43,7 @@ const fn f(nombre: &'static str, detalle: &'static str, claves: &'static str, di
     Ficha { nombre, detalle, claves, dibujo, orden }
 }
 
-pub const ORDENES: [Ficha; 20] = [
+pub const ORDENES: [Ficha; 23] = [
     f("Apagar", "Apaga el equipo", "shutdown power off", '\u{E7E8}', Orden::Apagar),
     f("Reiniciar", "Reinicia el equipo", "reboot restart", '\u{E777}', Orden::Reiniciar),
     f("Cerrar sesión", "Sale de tu cuenta de Windows", "logout sign out salir", '\u{F3B1}', Orden::CerrarSesion),
@@ -51,8 +54,11 @@ pub const ORDENES: [Ficha; 20] = [
     f("Configuración de la barra", "Posición, tamaño y fondo", "ajustes personalizador", '\u{E771}', Orden::ConfigurarBarra),
     f("Configuración de Windows", "Todos los ajustes", "ajustes settings", '\u{E713}', Orden::Abrir("ms-settings:")),
     f("Wi-Fi", "Ajustes de red", "wifi internet red conexion", '\u{E701}', Orden::Abrir("ms-settings:network-wifi")),
+    f("VPN", "Añadir o quitar redes privadas", "privada tunel conexion", '\u{E705}', Orden::Abrir("ms-settings:network-vpn")),
     f("Bluetooth", "Dispositivos conectados", "audifonos dispositivos", '\u{E702}', Orden::Abrir("ms-settings:bluetooth")),
     f("Pantalla", "Resolución, brillo y escala", "monitor display resolucion", '\u{E7F4}', Orden::Abrir("ms-settings:display")),
+    f("Fondos de pantalla", "Elige uno aquí mismo", "wallpaper imagen", '\u{E91B}', Orden::Fondos),
+    f("Siguiente fondo", "Cambia el fondo de pantalla por otro", "wallpaper otro cambiar", '\u{E8B1}', Orden::OtroFondo),
     f("Sonido", "Altavoces y micrófono", "audio volumen microfono", '\u{E767}', Orden::Abrir("ms-settings:sound")),
     f("Desinstalar un programa", "Aplicaciones instaladas", "aplicaciones quitar programas", '\u{E74D}', Orden::Abrir("ms-settings:appsfeatures")),
     f("Administrador de tareas", "Programas en marcha y consumo", "task manager procesos memoria", '\u{E9D9}', Orden::Abrir("taskmgr.exe")),
@@ -72,6 +78,32 @@ pub enum Hallado {
     /// Una dirección que se ha escrito entera.
     Pagina(String),
     Internet(String),
+    /// En uno de los `SITIOS`.
+    En(usize, String),
+}
+
+/// Escribiendo delante su palabra y un espacio se busca directamente ahí. Con `>` solo salen las órdenes.
+pub const SITIOS: [(&str, &str, &str); 7] = [
+    ("yt", "YouTube", "https://www.youtube.com/results?search_query="),
+    ("g", "Google", "https://www.google.com/search?q="),
+    ("img", "Google Imágenes", "https://www.google.com/search?udm=2&q="),
+    ("maps", "Google Maps", "https://www.google.com/maps/search/?api=1&query="),
+    ("w", "Wikipedia", "https://es.wikipedia.org/w/index.php?search="),
+    ("gh", "GitHub", "https://github.com/search?q="),
+    ("sp", "Spotify", "https://open.spotify.com/search/"),
+];
+
+fn en_un_sitio(s: &str) -> Option<Hallado> {
+    let (clave, resto) = s.split_once(' ')?;
+    let i = SITIOS.iter().position(|x| x.0.eq_ignore_ascii_case(clave))?;
+    (!resto.trim().is_empty()).then(|| Hallado::En(i, resto.trim().to_string()))
+}
+
+/// Escribiendo «fondos» salen los fondos de pantalla; lo que siga es el nombre del que se busca.
+pub fn pide_fondos(escrito: &str) -> Option<String> {
+    let t = llano(escrito.trim_start().trim_start_matches('>'));
+    let (p, resto) = t.trim_start().split_once(' ').unwrap_or((t.trim(), ""));
+    ["fondos", "wallpaper", "wallpapers", "fundos", "fonds", "sfondi", "hintergrunde", "hintergrundbilder"].contains(&p).then(|| resto.trim().to_string())
 }
 
 /// Minúsculas y sin tildes, para que «musica» encuentre «Música».
@@ -162,10 +194,20 @@ impl Uso {
     }
 }
 
+/// Por su nombre, en el idioma elegido o en español.
+fn por_nombre(busca: &str, o: &Ficha) -> Option<f32> {
+    let (a, b) = (parecido(busca, &llano(crate::di(o.nombre))), parecido(busca, &llano(o.nombre)));
+    a.into_iter().chain(b).reduce(f32::max)
+}
+
 /// Lo que sale para lo escrito, de más a menos probable.
 /// Sin escribir nada: las más usadas, luego las de la barra y luego todas.
 pub fn buscar(escrito: &str, apps: &[Entrada], ancladas: &[Entrada], uso: &Uso, ahora: u64) -> Vec<Hallado> {
     let escrito = escrito.trim();
+    if let Some(t) = escrito.strip_prefix('>') {
+        let t = llano(t.trim());
+        return (0..ORDENES.len()).filter(|i| t.is_empty() || por_nombre(&t, &ORDENES[*i]).is_some() || ORDENES[*i].claves.split(' ').any(|c| c.starts_with(&t))).map(Hallado::Orden).collect();
+    }
     let busca = llano(escrito);
     let mut v: Vec<(f32, Hallado)> = vec![];
     for (i, a) in apps.iter().enumerate() {
@@ -179,7 +221,7 @@ pub fn buscar(escrito: &str, apps: &[Entrada], ancladas: &[Entrada], uso: &Uso, 
     }
     if !busca.is_empty() {
         for (i, o) in ORDENES.iter().enumerate() {
-            let nombre = parecido(&busca, &llano(o.nombre));
+            let nombre = por_nombre(&busca, o);
             // Por otra palabra también vale, pero menos.
             let clave = (busca.chars().count() > 2 && o.claves.split(' ').any(|c| c.starts_with(&busca))).then_some(450.0);
             // Una app que se llame igual va antes que la orden.
@@ -196,6 +238,9 @@ pub fn buscar(escrito: &str, apps: &[Entrada], ancladas: &[Entrada], uso: &Uso, 
     }
     if let Some(p) = pagina(escrito) {
         r.insert(0, Hallado::Pagina(p));
+    }
+    if let Some(h) = en_un_sitio(escrito) {
+        r.insert(0, h);
     }
     if !escrito.is_empty() {
         r.push(Hallado::Internet(escrito.to_string()));
@@ -224,11 +269,17 @@ pub fn pagina(s: &str) -> Option<String> {
 
 /// Dirección para buscar algo en internet.
 pub fn en_internet(s: &str) -> String {
-    let mut r = String::from("https://www.google.com/search?q=");
+    buscar_en(1, s)
+}
+
+pub fn buscar_en(sitio: usize, s: &str) -> String {
+    let mut r = SITIOS[sitio].2.replace("//es.wiki", &format!("//{}.wiki", crate::idioma::codigo()));
+    // En una ruta, un «+» sería un signo de sumar.
+    let hueco = if r.ends_with('/') { "%20" } else { "+" };
     for b in s.bytes() {
         match b {
             b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => r.push(b as char),
-            b' ' => r.push('+'),
+            b' ' => r.push_str(hueco),
             _ => r.push_str(&format!("%{b:02X}")),
         }
     }
@@ -355,7 +406,7 @@ mod pruebas {
     use super::*;
 
     fn apps(v: &[&str]) -> Vec<Entrada> {
-        v.iter().map(|n| Entrada { nombre: n.to_string(), ruta: format!(r"C:\{n}.lnk") }).collect()
+        v.iter().map(|n| Entrada::nueva(n.to_string(), format!(r"C:\{n}.lnk"))).collect()
     }
 
     fn primera(escrito: &str, a: &[Entrada]) -> String {
@@ -365,7 +416,18 @@ mod pruebas {
             Hallado::Cuenta(c) => format!("={c}"),
             Hallado::Pagina(p) => p,
             Hallado::Internet(p) => format!("?{p}"),
+            Hallado::En(i, t) => format!("{}:{t}", SITIOS[i].1),
         }
+    }
+
+    #[test]
+    fn escribiendo_fondos_salen_los_fondos() {
+        assert_eq!(pide_fondos("fondos"), Some("".into()));
+        assert_eq!(pide_fondos(" >Fondos  Ciudad "), Some("ciudad".into()));
+        assert!(pide_fondos("fondo").is_none() && pide_fondos("fondos2").is_none() && pide_fondos("").is_none());
+        // Y desde la lista se llega a ellos.
+        let v = buscar("wallpaper", &[], &[], &Uso::default(), 0);
+        assert!(matches!(v[0], Hallado::Orden(i) if matches!(ORDENES[i].orden, Orden::Fondos | Orden::OtroFondo)));
     }
 
     #[test]
@@ -397,6 +459,17 @@ mod pruebas {
         let v = buscar("spo", &apps(&["Spotify"]), &[], &Uso::default(), 0);
         assert_eq!(v.last(), Some(&Hallado::Internet("spo".into())));
         assert_eq!(en_internet("año + café"), "https://www.google.com/search?q=a%C3%B1o+%2B+caf%C3%A9");
+    }
+
+    #[test]
+    fn cada_sitio_con_su_palabra() {
+        let (a, u) = (apps(&["Yt Music"]), Uso::default());
+        assert_eq!(buscar("yt lofi beats", &a, &[], &u, 0)[0], Hallado::En(0, "lofi beats".into()));
+        assert!(!matches!(buscar("yt", &a, &[], &u, 0)[0], Hallado::En(..)) && !matches!(buscar("yt ", &a, &[], &u, 0)[0], Hallado::En(..)));
+        assert_eq!(buscar_en(0, "a&b c"), "https://www.youtube.com/results?search_query=a%26b+c");
+        assert_eq!(buscar_en(6, "a b"), "https://open.spotify.com/search/a%20b");
+        assert_eq!(buscar(">", &a, &[], &u, 0).len(), ORDENES.len());
+        assert_eq!(buscar("> bloq", &a, &[], &u, 0), [Hallado::Orden(4)]);
     }
 
     #[test]
