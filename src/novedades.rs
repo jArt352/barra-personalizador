@@ -6,12 +6,10 @@ use std::path::PathBuf;
 use windows::Win32::UI::Shell::SetWindowSubclass;
 
 /// Qué trae esta versión: el dibujo, el titular y una frase.
-const PUNTOS: [(Dibujo, &str, &str); 5] = [
-    (Dibujo::Escritorio, "Widgets en el escritorio", "Reloj, tiempo, música, la letra de la canción y más, con muchos estilos. Están en Configuración → Escritorio."),
-    (Dibujo::Plantillas, "Escritorios completos con un clic", "Catorce plantillas con el fondo, los widgets y la barra a juego. «Volver» lo deja como estaba."),
-    (Dibujo::Fondo, "Fondos, también con movimiento", "Treinta de Vorz, tus fotos o un vídeo. Los widgets pueden quedar detrás de la figura."),
-    (Dibujo::Panel, "Aspecto a tu gusto", "Doce temas, formas, colores y animaciones. La barra de siempre sigue siendo la predeterminada."),
-    (Dibujo::Pantallas, "Una barra por pantalla", "Cada una con su sitio, su aspecto y sus programas. Y ahora, en seis idiomas."),
+const PUNTOS: [(Dibujo, &str, &str); 3] = [
+    (Dibujo::Panel, "«Ayaymama», un estilo propio", "Una barra cortada en curvas, inspirada en un ave nocturna de la selva peruana. Está en Configuración → Aspecto; la de siempre sigue siendo la predeterminada."),
+    (Dibujo::Plantillas, "El escritorio entero, a juego", "La plantilla «Ayaymama» pone con un clic el fondo, los widgets y la barra. «Volver» lo deja como estaba."),
+    (Dibujo::Escritorio, "Widgets con diseños nuevos", "Uno para la música, otro para el tiempo y otro para la fecha. Con este estilo, las tarjetas y los paneles también cambian."),
 ];
 const PAGINA: &str = "https://github.com/jArt352/barra-personalizador/releases/latest";
 const TITULO: &str = "PersonalizadorBarra novedades";
@@ -31,8 +29,6 @@ const PRESENTE: u32 = 3_000;
 enum Dibujo {
     Escritorio,
     Plantillas,
-    Fondo,
-    Pantallas,
     Panel,
 }
 
@@ -215,16 +211,6 @@ fn trazar(p: &Painter, d: Dibujo, c: egui::Pos2) {
             marco(c + vec2(-2.0, 2.0), vec2(16.0, 13.0), 3);
             p.line_segment([c + vec2(-4.0, -8.0), c + vec2(10.0, -8.0)], s);
             p.line_segment([c + vec2(10.0, -8.0), c + vec2(10.0, 4.0)], s);
-        }
-        Dibujo::Fondo => {
-            marco(c, vec2(20.0, 16.0), 3);
-            p.circle_filled(c + vec2(4.5, -3.0), 1.9, acento());
-            p.line(vec![c + vec2(-8.5, 5.0), c + vec2(-3.0, -2.0), c + vec2(1.5, 3.5), c + vec2(4.0, 1.0), c + vec2(8.5, 5.0)], s);
-        }
-        Dibujo::Pantallas => {
-            marco(c + vec2(0.0, -2.0), vec2(20.0, 13.0), 3);
-            p.line_segment([c + vec2(0.0, 4.5), c + vec2(0.0, 8.0)], s);
-            p.line_segment([c + vec2(-4.5, 8.0), c + vec2(4.5, 8.0)], s);
         }
         Dibujo::Panel => {
             marco(c, vec2(18.0, 18.0), 4);

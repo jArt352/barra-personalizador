@@ -1,5 +1,11 @@
 Novedades de la **Barra Personalizador**:
 
+- **«Ayaymama», un estilo propio:** la barra se parte en piezas con cortes en S, en morado, y toma su forma del ayaymama, un ave nocturna de la selva peruana. Los programas abiertos llevan una marca en forma de ojo, y el lanzador, los paneles y las tarjetas cambian a juego. Está en Configuración → **Aspecto**. La barra de siempre sigue siendo la predeterminada: si no lo eliges, no cambia nada.
+- **El escritorio entero, a juego:** la plantilla «Ayaymama» pone con un clic un fondo nuevo, los widgets y la barra. **Volver** lo deja como estaba.
+- **Widgets con diseños nuevos:** «Corte» para la música, «Breve» para el tiempo y «Día» para la fecha. Sirven con cualquier estilo.
+
+Desde la 0.7.0:
+
 - **Widgets en el escritorio:** reloj, fecha, horas y minutos sueltos, calendario, tiempo, música, letra de la canción (con diez estilos), visualizador de sonido (con barras, grosor, suavidad, sensibilidad y tonos a elegir), equipo, notas, textos y cajas para los iconos, con muchos estilos. No se enciman, y puedes guardar tus propios temas. El reloj puede quedar detrás de la figura del fondo, también con tus propias fotos, y los widgets pueden ser de cristal líquido. Con clic derecho → *Editar aquí* se cambian sobre el propio escritorio: tamaño, inclinación en 3D y cualquier letra instalada.
 - **Profundidad en todos los widgets, y un pincel para corregirla:** cualquiera puede quedar detrás de la figura del fondo. Si falta o sobra algo de la figura, se pinta a mano, siguiendo los bordes.
 - **Complementos hechos por otras personas:** widgets que se añaden desde un archivo o un enlace. No llevan ningún programa dentro, y antes de añadir uno se ve qué enseña y a qué dirección pregunta. Hay cinco para empezar y una [guía para crear los tuyos](https://github.com/jArt352/barra-personalizador/blob/main/docs/complementos.md).
