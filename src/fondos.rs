@@ -1124,7 +1124,7 @@ mod pruebas {
         let columnas = [(0, 0, 360, 1019)];
         assert!(en(&[]).0 < 360 && en(&columnas).0 >= 360);
         assert_eq!(en(&[(0, 0, 1920, 1080)]), en(&[]));
-        assert!(paisajes::TODOS.iter().filter(|p| p.silueta().is_some()).count() == 18);
+        assert!(paisajes::TODOS.iter().filter(|p| p.silueta().is_some()).count() == 19);
     }
 
     #[test]

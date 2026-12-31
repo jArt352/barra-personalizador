@@ -43,7 +43,8 @@ const BARRA: Aspecto = Aspecto {
 const SUELTA: Aspecto = Aspecto { forma: Forma::Flotante, material: Material::Cristal, marco: false, diseno: Diseno::Original, grueso: 5, curva: 16, ..BARRA };
 
 /// Cada una con su color y no el del fondo: así salen igual en cualquier equipo.
-pub static PLANTILLAS: [Plantilla; 14] = [
+pub static PLANTILLAS: [Plantilla; 15] = [
+    Plantilla { nombre: "Ayaymama", dice: "Morado, con cortes en S y un ave de noche", fondo: "ayaymama", muestra: include_bytes!("../assets/plantillas/ayaymama.webp"), tema: "Ayaymama", aspecto: Aspecto { color: Color::Propio, matiz: tema::MORADO, variante: Variante::Viva, diseno: Diseno::Ayaymama, ..SUELTA } },
     Plantilla { nombre: "Vorz", dice: "La hora en grande y la letra de lo que suena", fondo: "lago", muestra: include_bytes!("../assets/plantillas/lago.webp"), tema: "Vorz", aspecto: BARRA },
     Plantilla { nombre: "Océano", dice: "La hora en contorno y mucho espacio", fondo: "ballena", muestra: include_bytes!("../assets/plantillas/ballena.webp"), tema: "Contorno", aspecto: Aspecto { color: Color::Menta, ..SUELTA } },
     Plantilla { nombre: "Espacio", dice: "Tu música, la hora y el tiempo", fondo: "surfista", muestra: include_bytes!("../assets/plantillas/surfista.webp"), tema: "Póster", aspecto: Aspecto { color: Color::Celeste, variante: Variante::Pura, ..BARRA } },

@@ -76,7 +76,7 @@ impl Taller {
     pub fn dibujar(&mut self, l: &mut Lamina, sitio: (i32, i32), tam: (i32, i32), mut e: RawInput, mut ui: impl FnMut(&Context)) -> Salida {
         e.viewport_id = l.id;
         e.viewports = std::iter::once((l.id, egui::ViewportInfo { native_pixels_per_point: Some(self.escala), ..Default::default() })).collect();
-        e.screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(tam.0 as f32, tam.1 as f32) / self.escala));
+        e.screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(tam.0 as f32, tam.1 as f32) / (self.escala * self.ctx.zoom_factor())));
         e.max_texture_side = Some(2048);
         e.time = Some(self.inicio.elapsed().as_secs_f64());
         let s = self.ctx.run(e, |ctx| ui(ctx));

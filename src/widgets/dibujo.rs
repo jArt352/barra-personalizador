@@ -168,6 +168,8 @@ fn pintar_todo(ui: &mut Ui, w: &mut Widget, d: &mut Datos, k: f32, (ancho, alto)
         Fondo::Solido => capa(0),
     };
     let r = p.radio(24.0);
+    // El líquido ya trae su forma.
+    let r = if tema::aya() && w.fondo != Fondo::Liquido { CornerRadius { ne: crate::pluma::punta_de(r.ne), ..r } } else { r };
     ui.painter().rect_filled(todo, r, fondo);
     // Debajo de todo lo demás: lo que no pulse un botón, lo arrastra.
     let base = ui.interact(todo, Id::new("base"), Sense::click_and_drag());
@@ -311,6 +313,13 @@ fn tiempo(p: &Pincel, estilo: usize, d: &mut Datos, h: &mut Hecho) {
             p.texto(16.0, 113.0, izq, &crate::frase!("Máx. {}°  Mín. {}°", d.max, d.min), 11.5, tinta_suave(), w - 24.0);
         }
         p.texto(16.0, 132.0, izq, "Open-Meteo.com", 8.5, blanco(90), 120.0);
+        return;
+    }
+    if estilo == 2 {
+        p.texto_en(18.0, 34.0, izq, &format!("{}°", t.temp), titular(34.0), tinta(), 104.0);
+        tablero::dibujar_cielo(g, p.en(154.0, 36.0), 23.0 * p.k, que, t.de_dia);
+        p.texto(18.0, 65.0, izq, dicho, 12.5, tinta_suave(), w - 36.0);
+        p.texto(18.0, 82.0, izq, "Open-Meteo.com", 7.5, blanco(90), 100.0);
         return;
     }
     tablero::dibujar_cielo(g, p.en(40.0, 40.0), 24.0 * p.k, que, t.de_dia);
@@ -508,18 +517,23 @@ fn vinilo(p: &Pincel, foto: Option<&egui::TextureHandle>, parte: f32) {
 
 /// Barras de alturas distintas para cada canción, encendidas hasta donde va. Son un adorno: no miran el sonido.
 fn onda(p: &Pincel, cual: &str, parte: f32) {
-    const BARRAS: usize = 44;
+    onda_en(p, cual, parte, (18.0, 74.0, 264.0))
+}
+
+/// Dónde empieza, a qué altura va por el medio y cuánto mide.
+pub(super) fn onda_en(p: &Pincel, cual: &str, parte: f32, (de, medio, largo): (f32, f32, f32)) {
+    let cuantas = (largo / 6.0) as usize;
     let mut s = cual.bytes().fold(0x811C_9DC5u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193)) | 1;
     let mut antes = 0.5;
-    for i in 0..BARRAS {
+    for i in 0..cuantas {
         s ^= s << 13;
         s ^= s >> 17;
         s ^= s << 5;
         // Cada una se parece algo a la de al lado, y los extremos bajan.
         antes = antes * 0.45 + (s % 1000) as f32 / 1000.0 * 0.55;
-        let x = (i as f32 + 0.5) / BARRAS as f32;
+        let x = (i as f32 + 0.5) / cuantas as f32;
         let alto = 4.0 + 30.0 * antes * (x * std::f32::consts::PI).sin().powf(0.45);
-        let r = Rect::from_center_size(p.en(18.0 + 264.0 * x, 74.0), vec2(3.2, alto) * p.k);
+        let r = Rect::from_center_size(p.en(de + largo * x, medio), vec2(3.2, alto) * p.k);
         p.ui.painter().rect_filled(r, p.radio(1.6), if x <= parte { acento() } else { blanco(46) });
     }
 }

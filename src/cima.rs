@@ -181,7 +181,7 @@ fn contenido(ui: &mut Ui, r: Rect, t: &mut Tablero) -> Option<bool> {
         q
     });
     for q in c {
-        ui.painter().rect_filled(q, CornerRadius::same(16), capa(1));
+        ui.painter().rect_filled(q, crate::pluma::hoja(16), capa(1));
     }
     hora_ui(ui, c[0]);
     let mes = mes_ui(ui, c[1]);
@@ -244,7 +244,7 @@ fn mes_ui(ui: &Ui, r: Rect) -> bool {
     let resp = ui.interact(r, Id::new("cima-mes"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     if resp.hovered() {
-        p.rect_filled(r, CornerRadius::same(16), blanco(8));
+        p.rect_filled(r, crate::pluma::hoja(16), blanco(8));
     }
     p.text(pos2(r.center().x, r.top() + 19.0), Align2::CENTER_CENTER, format!("{} {a}", tablero_mes(t.wMonth)), fuerte(13.5), acento());
     let (paso, alto) = ((r.width() - 20.0) / 7.0, 25.5);
@@ -292,7 +292,7 @@ fn tiempo_ui(ui: &Ui, r: Rect, t: &mut Tablero) -> bool {
     let resp = ui.interact(r, Id::new("cima-tiempo"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     let p = ui.painter();
     if resp.hovered() {
-        p.rect_filled(r, CornerRadius::same(16), blanco(8));
+        p.rect_filled(r, crate::pluma::hoja(16), blanco(8));
     }
     let c = r.center().x;
     let centro = |y: f32, g: std::sync::Arc<egui::Galley>| {

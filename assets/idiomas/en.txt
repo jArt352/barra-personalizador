@@ -1152,13 +1152,16 @@ Corregir la figura…	Fix the subject…
 Corregir la figura con un pincel…	Fix the subject with a brush…
 Por detrás, la figura del fondo tapa parte del widget. También con tus fotos: la figura se busca en tu equipo, sin internet, y la puedes corregir con un pincel.	Behind, the wallpaper’s subject covers part of the widget. It works with your photos too: the subject is found on your computer, without internet, and you can fix it with a brush.
 Corregirla…	Fix it…
-Widgets en el escritorio	Desktop widgets
-Reloj, tiempo, música, la letra de la canción y más, con muchos estilos. Están en Configuración → Escritorio.	Clock, weather, music, song lyrics and more, in many styles. They are in Settings → Desktop.
-Escritorios completos con un clic	Complete desktops in one click
-Catorce plantillas con el fondo, los widgets y la barra a juego. «Volver» lo deja como estaba.	Fourteen templates with matching wallpaper, widgets and bar. “Go back” leaves it as it was.
-Fondos, también con movimiento	Wallpapers, moving ones too
-Treinta de Vorz, tus fotos o un vídeo. Los widgets pueden quedar detrás de la figura.	Thirty by Vorz, your photos or a video. Widgets can sit behind the subject.
-Aspecto a tu gusto	Make it look your way
-Doce temas, formas, colores y animaciones. La barra de siempre sigue siendo la predeterminada.	Twelve themes, shapes, colours and animations. The original bar is still the default.
-Una barra por pantalla	One bar per screen
-Cada una con su sitio, su aspecto y sus programas. Y ahora, en seis idiomas.	Each with its own place, look and programs. And now in six languages.
+Ave	Bird
+Favoritas	Favourites
+Ver todas	See all
+Ayaymama	Ayaymama
+Corte	Cut
+Breve	Brief
+Morado, con cortes en S y un ave de noche	Purple, with S-shaped cuts and a night bird
+«Ayaymama», un estilo propio	“Ayaymama”, a style of our own
+Una barra cortada en curvas, inspirada en un ave nocturna de la selva peruana. Está en Configuración → Aspecto; la de siempre sigue siendo la predeterminada.	A bar cut in curves, inspired by a night bird of the Peruvian jungle. Find it in Settings → Appearance; the usual one is still the default.
+El escritorio entero, a juego	The whole desktop to match
+La plantilla «Ayaymama» pone con un clic el fondo, los widgets y la barra. «Volver» lo deja como estaba.	The “Ayaymama” template sets the wallpaper, widgets and bar in one click. “Go back” leaves everything as it was.
+Widgets con diseños nuevos	Widgets with new designs
+Uno para la música, otro para el tiempo y otro para la fecha. Con este estilo, las tarjetas y los paneles también cambian.	One for music, one for the weather and one for the date. With this style, cards and panels change too.

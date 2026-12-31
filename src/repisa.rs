@@ -231,7 +231,7 @@ impl Repisa {
         let zona = Rect::from_min_max(pos2(todo.left(), todo.top() + 40.0), pos2(todo.right(), todo.bottom() - PIE - 10.0));
         if self.lista.is_empty() {
             let p = ui.painter();
-            p.rect_filled(zona, CornerRadius::same(16), capa(1));
+            p.rect_filled(zona, crate::pluma::hoja(16), capa(1));
             glifo(p, zona.center() - vec2(0.0, 13.0), '\u{E7B8}', 24.0, acento());
             p.text(zona.center() + vec2(0.0, 17.0), Align2::CENTER_CENTER, crate::di("Suelta archivos o carpetas en la barra"), FontId::proportional(13.0), tinta());
             dice = crate::di("Se quedan aquí hasta que los quites").into();
@@ -293,7 +293,7 @@ impl Repisa {
             });
         }
         if encima {
-            ui.painter().rect_stroke(zona, CornerRadius::same(16), Stroke::new(2.0f32, acento()), StrokeKind::Inside);
+            ui.painter().rect_stroke(zona, crate::pluma::hoja(16), Stroke::new(2.0f32, acento()), StrokeKind::Inside);
             dice = crate::di("Suelta para dejarlo aquí").into();
         }
         let g = tablero::recortado(ui, &dice, 12.0, tinta_suave(), todo.width());

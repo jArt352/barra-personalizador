@@ -1152,13 +1152,16 @@ Corregir la figura…	Correggi la figura…
 Corregir la figura con un pincel…	Correggi la figura con un pennello…
 Por detrás, la figura del fondo tapa parte del widget. También con tus fotos: la figura se busca en tu equipo, sin internet, y la puedes corregir con un pincel.	Dietro, la figura dello sfondo copre parte del widget. Anche con le tue foto: la figura si cerca sul tuo computer, senza internet, e puoi correggerla con un pennello.
 Corregirla…	Correggi…
-Widgets en el escritorio	Widget sul desktop
-Reloj, tiempo, música, la letra de la canción y más, con muchos estilos. Están en Configuración → Escritorio.	Orologio, meteo, musica, testo della canzone e altro, in molti stili. Sono in Impostazioni → Desktop.
-Escritorios completos con un clic	Desktop completi con un clic
-Catorce plantillas con el fondo, los widgets y la barra a juego. «Volver» lo deja como estaba.	Quattordici modelli con sfondo, widget e barra abbinati. «Torna» riporta tutto com’era.
-Fondos, también con movimiento	Sfondi, anche in movimento
-Treinta de Vorz, tus fotos o un vídeo. Los widgets pueden quedar detrás de la figura.	Trenta di Vorz, le tue foto o un video. I widget possono stare dietro la figura.
-Aspecto a tu gusto	Aspetto a tuo gusto
-Doce temas, formas, colores y animaciones. La barra de siempre sigue siendo la predeterminada.	Dodici temi, forme, colori e animazioni. La barra di sempre resta quella predefinita.
-Una barra por pantalla	Una barra per schermo
-Cada una con su sitio, su aspecto y sus programas. Y ahora, en seis idiomas.	Ognuna con il suo posto, il suo aspetto e i suoi programmi. E ora in sei lingue.
+Ave	Uccello
+Favoritas	Preferite
+Ver todas	Vedi tutte
+Ayaymama	Ayaymama
+Corte	Taglio
+Breve	Breve
+Morado, con cortes en S y un ave de noche	Viola, con tagli a S e un uccello notturno
+«Ayaymama», un estilo propio	«Ayaymama», uno stile tutto nostro
+Una barra cortada en curvas, inspirada en un ave nocturna de la selva peruana. Está en Configuración → Aspecto; la de siempre sigue siendo la predeterminada.	Una barra tagliata in curve, ispirata a un uccello notturno della giungla peruviana. È in Impostazioni → Aspetto; quella di sempre resta predefinita.
+El escritorio entero, a juego	Tutto il desktop abbinato
+La plantilla «Ayaymama» pone con un clic el fondo, los widgets y la barra. «Volver» lo deja como estaba.	Il modello «Ayaymama» imposta con un clic lo sfondo, i widget e la barra. «Torna» lascia tutto com’era.
+Widgets con diseños nuevos	Widget con nuovi design
+Uno para la música, otro para el tiempo y otro para la fecha. Con este estilo, las tarjetas y los paneles también cambian.	Uno per la musica, uno per il meteo e uno per la data. Con questo stile cambiano anche le schede e i pannelli.

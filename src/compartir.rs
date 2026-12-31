@@ -234,7 +234,7 @@ mod pruebas {
             let v = con("fondo", serde_json::json!({ "Vorz": malo })).unwrap().fondo;
             assert!(v.as_deref().is_none_or(|v| v == "vorz:lago"), "{malo} {v:?}");
         }
-        let mut a = serde_json::to_value(TEMAS[1].1).unwrap();
+        let mut a = serde_json::to_value(TEMAS.iter().find(|t| t.0 == "Bloques").unwrap().1).unwrap();
         (a["grueso"], a["curva"], a["opaco"], a["esquinas"], a["matiz"]) = (255.into(), 255.into(), 255.into(), 255.into(), 65_535.into());
         let v = con("aspecto", a).unwrap().aspecto;
         assert!(v.grueso == 14 && v.curva == 32 && v.opaco == 100 && v.esquinas == 150 && v.matiz < 360 && v.forma == Forma::Completa);

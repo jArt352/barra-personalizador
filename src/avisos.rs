@@ -4,7 +4,7 @@
 use crate::sistema::Estado;
 use crate::tono::{acento, capa};
 use crate::{fuerte, glifo, pildora, tinta, tinta_suave, titular};
-use eframe::egui::{self, vec2, Align2, CornerRadius, FontId, Sense, Ui};
+use eframe::egui::{self, vec2, Align2, FontId, Sense, Ui};
 use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 use windows::Win32::System::SystemInformation::GetLocalTime;
@@ -139,7 +139,7 @@ impl Avisos {
             for a in &self.lista {
                 let (r, _) = ui.allocate_exact_size(vec2(ancho, FILA - 6.0), Sense::hover());
                 let p = ui.painter();
-                p.rect_filled(r, CornerRadius::same(16), capa(1));
+                p.rect_filled(r, crate::pluma::hoja(16), capa(1));
                 let d = match a.tipo {
                     Tipo::Temporizador => '\u{E916}',
                     Tipo::Bateria => '\u{E83F}',

@@ -4,7 +4,7 @@ Una barra de tareas flotante, de vidrio y adaptable para Windows. La original no
 
 <img src="docs/img/plantillas.jpg" alt="Nueve de los escritorios que trae, cada uno con su fondo y sus widgets" width="100%">
 
-Nueve de los catorce [escritorios completos](#plantillas) que trae: se ponen con un clic.
+Nueve de los quince [escritorios completos](#plantillas) que trae: se ponen con un clic.
 
 - Lanzador con buscador: apps, cuentas, ajustes de Windows, apagar o reiniciar.
 - Apps ancladas y abiertas, que se reordenan arrastrándolas.
@@ -20,7 +20,7 @@ Nueve de los catorce [escritorios completos](#plantillas) que trae: se ponen con
 - Continúa los colores de la ventana que tenga al lado, sin que se note el límite.
 - Toma el color de tu fondo de pantalla, el mismo que [VorzLetras](https://github.com/jArt352/vorzletras) y [VorzTokens](https://github.com/jArt352/vorztokens). Se puede apagar.
 - Idioma, wifi, volumen, batería, reloj y calendario, cada uno a la vista o no.
-- Ligera: unos 23 MB de memoria, y solo se redibuja cuando algo cambia. Tiene tres perfiles de rendimiento, y pasa sola al que menos gasta con un juego a pantalla completa o con el ahorro de batería.
+- Ligera: unos 25 MB de memoria, y solo se redibuja cuando algo cambia. Tiene tres perfiles de rendimiento, y pasa sola al que menos gasta con un juego a pantalla completa o con el ahorro de batería.
 - En español, inglés, portugués, francés, alemán e italiano. Usa el idioma de Windows o el que elijas, y cambia al momento.
 - Se actualiza sola y te cuenta lo que trae cada versión.
 - Si falla varias veces seguidas, o la cierras, devuelve la barra de Windows.
@@ -80,6 +80,11 @@ En la configuración, en **Aspecto**:
 - **Variante del color:** ocho maneras de repartirlo (equilibrada, viva, suave, profunda, neutra, dúo, mono y pura, con negro del todo), con cualquier color y en claro u oscuro.
 - **Forma:** flotante, en islas, pegada al borde o de punta a punta.
 - **Animación al pasar el ratón:** varias, o ninguna. También se elige cuánto espera antes de crecer.
+- **«Ayaymama»:** un estilo propio de Vorz, en morado, que toma su forma del ayaymama, un ave nocturna de la selva peruana. La barra
+  se parte en piezas con cortes en S, los programas abiertos llevan una marca en forma de ojo y las tarjetas y los paneles acaban en una sola punta.
+
+  <img src="docs/img/ayaymama.jpg" alt="El estilo Ayaymama: la barra morada en piezas curvas, con su fondo y sus widgets" width="100%">
+
 - **«Una pieza»:** barra fina, marco y paneles unidos, con un panel que baja al dejar el ratón arriba y el lanzador, con sus apps por tipos, que sube desde abajo.
 - **Marco** alrededor de la pantalla, y **marco de neón** con movimiento.
 - **Barra escondida:** solo asoma al llevar el ratón al borde.
@@ -93,7 +98,7 @@ En **Barra** se eligen además tres animaciones, apagadas mientras no las pidas 
 
 ## Plantillas
 
-Catorce escritorios completos: el fondo, los widgets y la barra a juego, con un clic. Están en Configuración → **Plantillas**,
+Quince escritorios completos: el fondo, los widgets y la barra a juego, con un clic. Están en Configuración → **Plantillas**,
 cada uno con su imagen. Lo que tenías se guarda antes de poner la primera, y **Volver** lo deja como estaba aunque hayas
 probado varias. También puedes guardar tu propio escritorio con un nombre, hasta doce. El texto de tus notas no se guarda
 en la plantilla: sigue siendo tuyo al cambiar de una a otra.
@@ -120,7 +125,7 @@ Reloj, fecha, calendario, tiempo, música, letra de la canción, visualizador de
 iconos del escritorio. Cada uno con varios estilos. Se arrastran, se cambian de tamaño y no se enciman. Puedes partir de
 un tema ya hecho o guardar los tuyos.
 
-- **Fecha, horas y minutos sueltos:** la fecha tiene once estilos (cartel, hoja, semana, el año por meses, la fase de la luna, un sello…), y las horas y los minutos son piezas aparte que se colocan por separado. Con clic derecho en un reloj, *Separar horas y minutos* lo parte en tres.
+- **Fecha, horas y minutos sueltos:** la fecha tiene doce estilos (cartel, hoja, semana, el año por meses, la fase de la luna, un sello…), y las horas y los minutos son piezas aparte que se colocan por separado. Con clic derecho en un reloj, *Separar horas y minutos* lo parte en tres.
 - **Letra de canción, con diez estilos:** encendida, en un renglón, en columna, palabra a palabra, como un cartel, en neón, escrita a máquina, en una cinta que corre, como mensajes o como subtítulos.
 - **Visualizador a tu medida:** cuántas barras, su grosor, la suavidad y la sensibilidad, y si sigue todo el sonido o solo los graves, las voces o los agudos.
 - **Editor en el escritorio:** clic derecho en un widget → *Editar aquí*. Se agranda desde las esquinas, se gira, se inclina en perspectiva y se le cambia el estilo, el fondo, el color y la letra viendo el resultado al momento. Sirve cualquier letra instalada en Windows, o un archivo `.ttf` u `.otf` (por ejemplo, de Google Fonts). *Dejarlo como estaba* deshace todo, y **Esc** termina.
@@ -154,7 +159,7 @@ un tema ya hecho o guardar los tuyos.
 
 ## Fondos
 
-Veintitrés ilustraciones y siete diseños abstractos de Vorz, a la medida de tu pantalla, con su color, con el de la barra o en
+Veinticuatro ilustraciones y siete diseños abstractos de Vorz, a la medida de tu pantalla, con su color, con el de la barra o en
 otros cinco tonos, y también tus propias imágenes. Dejan sitio a los lados para los iconos y los widgets. Pueden cambiar solos cada media hora, cada hora o cada día.
 
 Las ilustraciones se han hecho con inteligencia artificial; los diseños abstractos los dibuja el propio programa.

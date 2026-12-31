@@ -789,7 +789,7 @@ Se envía a Open-Meteo.com, sin tu nombre ni tu cuenta.	Envoyée à Open-Meteo.c
 hoy	auj.
 Datos de Open-Meteo.com	Données d’Open-Meteo.com
 Carpetas frecuentes	Dossiers fréquents
-Recientes	Récents
+Recientes	Récentes
 Abre o trae el programa	Ouvre ou ramène le programme
 Acción	Action
 Página web	Page web
@@ -1152,13 +1152,16 @@ Corregir la figura…	Corriger le sujet…
 Corregir la figura con un pincel…	Corriger le sujet au pinceau…
 Por detrás, la figura del fondo tapa parte del widget. También con tus fotos: la figura se busca en tu equipo, sin internet, y la puedes corregir con un pincel.	Derrière, le sujet du fond cache une partie du widget. Aussi avec vos photos : le sujet est cherché sur votre ordinateur, sans Internet, et vous pouvez le corriger au pinceau.
 Corregirla…	Corriger…
-Widgets en el escritorio	Des widgets sur le bureau
-Reloj, tiempo, música, la letra de la canción y más, con muchos estilos. Están en Configuración → Escritorio.	Horloge, météo, musique, paroles et plus encore, dans de nombreux styles. Ils sont dans Paramètres → Bureau.
-Escritorios completos con un clic	Des bureaux complets en un clic
-Catorce plantillas con el fondo, los widgets y la barra a juego. «Volver» lo deja como estaba.	Quatorze modèles avec fond, widgets et barre assortis. « Revenir » remet tout comme avant.
-Fondos, también con movimiento	Des fonds, animés aussi
-Treinta de Vorz, tus fotos o un vídeo. Los widgets pueden quedar detrás de la figura.	Trente de Vorz, vos photos ou une vidéo. Les widgets peuvent passer derrière le sujet.
-Aspecto a tu gusto	Une apparence à votre goût
-Doce temas, formas, colores y animaciones. La barra de siempre sigue siendo la predeterminada.	Douze thèmes, des formes, des couleurs et des animations. La barre d’origine reste celle par défaut.
-Una barra por pantalla	Une barre par écran
-Cada una con su sitio, su aspecto y sus programas. Y ahora, en seis idiomas.	Chacune avec sa place, son apparence et ses programmes. Et désormais en six langues.
+Ave	Oiseau
+Favoritas	Favoris
+Ver todas	Tout voir
+Ayaymama	Ayaymama
+Corte	Découpe
+Breve	Bref
+Morado, con cortes en S y un ave de noche	Violet, avec des découpes en S et un oiseau de nuit
+«Ayaymama», un estilo propio	« Ayaymama », un style à nous
+Una barra cortada en curvas, inspirada en un ave nocturna de la selva peruana. Está en Configuración → Aspecto; la de siempre sigue siendo la predeterminada.	Une barre découpée en courbes, inspirée d’un oiseau de nuit de la jungle péruvienne. Elle est dans Paramètres → Apparence ; celle de toujours reste par défaut.
+El escritorio entero, a juego	Tout le bureau assorti
+La plantilla «Ayaymama» pone con un clic el fondo, los widgets y la barra. «Volver» lo deja como estaba.	Le modèle « Ayaymama » met en un clic le fond, les widgets et la barre. « Revenir » remet tout comme avant.
+Widgets con diseños nuevos	Des widgets aux nouveaux designs
+Uno para la música, otro para el tiempo y otro para la fecha. Con este estilo, las tarjetas y los paneles también cambian.	Un pour la musique, un pour la météo et un pour la date. Avec ce style, les cartes et les panneaux changent aussi.

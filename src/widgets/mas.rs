@@ -396,6 +396,45 @@ pub(super) fn musica(p: &Pincel, estilo: usize, m: &Musica, foto: Option<&Textur
             punteo(p, m, d, (100.0, 78.0), 26.0);
         }
         9 => inclinada(p, Some(m), foto, parte, d),
+        // Corte: la portada acaba en la curva del logo de Vorz.
+        10 => {
+            crate::pluma::portada(g, p.caja(0.0, 0.0, 154.0, 140.0), 24.0 * p.k, 40.0 * p.k, foto);
+            if foto.is_none() {
+                crate::pluma::ave(g, p.en(60.0, 70.0), 74.0 * p.k, Color32::WHITE);
+            }
+            p.texto_en(168.0, 30.0, IZQ, &m.titulo, fuerte(15.0), tinta(), 122.0);
+            p.texto(168.0, 50.0, IZQ, &m.artista, 12.0, tinta_suave(), 122.0);
+            for (i, (o, x)) in [(tablero::Orden::Anterior, 304.0), (tablero::Orden::Pausa, 339.0), (tablero::Orden::Siguiente, 374.0)].into_iter().enumerate() {
+                let c = p.en(x, 40.0);
+                let r = p.boton("mando", i, c, if i == 1 { 19.0 } else { 15.0 });
+                if i == 1 {
+                    let (n, lado) = ((13.0 * p.k) as u8, Rect::from_center_size(c, vec2(38.0, 38.0) * p.k));
+                    let forma = egui::CornerRadius { ne: crate::pluma::punta_de(n), ..egui::CornerRadius::same(n) };
+                    // Al revés que el resto: claro sobre oscuro, y al revés en el modo claro.
+                    g.rect_filled(lado, forma, if r.hovered() { acento() } else { tinta() });
+                    let claro = crate::tema::claro();
+                    if claro {
+                        crate::tema::a_oscuras(true, || tablero::boton_de_musica(g, c, o, m.sonando, p.k));
+                    } else {
+                        crate::tema::sobre_vidrio(true, || tablero::boton_de_musica(g, c, o, m.sonando, p.k));
+                    }
+                } else {
+                    if r.hovered() {
+                        g.circle_filled(c, 15.0 * p.k, blanco(30));
+                    }
+                    tablero::boton_de_musica(g, c, o, m.sonando, p.k);
+                }
+                if r.clicked() {
+                    d.tablero.mandar(o);
+                }
+            }
+            super::dibujo::onda_en(p, &m.clave(), parte, (148.0, 86.0, 234.0));
+            if m.dura > 1.0 {
+                let hora = |s: f64| format!("{}:{:02}", s as u64 / 60, s as u64 % 60);
+                p.texto(148.0, 121.0, IZQ, &hora(m.segundo()), 11.0, tinta_suave(), 60.0);
+                p.texto(382.0, 121.0, DER, &hora(m.dura), 11.0, tinta_suave(), 60.0);
+            }
+        }
         // Ecualizador
         _ => {
             p.foto(foto, p.caja(14.0, 14.0, 54.0, 54.0), 11.0);

@@ -59,6 +59,7 @@ mod oido;
 mod otras;
 mod pantallas;
 mod pincel;
+mod pluma;
 mod programas;
 mod rapidos;
 mod repisa;
@@ -189,12 +190,12 @@ fn aire() -> f32 {
 
 /// A cada lado de la raya que separa los grupos. Con islas, ahí acaba una y empieza otra.
 fn paso_grupo() -> f32 {
-    if tema::actual().forma == Forma::Islas { 14.0 } else { SEPARACION }
+    if tema::aya() { 14.0 } else if tema::actual().forma == Forma::Islas { 14.0 } else { SEPARACION }
 }
 
 /// Todo lo que va tras los iconos.
 fn cola() -> f32 {
-    4.0 * paso_grupo() + 2.0 + bandeja() + med::reloj()
+    4.0 * paso_grupo() + 2.0 + bandeja() + med::reloj() + if med::punta() > 0.0 { med::punta() * 0.56 } else { 0.0 }
 }
 
 /// Las esquinas del panel: las que tocan el borde de la pantalla no se redondean.
@@ -337,8 +338,9 @@ fn entero(r: Rect) -> Rect {
 
 /// El fondo de etiquetas y paneles.
 fn vidrio_con(p: &Painter, r: Rect, radio: u8) {
-    p.rect_filled(r, CornerRadius::same(radio), capa(0));
-    p.rect_stroke(r, CornerRadius::same(radio), Stroke::new(1.0f32, blanco(14)), StrokeKind::Inside);
+    let e = pluma::hoja(radio);
+    p.rect_filled(r, e, capa(0));
+    p.rect_stroke(r, e, Stroke::new(1.0f32, blanco(if tema::aya() { 26 } else { 14 })), StrokeKind::Inside);
 }
 
 /// Los puntos del contorno de un rectángulo redondeado: siempre los mismos, para poder unir uno con otro.
@@ -544,14 +546,15 @@ fn acrilico(h: HWND) {
     }
 }
 
-/// Una pieza en píxeles de pantalla y el radio de sus esquinas: noroeste, noreste, sureste y suroeste.
-type Cristal = (Trozo, [i32; 4]);
+/// Una pieza en píxeles de pantalla y el radio de sus esquinas: noroeste, noreste, sureste y suroeste. Si no es un
+/// rectángulo, también su contorno.
+type Cristal = (Trozo, [i32; 4], Vec<windows::Win32::Foundation::POINT>);
 
 /// Coloca el cristal bajo la barra, recortado a la forma de sus piezas.
 fn mover_cristal(cristal: isize, encima: HWND, piezas: &[Cristal]) {
-    use windows::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, SetWindowRgn, HRGN, RGN_OR};
-    let Some(&(mut c, _)) = piezas.first() else { return };
-    for (p, _) in piezas {
+    use windows::Win32::Graphics::Gdi::{CombineRgn, CreatePolygonRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, SetWindowRgn, HRGN, RGN_OR, WINDING};
+    let Some(&(mut c, ..)) = piezas.first() else { return };
+    for (p, ..) in piezas {
         c = (c.0.min(p.0), c.1.min(p.1), c.2.max(p.2), c.3.max(p.3));
     }
     unsafe {
@@ -562,7 +565,12 @@ fn mover_cristal(cristal: isize, encima: HWND, piezas: &[Cristal]) {
             let _ = CombineRgn(Some(toda), Some(toda), Some(r), RGN_OR);
             let _ = DeleteObject(r.into());
         };
-        for (p, e) in piezas {
+        for (p, e, puntos) in piezas {
+            if !puntos.is_empty() {
+                let v: Vec<_> = puntos.iter().map(|q| windows::Win32::Foundation::POINT { x: q.x - c.0, y: q.y - c.1 }).collect();
+                sumar(CreatePolygonRgn(&v, WINDING));
+                continue;
+            }
             // Dos píxeles menos por cada lado: el borde del panel tapa el filo dentado. En los lados sin esquinas
             // redondeadas no hay filo que tapar.
             let recto = |a: usize, b: usize| if e[a] == 0 && e[b] == 0 { 0 } else { 2 };
@@ -936,6 +944,10 @@ fn icono_bateria(p: &Painter, c: egui::Pos2, carga: u8, cargando: bool, tono: Co
 }
 
 fn poner_estilo(ctx: &Context) {
+    #[cfg(test)]
+    if std::env::var_os("TEMA").is_some() {
+        tema::de_prueba();
+    }
     poner_letras(ctx, vec![]);
 }
 
@@ -1181,6 +1193,9 @@ struct Ajustes {
     /// Si el dibujo del botón se mueve: siempre, o solo con el ratón encima.
     #[serde(default = "si")]
     logo_siempre: bool,
+    /// En el diseño «Ayaymama», el botón de inicio lleva el ave de Vorz, y no el dibujo de los demás.
+    #[serde(default = "si")]
+    ave: bool,
     #[serde(default)]
     reloj: med::Reloj,
     /// La rueda cambia de escritorio, el volumen y el brillo.
@@ -1229,7 +1244,7 @@ fn archivo_de(de: Option<&str>) -> Ajustes {
         .ok()
         .and_then(|t| serde_json::from_str::<Ajustes>(&t).ok())
         .map(|a| Ajustes { zoom: a.zoom.clamp(ZOOM_MIN, ZOOM_MAX), ..a })
-        .unwrap_or(Ajustes { borde: Borde::Izquierda, zoom: 1.0, ambiente: true, actualizar: true, idioma: String::new(), boton_lanzador: true, atajo: Default::default(), pantalla: String::new(), escritorios: true, temperatura: true, ocultos: true, titulo: true, lateral: Default::default(), raton: Default::default(), animar: true, campana: Default::default(), repisa: Default::default(), repisa_vacia: false, mayus: true, carpeta: String::new(), otras: vec![], aspecto: None, solo_suyas: false, propios: false, esconder: false, iconos: 1.0, logo: Default::default(), logo_siempre: true, reloj: Default::default(), rueda: true, numeros: true, apagado: false, animaciones: Default::default(), gasto: Default::default(), orden: vec![], sin: vec![] })
+        .unwrap_or(Ajustes { borde: Borde::Izquierda, zoom: 1.0, ambiente: true, actualizar: true, idioma: String::new(), boton_lanzador: true, atajo: Default::default(), pantalla: String::new(), escritorios: true, temperatura: true, ocultos: true, titulo: true, lateral: Default::default(), raton: Default::default(), animar: true, campana: Default::default(), repisa: Default::default(), repisa_vacia: false, mayus: true, carpeta: String::new(), otras: vec![], aspecto: None, solo_suyas: false, propios: false, esconder: false, iconos: 1.0, logo: Default::default(), logo_siempre: true, ave: true, reloj: Default::default(), rueda: true, numeros: true, apagado: false, animaciones: Default::default(), gasto: Default::default(), orden: vec![], sin: vec![] })
 }
 
 /// Hace un rato que nadie toca el ratón ni el teclado.
@@ -1556,6 +1571,11 @@ unsafe fn preguntar_de_quien(h: HWND, pid: u32) -> (String, String) {
 }
 
 fn ventanas_abiertas() -> Vec<Ventana> {
+    // Para las fotos que se publican: sin lo que haya abierto en el equipo.
+    #[cfg(test)]
+    if std::env::var_os("SIN_VENTANAS").is_some() {
+        return vec![];
+    }
     let mut v: Vec<Ventana> = vec![];
     unsafe {
         let _ = EnumWindows(Some(cada_ventana), LPARAM(&mut v as *mut Vec<Ventana> as isize));
@@ -1744,9 +1764,16 @@ fn vestir_panel(titulo: &str, ancho: f32, alto: f32, radio: f32) -> bool {
 }
 
 fn recortar_panel(h: HWND, ancho: i32, alto: i32, radio: i32, sin_foco: bool) {
-    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
+    use windows::Win32::Graphics::Gdi::{CombineRgn, CreateRoundRectRgn, DeleteObject, SetWindowRgn, RGN_OR};
     unsafe {
         let rgn = CreateRoundRectRgn(0, 0, ancho + 1, alto + 1, radio * 2, radio * 2);
+        // La esquina de arriba a la derecha, la de `pluma::hoja`.
+        if tema::aya() && radio > 0 {
+            let n = pluma::punta_de(radio.min(255) as u8) as i32 * 2;
+            let otra = CreateRoundRectRgn((ancho - 2 * radio).max(0), 0, ancho + 1, (2 * radio).min(alto) + 1, n, n);
+            CombineRgn(Some(rgn), Some(rgn), Some(otra), RGN_OR);
+            let _ = DeleteObject(otra.into());
+        }
         let _ = SetWindowRgn(h, Some(rgn), true);
         estilo_de_sistema(h, sin_foco);
         // Con la ventana recortada, Windows pinta a veces una barra de título antigua por encima: sin título, no.
@@ -2158,6 +2185,7 @@ struct Barra {
     /// La que se mueve, si se mueve siempre, y si se tiene encima el ratón.
     logo_vivo: Option<logo::Animado>,
     logo_siempre: bool,
+    con_ave: bool,
     logo_sobre: bool,
     iconos: f32,
     reloj: med::Reloj,
@@ -2311,6 +2339,7 @@ impl Barra {
             logo_tex: None,
             logo_vivo: None,
             logo_siempre: true,
+            con_ave: true,
             logo_sobre: false,
             iconos: cargar_ajustes().iconos,
             reloj: cargar_ajustes().reloj,
@@ -2877,6 +2906,10 @@ fn boton_cerrar(ui: &mut egui::Ui) -> bool {
 
 /// Deslizador de 0 a 1. Devuelve (ha cambiado, se ha soltado).
 fn deslizador(ui: &mut egui::Ui, v: &mut f32, ancho: f32) -> (bool, bool) {
+    if tema::aya() {
+        let (_, cambio, suelto) = pluma::deslizador(ui, v, ancho, 28.0);
+        return (cambio, suelto);
+    }
     let (rc, resp) = ui.allocate_exact_size(vec2(ancho, 28.0), Sense::click_and_drag());
     let pista = Rect::from_center_size(rc.center(), vec2(rc.width() - 8.0, 14.0));
     let mut cambio = false;
@@ -3416,7 +3449,7 @@ impl Drop for Barra {
 
 fn largo_reposo(huecos: usize) -> f32 {
     let n = huecos.max(1) as f32;
-    n * med::base() + (n - 1.0) * med::hueco() + 2.0 * med::margen() + med::asa() + cola() + 2.0 * PAD
+    n * med::base() + (n - 1.0) * med::hueco() + med::salto() + 2.0 * med::margen() + med::asa() + cola() + 2.0 * PAD
 }
 
 fn hora_y_fecha(r: med::Reloj) -> (String, String) {
@@ -3553,7 +3586,7 @@ impl eframe::App for Barra {
                 self.solo_suyas = a.solo_suyas;
                 (self.esconder, self.iconos, self.reloj, self.rueda, self.apagado) = (a.esconder, a.iconos, a.reloj, a.rueda, a.apagado);
                 med::ordenar(&a.orden, &a.sin);
-                (self.logo, self.logo_siempre) = (a.logo, a.logo_siempre);
+                (self.logo, self.logo_siempre, self.con_ave) = (a.logo, a.logo_siempre, a.ave);
                 let imagen = a.logo == med::Logo::Imagen;
                 self.logo_vivo = if imagen { logo::Animado::abrir(ctx, &logo::archivo()) } else { None };
                 self.logo_tex = match &self.logo_vivo {
@@ -3956,6 +3989,7 @@ impl eframe::App for Barra {
         let mut accion: Option<Accion> = None;
         let mut menu_nuevo: Option<Vec<menu::Nodo>> = None;
         let mut panel_vista: Vec<Rect> = vec![];
+        let mut plumas: Vec<pluma::Pluma> = vec![];
         let mut region_vista: Option<(Rect, Option<Rect>)> = None;
         let mut icono_sobre: Option<(usize, Rect)> = None;
         let mut sitios: Vec<Rect> = vec![];
@@ -3987,7 +4021,7 @@ impl eframe::App for Barra {
                 // Centros en reposo de los iconos: el cursor se compara con estos.
                 let bloques = tema::bloques();
                 let cola = cola(); // divisor + bandeja + divisor + reloj
-                let total_reposo = n as f32 * med::base() + (n as f32 - 1.0) * med::hueco() + cola;
+                let total_reposo = n as f32 * med::base() + (n as f32 - 1.0) * med::hueco() + med::salto() + cola;
                 // De punta a punta, lo demás va al final. Los iconos, al principio; en el original van en el centro y, si
                 // no caben así, se corren.
                 let medio_eje = if vertical { f.height() } else { f.width() } / 2.0;
@@ -4001,7 +4035,8 @@ impl eframe::App for Barra {
                 } else {
                     cx - total_reposo / 2.0 + med::asa() / 2.0
                 };
-                let centro = |i: usize| inicio + i as f32 * (med::base() + med::hueco()) + med::base() / 2.0;
+                let tras_logo = med::salto();
+                let centro = |i: usize| inicio + if i > 0 { tras_logo } else { 0.0 } + i as f32 * (med::base() + med::hueco()) + med::base() / 2.0;
 
                 // Distancia del cursor hacia fuera desde el borde del panel: solo se amplía
                 // cuando está sobre la barra, no sobre un menú o una etiqueta.
@@ -4047,7 +4082,7 @@ impl eframe::App for Barra {
                 let extra_n: f32 = escalas.iter().map(|s| med::base() * (s - 1.0)).sum();
                 let hueco_v = if n > 1 { (med::hueco() - extra_n / (n as f32 - 1.0)).max(1.0) } else { med::hueco() };
                 let ancho_iconos: f32 =
-                    escalas.iter().map(|s| med::base() * s).sum::<f32>() + (n as f32 - 1.0) * hueco_v;
+                    escalas.iter().map(|s| med::base() * s).sum::<f32>() + (n as f32 - 1.0) * hueco_v + tras_logo;
                 let ancho_total = ancho_iconos + cola;
                 let x0 = inicio - (ancho_total - total_reposo) / 2.0;
                 // Dónde acaban los iconos, y dónde empieza y acaba lo que va detrás.
@@ -4082,8 +4117,25 @@ impl eframe::App for Barra {
                         .to_vec(),
                     _ => vec![panel_rect],
                 };
-                for r in &panel_vista {
-                    pieza(ui.painter(), *r, esquinas(borde));
+                let aya = tema::aya();
+                if aya {
+                    // El inicio, los programas, el estado y el reloj, cortados en S.
+                    let (o, q) = (punto(0.0, 0.0), al_pixel(panel_rect, ppp));
+                    let v = punto(0.0, 1.0) - o;
+                    let (c0, c1) = ((q.min - o).dot(v), (q.max - o).dot(v));
+                    let base = pluma::Pluma { o, u: punto(1.0, 0.0) - o, v, a0: 0.0, a1: 0.0, d0: 0.0, d1: 0.0, c0: c0.min(c1), c1: c0.max(c1), r0: (0.0, 0.0), r1: (0.0, 0.0) };
+                    let tras_inicio = x0 + med::base() * escalas[0] + (hueco_v + tras_logo) / 2.0 - 3.0;
+                    plumas = pluma::Pluma::de_barra(base, (principio, extremo), &[tras_inicio, x_div + 0.5, x_div2 + 0.5], med::CORTE, med::rendija(), med::punta());
+                    if tema::actual().material != Material::Transparente && aire() > 0.0 {
+                        plumas.iter().for_each(|q| q.sombra(ui.painter()));
+                    }
+                    for (i, q) in plumas.iter().enumerate() {
+                        pluma::pieza(ui.painter(), q, i == 0, self.logo_sobre && med::resaltar());
+                    }
+                } else {
+                    for r in &panel_vista {
+                        pieza(ui.painter(), *r, esquinas(borde));
+                    }
                 }
                 let material = tema::actual().material;
                 if forma == Forma::Pegada && material == Material::Solido {
@@ -4098,12 +4150,12 @@ impl eframe::App for Barra {
                     let c = if material == Material::Solido { capa(1) } else { blanco(9) };
                     p.rect_filled(caja(a0, ORILLA, a1, panel - ORILLA), CornerRadius::same(14), c);
                 };
-                if n > 2 && bloques {
+                if n > 2 && bloques && !aya {
                     let primera = x0 + med::base() * escalas[0] + hueco_v / 2.0;
                     let ultima = fin_iconos - med::base() * escalas[n - 1] - hueco_v / 2.0;
                     grupo(ui.painter(), primera - 1.0, ultima + 1.0);
                 }
-                if bloques {
+                if bloques && !aya {
                     grupo(ui.painter(), x_ban - 5.0, x_ban + bandeja() + 5.0);
                 }
                 // Clic derecho en un hueco de la barra: como el de la barra de Windows.
@@ -4128,11 +4180,11 @@ impl eframe::App for Barra {
                 let resp_asa = ui.interact(zona_asa, Id::new("asa"), Sense::click_and_drag());
                 // ---- borde del otro extremo: arrastrar para agrandar o achicar toda la barra
                 // De punta a punta no hay hacia dónde estirarla: solo se cambia por el lado de dentro.
-                let zona_redim = if completa { Rect::NOTHING } else { caja(extremo - 16.0, 0.0, extremo, panel) };
+                let zona_redim = if completa { Rect::NOTHING } else { caja(extremo - 16.0 - med::punta() * 0.35, 0.0, extremo, panel) };
                 let resp_redim = ui.interact(zona_redim, Id::new("redim"), Sense::click_and_drag());
                 {
                     let activa = (resp_asa.hovered() && atenta) || self.mover;
-                    if activa {
+                    if activa && !aya {
                         ui.painter().rect_filled(
                             zona_asa.shrink2(vec2(if vertical { 4.0 } else { 3.0 }, if vertical { 3.0 } else { 4.0 })),
                             CornerRadius::same(8),
@@ -4145,7 +4197,13 @@ impl eframe::App for Barra {
                     let tono = blanco(if activa { 205 } else { 90 }).gamma_multiply(cerca);
                     let a_c = x0 - (med::margen() + med::asa() + 2.0) / 2.0;
                     for k in 0..3 {
-                        let c = punto(a_c, panel / 2.0 + (k as f32 - 1.0) * 6.0);
+                        let c = if med::punta() > 0.0 {
+                            // Siguiendo la curva de la punta.
+                            let (cruz, largo) = pluma::corte([0.62, 0.5, 0.38][k]);
+                            punto(principio + med::punta() * largo + 7.0, panel * cruz)
+                        } else {
+                            punto(a_c, panel / 2.0 + (k as f32 - 1.0) * 6.0)
+                        };
                         ui.painter().circle_filled(c, 1.5, tono);
                     }
                     if self.mover {
@@ -4154,11 +4212,16 @@ impl eframe::App for Barra {
                         ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
                     }
                     let activa = (resp_redim.hovered() && atenta && !self.mover) || matches!(self.redim, Some(Redim::Punta(..)));
-                    if activa {
+                    if activa && med::punta() > 0.0 {
+                        let v = (0..=12).map(|i| pluma::corte(0.26 + 0.04 * i as f32)).map(|(cruz, largo)| punto(extremo - med::punta() * (1.0 - largo) - 6.0, panel * cruz));
+                        ui.painter().add(egui::Shape::line(v.collect(), Stroke::new(2.6f32, blanco(170))));
+                    } else if activa {
                         ui.painter().line_segment(
                             [punto(extremo - 5.0, panel / 2.0 - 11.0), punto(extremo - 5.0, panel / 2.0 + 11.0)],
                             Stroke::new(2.6f32, blanco(170)),
                         );
+                    }
+                    if activa {
                         ui.ctx().set_cursor_icon(if vertical {
                             egui::CursorIcon::ResizeVertical
                         } else {
@@ -4247,7 +4310,7 @@ impl eframe::App for Barra {
                                     };
                                     let sitio = (x0g as i32, y0g as i32, (x0g + gw) as i32, (y0g + gh) as i32);
                                     let e = esquinas(self.destino);
-                                    mover_cristal(g, HWND_TOPMOST, &[(sitio, [e.nw, e.ne, e.se, e.sw].map(|v| (v as f32 * ppp) as i32))]);
+                                    mover_cristal(g, HWND_TOPMOST, &[(sitio, [e.nw, e.ne, e.se, e.sw].map(|v| (v as f32 * ppp) as i32), vec![])]);
                                     self.guia_en = Some((self.destino, en));
                                 }
                             } else if let Some(g) = self.guia {
@@ -4354,7 +4417,20 @@ impl eframe::App for Barra {
                     if h.tipo == Tipo::Inicio {
                         self.logo_sobre = resp.hovered() && atenta;
                     }
-                    if !bloques {
+                    if aya {
+                        // Un trozo de pluma detrás de la que está delante, y más tenue en la que tiene el ratón.
+                        if (h.activa || sobre) && h.tipo != Tipo::Inicio {
+                            let (o, m) = (punto(0.0, 0.0), x_dibujo + lado / 2.0);
+                            let (d, l) = (lado * 0.30, lado * 0.57);
+                            let q = pluma::Pluma { o, u: punto(1.0, 0.0) - o, v: punto(0.0, 1.0) - o, a0: m - l - d / 2.0, a1: m + l - d / 2.0, d0: d, d1: d, c0: 8.5, c1: panel - 5.0, r0: (7.0, 14.0), r1: (14.0, 7.0) };
+                            let c = match (h.activa, sobre) {
+                                (true, true) => 40,
+                                (true, _) => 30,
+                                _ => 18,
+                            };
+                            q.llenar(p, |_| velo(c));
+                        }
+                    } else if !bloques {
                         if sobre {
                             p.rect_filled(rect.expand(lado * 0.1), CornerRadius::same(15), velo(46));
                         } else if h.activa {
@@ -4363,19 +4439,22 @@ impl eframe::App for Barra {
                     } else if h.activa {
                         p.rect_filled(rect.expand(lado * 0.085), teja(0.30), suave());
                     }
-                    if sobre && bloques {
+                    if sobre && bloques && !aya {
                         p.rect_filled(rect.expand(lado * 0.085), teja(0.30), velo(if h.activa { 16 } else { 32 }));
                     }
+                    // Sobre la pieza de color, en blanco.
+                    let (uno, otro) = if aya { (Color32::WHITE, Color32::from_white_alpha(200)) } else { (acento(), segundo()) };
                     match h.tipo {
+                        Tipo::Inicio if aya && self.con_ave => pluma::ave(p, rect.center(), lado * if vertical { 1.28 } else { 1.42 }, Color32::WHITE),
                         Tipo::Inicio if self.logo == med::Logo::Puntos => {
                             for (i, j) in (0..9).map(|k| (k % 3 - 1, k / 3 - 1)) {
                                 let q = rect.center() + vec2(i as f32, j as f32) * lado * 0.21;
-                                p.circle_filled(q, lado * 0.068, if (i + j) % 2 == 0 { acento() } else { segundo() });
+                                p.circle_filled(q, lado * 0.068, if (i + j) % 2 == 0 { uno } else { otro });
                             }
                         }
                         Tipo::Inicio if self.logo == med::Logo::Lupa => {
                             let (c, radio) = (rect.center() - vec2(1.0, 1.0) * lado * 0.05, lado * 0.19);
-                            let trazo = Stroke::new((lado * 0.07).max(2.0), acento());
+                            let trazo = Stroke::new((lado * 0.07).max(2.0), uno);
                             p.circle_stroke(c, radio, trazo);
                             let d = vec2(1.0, 1.0) * std::f32::consts::FRAC_1_SQRT_2;
                             p.line_segment([c + d * (radio + lado * 0.03), c + d * (radio + lado * 0.17)], trazo);
@@ -4396,7 +4475,7 @@ impl eframe::App for Barra {
                                         + vec2(dx * m / 2.0, dy * m / 2.0),
                                     vec2(m * 1.55, m * 1.55),
                                 );
-                                p.rect_filled(q, CornerRadius::same(if bloques { 3 } else { 2 }), if dx * dy > 0.0 || !bloques { acento() } else { segundo() });
+                                p.rect_filled(q, CornerRadius::same(if bloques { 3 } else { 2 }), if dx * dy > 0.0 || !bloques { uno } else { otro });
                             }
                         }
                         Tipo::Grupo => {
@@ -4452,7 +4531,20 @@ impl eframe::App for Barra {
 
                     // Junto al borde de la pantalla: una raya en la que está delante, y en las demás un punto por ventana.
                     let abiertas = h.ventanas.len() + h.dentro.iter().map(|d| d.1.len()).sum::<usize>();
-                    if !bloques {
+                    if aya {
+                        // El ojo del ayaymama: abierto en la que está delante; en las demás, la rendija con que vigila.
+                        if abiertas > 0 {
+                            let abre = if med::animar() { ui.ctx().animate_bool_with_time(resp.id.with("ojo"), h.activa, 0.18) } else { h.activa as u8 as f32 };
+                            let (m, u) = (x_dibujo + lado / 2.0, punto(1.0, 0.0) - punto(0.0, 0.0));
+                            // Con varias ventanas, varias rendijas.
+                            let cuantas = if abre > 0.0 { 1 } else { abiertas.min(3) };
+                            let (paso, largo_o) = ([0.0, 11.0, 9.0][cuantas - 1], [21.0 + 4.0 * abre, 10.0, 8.0][cuantas - 1]);
+                            for k in 0..cuantas {
+                                let en = punto(m + (k as f32 - (cuantas as f32 - 1.0) / 2.0) * paso, 4.6);
+                                pluma::ojo(ui.painter(), en, u, largo_o, abre, acento());
+                            }
+                        }
+                    } else if !bloques {
                         // Un punto en las abiertas, y una barrita en la que está delante.
                         if abiertas > 0 {
                             let (a_c, largo_i) = (x_dibujo + lado / 2.0, if h.activa { 14.0 } else { 5.0 });
@@ -4515,7 +4607,7 @@ impl eframe::App for Barra {
                         }
                         menu_nuevo = Some(v);
                     }
-                    x += lado + hueco_v;
+                    x += lado + hueco_v + if i == 0 { tras_logo } else { 0.0 };
                 }
 
                 // ---- título de la ventana + bandeja + reloj
@@ -4826,6 +4918,7 @@ impl eframe::App for Barra {
 
                 // ---- lado de dentro: arrastrar para ensanchar o estrechar la barra. Va por encima de lo demás.
                 let ancho_lado = 6.0 / ppp;
+                let extremo = extremo - med::punta();
                 let lado = caja(principio, panel - ancho_lado, extremo, panel);
                 let resp = ui.interact(lado, Id::new("redim-lado"), Sense::drag());
                 let activo = matches!(self.redim, Some(Redim::Lado(..)));
@@ -5023,9 +5116,26 @@ impl eframe::App for Barra {
                     let en = |r: &Rect| {
                         let x = |v: f32| rc.left + (v * ppp).round() as i32;
                         let y = |v: f32| rc.top + (v * ppp).round() as i32;
-                        ((x(r.min.x), y(r.min.y), x(r.max.x), y(r.max.y)), e)
+                        ((x(r.min.x), y(r.min.y), x(r.max.x), y(r.max.y)), e, vec![])
                     };
-                    let k: Vec<Cristal> = panel_vista.iter().map(en).collect();
+                    let k: Vec<Cristal> = if plumas.is_empty() {
+                        panel_vista.iter().map(en).collect()
+                    } else {
+                        // Dos píxeles menos por cada lado, como las demás: lo tapa el filo.
+                        plumas
+                            .iter()
+                            .map(|q| {
+                                let v: Vec<_> = q
+                                    .borde(-2.0 / ppp)
+                                    .into_iter()
+                                    .map(|p| windows::Win32::Foundation::POINT { x: rc.left + (p.x * ppp).round() as i32, y: rc.top + (p.y * ppp).round() as i32 })
+                                    .collect();
+                                let de = |f: fn(&windows::Win32::Foundation::POINT) -> i32| (v.iter().map(f).min().unwrap_or(0), v.iter().map(f).max().unwrap_or(0));
+                                let ((x0, x1), (y0, y1)) = (de(|p| p.x), de(|p| p.y));
+                                ((x0, y0, x1, y1), [0; 4], v)
+                            })
+                            .collect()
+                    };
                     if self.desenfoque != k {
                         mover_cristal(c, hwnd(h), &k);
                         self.desenfoque = k;
@@ -5597,6 +5707,132 @@ mod pruebas {
         assert_eq!(Redim::Punta(0.8, 300.0).zoom(375.0, 0.0, grueso), 1.0);
         let m = Rect::from_min_size(pos2(1920.0, 0.0), vec2(1920.0, 1080.0));
         assert_eq!([Borde::Izquierda, Borde::Derecha, Borde::Arriba, Borde::Abajo].map(|b| hasta_el_borde(b, m, (2000.0, 1000.0))), [80.0, 1840.0, 1000.0, 80.0]);
+    }
+
+    /// La barra entera en varios aspectos, en `DONDE`. No enseña ninguna ventana, y no toca la que haya puesta: se dibuja
+    /// como si fuera la de otra pantalla.
+    #[test]
+    #[ignore]
+    fn barra_en_foto() {
+        use tema::{Aspecto, Diseno, Luz};
+        assert!(std::env::var("LOCALAPPDATA").unwrap().contains("casa"));
+        let _ = std::fs::create_dir_all(datos());
+        otras::de_prueba();
+        pantallas::en_pixeles();
+        DESENFOQUE_REAL.store(true, std::sync::atomic::Ordering::Relaxed);
+        let aya = tema::TEMAS.iter().find(|t| t.0 == "Ayaymama").unwrap().1;
+        let de = |d: Diseno| tema::TEMAS.iter().find(|t| t.1.diseno == d).unwrap().1;
+        let solo = std::env::var("SOLO").unwrap_or_default();
+        for (n, borde, a, encima) in [
+            ("izq", Borde::Izquierda, aya, false),
+            ("der", Borde::Derecha, aya, false),
+            ("abajo", Borde::Abajo, aya, false),
+            ("arriba", Borde::Arriba, aya, false),
+            ("raton", Borde::Izquierda, aya, true),
+            ("claro", Borde::Izquierda, Aspecto { luz: Luz::Claro, ..aya }, false),
+            ("islas", Borde::Izquierda, Aspecto { forma: Forma::Islas, ..aya }, false),
+            ("completa", Borde::Izquierda, Aspecto { forma: Forma::Completa, material: Material::Solido, ..aya }, false),
+            ("completa-abajo", Borde::Abajo, Aspecto { forma: Forma::Completa, material: Material::Solido, ..aya }, false),
+            ("pegada", Borde::Abajo, Aspecto { forma: Forma::Pegada, material: Material::Solido, ..aya }, false),
+            ("velo", Borde::Izquierda, Aspecto { material: Material::Transparente, ..aya }, false),
+            ("original", Borde::Izquierda, de(Diseno::Original), false),
+            ("bloques", Borde::Abajo, de(Diseno::Bloques), false),
+            ("pieza", Borde::Abajo, de(Diseno::Pieza), false),
+        ] {
+            if !solo.is_empty() && !solo.split(',').any(|s| s == n) {
+                continue;
+            }
+            let mut t = eframe::Taller::default();
+            t.escala = 1.25;
+            poner_estilo(&t.ctx);
+            tema::fijar(a);
+            colores(&t.ctx);
+            guardar_todo(&Ajustes { borde, zoom: 0.97, aspecto: Some(a), ..otras::principal() });
+            let mut b = Barra::nueva(&t.ctx);
+            let mut l = eframe::Lamina::nueva(0, 1).unwrap();
+            let vertical = matches!(borde, Borde::Izquierda | Borde::Derecha);
+            let tam = if vertical { (330, 1080) } else { (1920, 330) };
+            for i in 0..40 {
+                b.transparencia = true;
+                let en = match borde {
+                    _ if !encima || i < 12 => None,
+                    Borde::Izquierda => Some(pos2(38.0, 440.0)),
+                    _ => None,
+                };
+                let events = en.map(egui::Event::PointerMoved).into_iter().collect();
+                t.dibujar(&mut l, (0, 0), tam, egui::RawInput { events, ..Default::default() }, |ctx| {
+                    eframe::App::update(&mut b, ctx, &mut eframe::Frame::default());
+                });
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            foto(&l, &format!("barra-{n}"));
+            // Al irse soltaría lo que lleva la de verdad.
+            std::mem::forget(b);
+        }
+    }
+
+    /// Lo mismo con los diseños de siempre: para comparar una versión con otra, en `DONDE`. No enseña ninguna ventana, y no toca la que haya puesta: se dibuja
+    /// como si fuera la de otra pantalla.
+    #[test]
+    #[ignore]
+    fn barra_de_antes_en_foto() {
+        use tema::{Aspecto, Diseno, Luz};
+        assert!(std::env::var("LOCALAPPDATA").unwrap().contains("casa"));
+        let _ = std::fs::create_dir_all(datos());
+        otras::de_prueba();
+        pantallas::en_pixeles();
+        DESENFOQUE_REAL.store(true, std::sync::atomic::Ordering::Relaxed);
+        let de = |d: Diseno| tema::TEMAS.iter().find(|t| t.1.diseno == d).unwrap().1;
+        let solo = std::env::var("SOLO").unwrap_or_default();
+        for (n, borde, a, encima) in [
+            ("v-original-izquierda", Borde::Izquierda, de(Diseno::Original), false),
+            ("v-original-derecha", Borde::Derecha, de(Diseno::Original), false),
+            ("v-original-abajo", Borde::Abajo, de(Diseno::Original), false),
+            ("v-original-arriba", Borde::Arriba, de(Diseno::Original), false),
+            ("v-original-izquierda-raton", Borde::Izquierda, de(Diseno::Original), true),
+            ("v-bloques-izquierda", Borde::Izquierda, de(Diseno::Bloques), false),
+            ("v-bloques-derecha", Borde::Derecha, de(Diseno::Bloques), false),
+            ("v-bloques-abajo", Borde::Abajo, de(Diseno::Bloques), false),
+            ("v-bloques-arriba", Borde::Arriba, de(Diseno::Bloques), false),
+            ("v-bloques-izquierda-raton", Borde::Izquierda, de(Diseno::Bloques), true),
+            ("v-pieza-izquierda", Borde::Izquierda, de(Diseno::Pieza), false),
+            ("v-pieza-derecha", Borde::Derecha, de(Diseno::Pieza), false),
+            ("v-pieza-abajo", Borde::Abajo, de(Diseno::Pieza), false),
+            ("v-pieza-arriba", Borde::Arriba, de(Diseno::Pieza), false),
+            ("v-pieza-izquierda-raton", Borde::Izquierda, de(Diseno::Pieza), true),
+            ("v-claro", Borde::Abajo, Aspecto { luz: Luz::Claro, ..de(Diseno::Bloques) }, false),
+            ("v-islas", Borde::Abajo, Aspecto { forma: Forma::Islas, ..de(Diseno::Bloques) }, false),
+        ] {
+            if !solo.is_empty() && !solo.split(',').any(|s| s == n) {
+                continue;
+            }
+            let mut t = eframe::Taller::default();
+            t.escala = 1.25;
+            poner_estilo(&t.ctx);
+            tema::fijar(a);
+            colores(&t.ctx);
+            guardar_todo(&Ajustes { borde, zoom: 0.97, aspecto: Some(a), ..otras::principal() });
+            let mut b = Barra::nueva(&t.ctx);
+            let mut l = eframe::Lamina::nueva(0, 1).unwrap();
+            let vertical = matches!(borde, Borde::Izquierda | Borde::Derecha);
+            let tam = if vertical { (330, 1080) } else { (1920, 330) };
+            for i in 0..40 {
+                b.transparencia = true;
+                let en = match borde {
+                    _ if !encima || i < 12 => None,
+                    Borde::Izquierda => Some(pos2(38.0, 440.0)),
+                    _ => None,
+                };
+                let events = en.map(egui::Event::PointerMoved).into_iter().collect();
+                t.dibujar(&mut l, (0, 0), tam, egui::RawInput { events, ..Default::default() }, |ctx| {
+                    eframe::App::update(&mut b, ctx, &mut eframe::Frame::default());
+                });
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            foto(&l, &format!("barra-{n}"));
+            // Al irse soltaría lo que lleva la de verdad.
+            std::mem::forget(b);
+        }
     }
 
     #[test]

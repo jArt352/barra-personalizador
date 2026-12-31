@@ -252,6 +252,8 @@ pub struct Lanzador {
     uso: Uso,
     /// Mientras se eligen fondos de pantalla.
     fondos: Option<Fondos>,
+    /// En «Ayaymama» se abre con unas pocas; aquí, si se han pedido todas.
+    todas: bool,
     /// Se ha escrito algo por la persona: el cursor va detrás.
     al_final: bool,
 }
@@ -267,6 +269,35 @@ fn ahora() -> u64 {
 /// Las apps en cuadrícula.
 const COLUMNAS: usize = 6;
 const CASILLA: f32 = 90.0;
+
+/// Las de la portada de «Ayaymama».
+const FAVORITAS: usize = 8;
+const POR_FAVORITAS: usize = 4;
+
+/// A dónde se va en la portada desde `k`, de `n`: las favoritas son dos filas de cuatro; las demás, una por fila.
+fn por_la_portada(k: usize, n: usize, (dx, dy): (i32, i32)) -> usize {
+    if n == 0 {
+        return 0;
+    }
+    let altas = n.min(FAVORITAS);
+    let mut k = k as i32 + dx;
+    k = k.rem_euclid(n as i32);
+    for _ in 0..dy.abs() {
+        let (fila, col) = (k / POR_FAVORITAS as i32, k % POR_FAVORITAS as i32);
+        let ultima = (altas as i32 - 1) / POR_FAVORITAS as i32;
+        k = match (k < altas as i32, dy > 0) {
+            (true, true) if fila < ultima => (k + POR_FAVORITAS as i32).min(altas as i32 - 1),
+            (true, true) if n > altas => altas as i32,
+            (true, false) if fila > 0 => k - POR_FAVORITAS as i32,
+            (true, _) => k,
+            (false, true) => (k + 1).min(n as i32 - 1),
+            (false, false) if k == altas as i32 => ultima * POR_FAVORITAS as i32,
+            (false, false) => k - 1,
+        };
+        let _ = col;
+    }
+    k as usize
+}
 
 /// Los fondos, en su propia cuadrícula.
 const POR_FILA: usize = 3;
@@ -336,6 +367,7 @@ impl Lanzador {
             seguro: None,
             uso: Uso::default(),
             fondos: None,
+            todas: false,
             al_final: false,
         }
     }
@@ -381,6 +413,94 @@ impl Lanzador {
     fn hay_tipos(&self) -> Vec<Categoria> {
         let v: Vec<_> = Categoria::TODAS.into_iter().filter(|c| self.tipos.contains(c)).collect();
         if crate::tema::bloques() && v.len() > 1 { v } else { vec![] }
+    }
+
+    /// Sin nada escrito, «Ayaymama» se abre con las favoritas y las últimas.
+    fn portada(&self) -> bool {
+        crate::tema::aya() && !self.todas && self.escrito.trim().is_empty()
+    }
+
+    /// Primero ocho favoritas, las de la barra y las más usadas; detrás, las tres últimas que no estén en la barra.
+    fn hallar_portada(&self) -> Vec<Hallado> {
+        let todas = buscador::buscar("", &self.apps, &self.ancladas, &self.uso, ahora());
+        let suya = |a: &Entrada| self.ancladas.iter().any(|x| x.ruta.eq_ignore_ascii_case(&a.ruta) || x.nombre.eq_ignore_ascii_case(&a.nombre));
+        let de = |h: &Hallado| if let Hallado::App(i) = h { self.apps.get(*i) } else { None };
+        let mut ultimas: Vec<_> = todas.iter().filter_map(|h| de(h).filter(|a| !suya(a)).and_then(|a| self.uso.cuando(&a.ruta)).map(|c| (c, h.clone()))).collect();
+        ultimas.sort_by_key(|x| std::cmp::Reverse(x.0));
+        ultimas.truncate(3);
+        // Con menos de ocho en total no hay nada que apartar.
+        if todas.len() < FAVORITAS + ultimas.len() {
+            return todas.into_iter().take(FAVORITAS).collect();
+        }
+        let mut v: Vec<_> = todas.into_iter().filter(|h| !ultimas.iter().any(|u| u.1 == *h)).take(FAVORITAS).collect();
+        v.extend(ultimas.into_iter().map(|x| x.1));
+        v
+    }
+
+    /// Las favoritas en dos filas y debajo las últimas. Devuelve si se ha pulsado una, y si se piden todas.
+    fn portada_ui(&mut self, ui: &mut egui::Ui, r: Rect, movido: bool, tex: &mut Texturas, ayudante: &mut Option<iconos::Ayudante>) -> (bool, bool) {
+        let (mut pulsada, mut todas) = (false, false);
+        let rotulo = |ui: &egui::Ui, y: f32, t: &str| ui.painter().text(pos2(r.left() + 8.0, y), Align2::LEFT_CENTER, t, fuerte(13.0), tinta_suave());
+        rotulo(ui, r.top() + 14.0, crate::di("Favoritas"));
+        let g = ui.painter().layout_no_wrap(crate::di("Ver todas").into(), fuerte(12.5), acento());
+        let boton = Rect::from_min_max(pos2(r.right() - g.size().x - 40.0, r.top()), pos2(r.right(), r.top() + 28.0));
+        let resp = ui.interact(boton, egui::Id::new("lanzador-todas"), Sense::click());
+        if resp.hovered() {
+            ui.painter().rect_filled(boton, crate::pluma::hoja(14), capa(1));
+        }
+        ui.painter().galley(pos2(boton.left() + 14.0, boton.center().y - g.size().y / 2.0), g, acento());
+        let c = pos2(boton.right() - 15.0, boton.center().y);
+        let raya = egui::Stroke::new(1.6f32, acento());
+        ui.painter().line_segment([c + vec2(-2.0, -4.0), c + vec2(2.0, 0.0)], raya);
+        ui.painter().line_segment([c + vec2(2.0, 0.0), c + vec2(-2.0, 4.0)], raya);
+        todas |= resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked();
+
+        let (n, ancho) = (self.hallados.len(), r.width() / POR_FAVORITAS as f32);
+        const ALTA: f32 = 98.0;
+        const BAJA: f32 = 48.0;
+        let abajo = r.top() + 34.0 + 2.0 * ALTA + 8.0;
+        if n > FAVORITAS {
+            rotulo(ui, abajo + 12.0, crate::di("Recientes"));
+        }
+        for k in 0..n {
+            let alta = k < FAVORITAS;
+            let caja = if alta {
+                Rect::from_min_size(pos2(r.left() + ancho * (k % POR_FAVORITAS) as f32, r.top() + 34.0 + ALTA * (k / POR_FAVORITAS) as f32), vec2(ancho, ALTA)).shrink(4.0)
+            } else {
+                Rect::from_min_size(pos2(r.left(), abajo + 28.0 + BAJA * (k - FAVORITAS) as f32), vec2(r.width(), BAJA)).shrink2(vec2(4.0, 2.0))
+            };
+            let resp = ui.interact(caja, egui::Id::new(("portada", k)), Sense::click());
+            if resp.hovered() && movido {
+                self.marcado = k;
+            }
+            let Hallado::App(i) = &self.hallados[k] else { continue };
+            let a = &self.apps[*i];
+            let p = ui.painter();
+            if self.marcado == k {
+                p.rect_filled(caja, crate::pluma::hoja(if alta { 20 } else { 16 }), capa(2));
+                p.rect_stroke(caja, crate::pluma::hoja(if alta { 20 } else { 16 }), egui::Stroke::new(1.0f32, acento().gamma_multiply(0.55)), egui::StrokeKind::Inside);
+            }
+            pedir_icono(a, tex, ayudante);
+            if alta {
+                app_ui(p, a, tex, Rect::from_center_size(caja.center_top() + vec2(0.0, 35.0), vec2(46.0, 46.0)));
+                let g = crate::tablero::recortado(ui, &a.nombre, 12.5, tinta(), caja.width() - 12.0);
+                p.galley(pos2(caja.center().x - g.size().x / 2.0, caja.bottom() - 25.0), g, tinta());
+            } else {
+                app_ui(p, a, tex, Rect::from_center_size(pos2(caja.left() + 28.0, caja.center().y), vec2(30.0, 30.0)));
+                let tipo = p.layout_no_wrap(self.tipos.get(*i).map_or("", |c| c.nombre()).into(), FontId::proportional(12.0), tinta_suave());
+                let g = crate::tablero::recortado(ui, &a.nombre, 14.0, tinta(), caja.width() - 84.0 - tipo.size().x);
+                p.galley(pos2(caja.left() + 56.0, caja.center().y - g.size().y / 2.0), g, tinta());
+                p.galley(pos2(caja.right() - 14.0 - tipo.size().x, caja.center().y - tipo.size().y / 2.0), tipo, tinta_suave());
+            }
+            pulsada |= {
+                let si = resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked();
+                if si {
+                    self.marcado = k;
+                }
+                si
+            };
+        }
+        (pulsada, todas)
     }
 
     /// La fila de los tipos. Dice cuál se ha pulsado.
@@ -499,7 +619,9 @@ impl Lanzador {
     ) -> Option<Elegido> {
         // Las teclas de moverse se toman antes de que las vea la caja de texto.
         let (mut paso, mut intro) = (0i32, false);
-        let tipos = if self.escrito.trim().is_empty() { self.hay_tipos() } else { vec![] };
+        let mut portada = self.portada();
+        let mut en_portada = (0i32, 0i32);
+        let tipos = if self.escrito.trim().is_empty() && !portada { self.hay_tipos() } else { vec![] };
         // Sin nada escrito, las apps van en cuadrícula.
         let mut de_fondos = buscador::pide_fondos(&self.escrito);
         let columnas = if de_fondos.is_some() { POR_FILA } else if self.escrito.trim().is_empty() { COLUMNAS } else { 1 };
@@ -511,6 +633,11 @@ impl Lanzador {
                 let ahora = self.tipo.and_then(|c| tipos.iter().position(|x| *x == c)).map_or(0, |i| i + 1);
                 self.tipo = ((ahora + salto) % (tipos.len() + 1)).checked_sub(1).map(|i| tipos[i]);
                 self.buscado = None;
+            }
+            if portada {
+                let k = |i: &mut egui::InputState, k| i.count_and_consume_key(n, k) as i32;
+                en_portada.1 = k(i, Key::ArrowDown) - k(i, Key::ArrowUp);
+                en_portada.0 = k(i, Key::ArrowRight) - k(i, Key::ArrowLeft) + k(i, Key::Tab) - i.count_and_consume_key(Modifiers::SHIFT, Key::Tab) as i32;
             }
             paso += columnas as i32 * i.count_and_consume_key(n, Key::ArrowDown) as i32 + i.count_and_consume_key(n, Key::Tab) as i32;
             paso -= columnas as i32 * i.count_and_consume_key(n, Key::ArrowUp) as i32 + i.count_and_consume_key(Modifiers::SHIFT, Key::Tab) as i32;
@@ -532,7 +659,11 @@ impl Lanzador {
             // ---- donde se escribe
             let alto_caja = 70.0;
             let campo = Rect::from_min_max(r.min + vec2(16.0, 16.0), pos2(r.right() - 16.0, r.top() + 62.0));
-            ui.painter().rect_filled(campo, CornerRadius::same(23), capa(1));
+            let aya = crate::tema::aya();
+            ui.painter().rect_filled(campo, if aya { crate::pluma::hoja(20) } else { CornerRadius::same(23) }, capa(1));
+            if aya {
+                ui.painter().rect_stroke(campo, crate::pluma::hoja(20), egui::Stroke::new(1.5f32, acento().gamma_multiply(0.75)), egui::StrokeKind::Inside);
+            }
             let (lupa, letra) = dibujo('\u{E721}');
             ui.painter().text(pos2(campo.left() + 24.0, campo.center().y), Align2::CENTER_CENTER, lupa, FontId::new(16.0, letra), acento());
             let caja = Rect::from_min_max(campo.min + vec2(46.0, 7.0), campo.max - vec2(18.0, 5.0));
@@ -563,8 +694,10 @@ impl Lanzador {
                 arriba = fila.bottom() + 8.0;
             }
             if self.buscado.as_deref() != Some(&self.escrito) {
-                self.hallados = buscador::buscar(&self.escrito, &self.apps, &self.ancladas, &self.uso, ahora());
-                if let Some(c) = self.tipo.filter(|_| self.escrito.trim().is_empty() && !self.hay_tipos().is_empty()) {
+                // Se acaba de escribir, o de borrar.
+                portada = self.portada();
+                self.hallados = if portada { self.hallar_portada() } else { buscador::buscar(&self.escrito, &self.apps, &self.ancladas, &self.uso, ahora()) };
+                if let Some(c) = self.tipo.filter(|_| !portada && self.escrito.trim().is_empty() && !self.hay_tipos().is_empty()) {
                     self.hallados.retain(|h| matches!(h, Hallado::App(i) if self.tipos.get(*i) == Some(&c)));
                 }
                 self.buscado = Some(self.escrito.clone());
@@ -587,6 +720,10 @@ impl Lanzador {
                 (self.seguir, self.seguro) = (true, None);
             }
 
+            if portada && en_portada != (0, 0) {
+                self.marcado = por_la_portada(self.marcado, n, en_portada);
+            }
+
             // ---- lo que sale
             let pie = 52.0;
             // El alto de cada fila: una app por casilla, o un resultado por línea.
@@ -606,7 +743,18 @@ impl Lanzador {
                 zona = zona.vertical_scroll_offset(antes.min(a).max(b).max(0.0));
             }
             let movido = ctx.input(|i| i.pointer.delta() != egui::Vec2::ZERO);
-            zona.id_salt("lanzador-lista").show_rows(&mut hijo, alto_fila, n.div_ceil(columnas), |ui, rango| {
+            if portada {
+                let donde = Rect::from_min_max(pos2(r.left() + 16.0, arriba), pos2(r.right() - 16.0, r.bottom() - pie));
+                let (una, todas) = self.portada_ui(ui, donde, movido, tex, ayudante);
+                if una {
+                    elegido = Some(());
+                }
+                if todas {
+                    (self.todas, self.buscado) = (true, None);
+                    ctx.request_repaint();
+                }
+            }
+            zona.id_salt("lanzador-lista").show_rows(&mut hijo, alto_fila, if portada { 0 } else { n.div_ceil(columnas) }, |ui, rango| {
                 if let Some(q) = &mut self.fondos {
                     for f in rango {
                         let (fila, _) = ui.allocate_exact_size(vec2(ui.available_width() - 8.0, alto_fila), Sense::hover());
@@ -729,7 +877,7 @@ impl Lanzador {
                 let resp = ui.interact(z, egui::Id::new(("lanzador-boton", nombre)), Sense::click());
                 let (c, letra) = dibujo(c);
                 let p = ui.painter();
-                p.circle_filled(z.center(), 19.0, capa(if resp.hovered() { 3 } else { 1 }));
+                p.rect_filled(z, if aya { crate::pluma::hoja(14) } else { CornerRadius::same(19) }, capa(if resp.hovered() { 3 } else { 1 }));
                 p.text(z.center(), Align2::CENTER_CENTER, c, FontId::new(15.0, letra), tinta());
                 if resp.on_hover_text(nombre).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                     match orden {
@@ -748,7 +896,21 @@ impl Lanzador {
                 _ if atajo_ocupado() => crate::di("Otro programa usa el atajo"),
                 a => a.nombre(),
             };
-            p.text(pos2(r.left() + 24.0, y), Align2::LEFT_CENTER, t, FontId::proportional(12.5), tinta_suave());
+            if portada {
+                let z = Rect::from_center_size(pos2(r.left() + 16.0 + 19.0, y), vec2(38.0, 38.0));
+                crate::pluma::brasa(p, z, 14, false);
+                crate::pluma::ave(p, z.center(), 28.0, Color32::WHITE);
+                // SAFETY: solo lee la hora.
+                let hora = unsafe { ::windows::Win32::System::SystemInformation::GetLocalTime() }.wHour;
+                let t = match hora {
+                    5..=11 => crate::di("Buenos días"),
+                    12..=18 => crate::di("Buenas tardes"),
+                    _ => crate::di("Buenas noches"),
+                };
+                p.text(pos2(z.right() + 12.0, y), Align2::LEFT_CENTER, t, fuerte(14.0), tinta());
+            } else {
+                p.text(pos2(r.left() + 24.0, y), Align2::LEFT_CENTER, t, FontId::proportional(12.5), tinta_suave());
+            }
             self.mov.mover(ui.ctx(), ui.layer_id(), sitio);
         });
         if let Some(o) = orden_directa {
@@ -856,6 +1018,60 @@ mod pruebas {
         assert_eq!(pulsar(&[sube, (0x41, true, false, false), (0x41, false, true, false)]), [false; 3]);
         // Tras Windows + L no llega a verse que se suelta: la siguiente vez funciona.
         assert_eq!(pulsar(&[baja, (0x4C, true, false, false), baja, sube]), [false, false, false, true]);
+    }
+
+    #[test]
+    fn por_la_portada_se_llega_a_todas() {
+        // Ocho favoritas y tres últimas.
+        assert_eq!(por_la_portada(1, 11, (0, 1)), 5);
+        assert_eq!(por_la_portada(5, 11, (0, 1)), 8);
+        assert_eq!(por_la_portada(8, 11, (0, 5)), 10);
+        assert_eq!(por_la_portada(8, 11, (0, -1)), 4);
+        assert_eq!(por_la_portada(10, 11, (1, 0)), 0);
+        assert_eq!(por_la_portada(0, 11, (-1, 0)), 10);
+        // Con pocas no se sale de ellas.
+        for n in 0..12 {
+            for k in 0..n.max(1) {
+                for d in [(1, 0), (-1, 0), (0, 1), (0, -1), (0, 9), (0, -9)] {
+                    assert!(por_la_portada(k, n, d) < n.max(1), "{k} de {n}");
+                }
+            }
+        }
+    }
+
+    /// La portada de «Ayaymama», en `DONDE`.
+    #[test]
+    #[ignore]
+    fn portada_en_fotos() {
+        assert!(std::env::var("LOCALAPPDATA").unwrap().contains("casa"));
+        let aya = crate::tema::TEMAS.iter().find(|t| t.0 == "Ayaymama").unwrap().1;
+        for (nombre, luz) in [("", crate::tema::Luz::Oscuro), ("-claro", crate::tema::Luz::Claro)] {
+            let mut t = eframe::Taller::default();
+            t.escala = 1.25;
+            crate::poner_estilo(&t.ctx);
+            crate::tema::fijar(crate::tema::Aspecto { luz, ..aya });
+            crate::colores(&t.ctx);
+            let mon = Rect::from_min_size(pos2(0.0, 0.0), vec2(1536.0, 864.0));
+            let s = Lanzador::sitio(crate::Borde::Izquierda, Rect::from_min_size(pos2(0.0, 0.0), vec2(56.0, 864.0)), mon);
+            let mut l = Lanzador::nuevo();
+            let apps: Vec<_> = ["Explorador de archivos", "Brave", "Claude", "Spotify", "ChatGPT", "Opera", "Visual Studio Code", "Blender", "Calculadora", "Paint", "Unity Hub", "Bloc de notas"].iter().map(|n| Entrada::nueva(n.to_string(), format!("{n}.lnk"))).collect();
+            l.alternar(apps.clone(), apps[..5].to_vec());
+            l.uso = Uso::default();
+            for (k, a) in apps.iter().enumerate().skip(8) {
+                l.uso.apuntar(&a.ruta, ahora() - 60 * 86_400 - k as u64);
+            }
+            let mut h = eframe::Lamina::nueva(0, 1).unwrap();
+            for i in 0..34 {
+                let events = if i == 25 { vec![egui::Event::Key { key: Key::ArrowDown, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }] } else { vec![] };
+                t.dibujar(&mut h, (0, 0), ((s.tam.x * 1.25) as i32, (s.tam.y * 1.25) as i32), egui::RawInput { events, ..Default::default() }, |ctx| {
+                    l.dentro(ctx, &s, Atajo::Ninguno, true, &mut HashMap::new(), &mut None);
+                    crate::revisa(ctx, "portada");
+                });
+                std::thread::sleep(std::time::Duration::from_millis(12));
+            }
+            assert_eq!((l.marcado, l.hallados.len()), (4, 11));
+            crate::foto(&h, &format!("portada{nombre}"));
+        }
     }
 
     #[test]

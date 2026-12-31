@@ -122,8 +122,9 @@ impl Rapidos {
     }
 
     pub fn alto(&self) -> f32 {
-        let n = tomar(&self.leido).brillos.as_ref().map_or(1, |b| b.len().max(1));
-        610.0 + 66.0 * (n - 1) as f32
+        let n = tomar(&self.leido).brillos.as_ref().map_or(1, |b| b.len());
+        // Sin ninguno queda una línea que lo dice, y ahí los deslizadores altos necesitan algo más de sitio.
+        610.0 + 66.0 * n.saturating_sub(1) as f32 + if n == 0 && crate::tema::aya() { 10.0 } else { 0.0 }
     }
 
     pub fn empezar(&mut self, minutos: u32) {
@@ -600,9 +601,22 @@ impl Rapidos {
         let v = v.unwrap_or_default();
         for (i, b) in v.iter().enumerate() {
             let nombre = if v.len() == 1 { crate::di("Brillo").into() } else { crate::frase!("Brillo · {}", b.nombre) };
-            rotulo(ui, &nombre, &format!("{} %", (b.valor * 100.0).round() as i32));
             let mut x = b.valor;
-            let (cambio, suelto) = ui.push_id(("brillo", i), |ui| deslizador(ui, &mut x, ui.available_width())).inner;
+            let (cambio, suelto) = ui
+                .push_id(("brillo", i), |ui| {
+                    if crate::tema::aya() {
+                        let (r, cambio, suelto) = crate::pluma::deslizador(ui, &mut x, ui.available_width(), GRUESO);
+                        glifo(ui.painter(), r.left_center() + vec2(24.0, 0.0), '\u{E706}', 17.0, Color32::WHITE);
+                        if v.len() > 1 {
+                            ui.painter().galley(r.left_center() + vec2(44.0, -9.0), crate::tablero::recortado(ui, &b.nombre, 12.5, tinta(), r.width() - 110.0), tinta());
+                        }
+                        cuanto(ui, r, x);
+                        return (cambio, suelto);
+                    }
+                    rotulo(ui, &nombre, &format!("{} %", (b.valor * 100.0).round() as i32));
+                    deslizador(ui, &mut x, ui.available_width())
+                })
+                .inner;
             if cambio {
                 if let Some(q) = tomar(&self.leido).brillos.as_mut().and_then(|v| v.get_mut(i)) {
                     q.valor = x;
@@ -625,9 +639,29 @@ impl Rapidos {
                 (self.pagina, self.mirado) = (Pagina::Mezclador, None);
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(egui::RichText::new(format!("{} %", (st.volumen * 100.0).round() as i32)).font(FontId::proportional(13.0)).color(tinta_suave()));
+                if !crate::tema::aya() {
+                    ui.label(egui::RichText::new(format!("{} %", (st.volumen * 100.0).round() as i32)).font(FontId::proportional(13.0)).color(tinta_suave()));
+                }
             });
         });
+        if crate::tema::aya() {
+            let mut v = st.volumen;
+            let (r, cambio, _) = crate::pluma::deslizador(ui, &mut v, ui.available_width(), GRUESO);
+            // Encima de lo lleno, el botón de silenciar.
+            let c = r.left_center() + vec2(24.0, 0.0);
+            let resp = ui.interact(Rect::from_center_size(c, vec2(40.0, GRUESO)), Id::new("silencio"), Sense::click());
+            if resp.hovered() {
+                ui.painter().circle_filled(c, 15.0, Color32::from_white_alpha(20));
+            }
+            icono_volumen(ui.painter(), c, st.volumen, st.silencio, Color32::WHITE);
+            cuanto(ui, r, v);
+            if resp.clicked() {
+                *pedido = Some(Pedido::Silencio);
+            } else if cambio && !resp.is_pointer_button_down_on() {
+                *pedido = Some(Pedido::Volumen(v));
+            }
+            return;
+        }
         ui.horizontal(|ui| {
             let (rc, resp) = ui.allocate_exact_size(vec2(34.0, 28.0), Sense::click());
             if resp.hovered() {
@@ -669,7 +703,7 @@ impl Rapidos {
                 (_, s) => capa(if s { 2 } else { 1 }),
             };
             let p = ui.painter();
-            p.rect_filled(r, CornerRadius::same(20), fondo);
+            p.rect_filled(r, if crate::tema::aya() { crate::pluma::hoja(16) } else { CornerRadius::same(20) }, fondo);
             p.text(r.center(), Align2::CENTER_CENTER, dibujo, FontId::new(17.0, FontFamily::Name("iconos".into())), tinta());
             if avisa {
                 dicho = Some(crate::frase!("Pulsa otra vez: {}", nombre.to_lowercase()));
@@ -717,6 +751,14 @@ fn fila_vpn(ui: &mut Ui, nombre: &str, sub: &str, dentro: bool, se_pulsa: bool) 
     se_pulsa && resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
 
+/// Lo que miden de alto el brillo y el volumen en «Ayaymama».
+const GRUESO: f32 = 40.0;
+
+/// El tanto por ciento, al final de un deslizador grueso. Sobre lo lleno, en blanco.
+fn cuanto(ui: &Ui, r: Rect, v: f32) {
+    ui.painter().text(r.right_center() - vec2(14.0, 0.0), Align2::RIGHT_CENTER, format!("{}", (v * 100.0).round() as i32), fuerte(13.0), if v > 0.86 { Color32::WHITE } else { tinta() });
+}
+
 fn rotulo(ui: &mut Ui, izq: &str, der: &str) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
     ui.painter().text(r.left_center(), Align2::LEFT_CENTER, izq, FontId::proportional(13.0), tinta_suave());
@@ -731,15 +773,25 @@ fn ficha(ui: &mut Ui, ancho: f32, dibujo: char, titulo: &str, sub: &str, activa:
     let sobre_otra = otra.as_ref().is_some_and(|o| o.hovered());
     let sobre = resp.hovered() && !sobre_otra;
     let p = ui.painter();
+    let aya = crate::tema::aya();
     let fondo = if activa { suave() } else { capa(if sobre { 2 } else { 1 }) };
-    p.rect_filled(rc, CornerRadius::same(18), fondo);
-    if activa && sobre {
+    if aya && activa {
+        crate::pluma::brasa(p, rc, 18, sobre);
+    } else {
+        p.rect_filled(rc, crate::pluma::hoja(18), fondo);
+    }
+    if activa && sobre && !aya {
         p.rect_filled(rc, CornerRadius::same(18), blanco(10));
     }
     let c = rc.left_center() + vec2(27.0, 0.0);
-    p.circle_filled(c, 17.0, if activa { acento() } else { capa(if sobre { 3 } else { 2 }) });
-    glifo(p, c, dibujo, 16.0, if activa { sobre_acento() } else { tinta() });
-    let (t1, t2) = if activa { (sobre_suave(), sobre_suave().gamma_multiply(0.75)) } else { (tinta(), tinta_suave()) };
+    let (redondel, dentro) = match (activa, aya) {
+        (true, true) => (Color32::from_white_alpha(40), Color32::WHITE),
+        (true, false) => (acento(), sobre_acento()),
+        _ => (capa(if sobre { 3 } else { 2 }), tinta()),
+    };
+    p.circle_filled(c, 17.0, redondel);
+    glifo(p, c, dibujo, 16.0, dentro);
+    let (t1, t2) = if activa && aya { (Color32::WHITE, Color32::from_white_alpha(200)) } else if activa { (sobre_suave(), sobre_suave().gamma_multiply(0.75)) } else { (tinta(), tinta_suave()) };
     let cabe = ancho - 62.0 - if flecha { 24.0 } else { 0.0 };
     p.text(rc.left_center() + vec2(52.0, -8.5), Align2::LEFT_CENTER, titulo, fuerte(13.0), t1);
     p.galley(rc.left_center() + vec2(52.0, 1.5), crate::tablero::recortado(ui, sub, 11.5, t2, cabe), t2);
@@ -748,7 +800,7 @@ fn ficha(ui: &mut Ui, ancho: f32, dibujo: char, titulo: &str, sub: &str, activa:
         if sobre_otra {
             p.circle_filled(c, 13.0, blanco(30));
         }
-        let t = Stroke::new(1.6f32, if sobre_otra { tinta_viva() } else { tinta() });
+        let t = Stroke::new(1.6f32, if aya && activa { Color32::WHITE } else if sobre_otra { tinta_viva() } else { tinta() });
         p.line_segment([c + vec2(-2.0, -4.5), c + vec2(2.5, 0.0)], t);
         p.line_segment([c + vec2(2.5, 0.0), c + vec2(-2.0, 4.5)], t);
     }
@@ -798,8 +850,9 @@ mod pruebas {
         let u = |n: &str, p, w| Vpn::de_prueba(n, p, w);
         let muchas = vec![u("Oficina", Paso::Dentro, true), u("Casa", Paso::Entrando, true), u("Universidad", Paso::Fuera, true), u("Una VPN con un nombre larguísimo que no cabe de ninguna manera", Paso::Fuera, true), u("Otra", Paso::Fuera, true), u("Red del equipo", Paso::Dentro, false)];
         let solo_otra = vec![u("Red del equipo", Paso::Dentro, false)];
-        for claro in [false, true] {
-            crate::tema::usar(crate::tema::Aspecto { luz: if claro { crate::tema::Luz::Claro } else { crate::tema::Luz::Oscuro }, ..Default::default() });
+        let aya = crate::tema::TEMAS.iter().find(|t| t.0 == "Ayaymama").unwrap().1;
+        for (claro, base, dice) in [(false, Default::default(), ""), (true, Default::default(), ""), (false, aya, "-aya"), (true, aya, "-aya"), (false, aya, "-aya-sin-brillo")] {
+            crate::tema::usar(crate::tema::Aspecto { luz: if claro { crate::tema::Luz::Claro } else { crate::tema::Luz::Oscuro }, ..base });
             for (n, pagina, v) in [("panel", Pagina::Inicio, &muchas), ("panel-sin", Pagina::Inicio, &vec![]), ("lista", Pagina::Vpn, &muchas), ("vacia", Pagina::Vpn, &vec![]), ("otra", Pagina::Vpn, &solo_otra)] {
                 let mut taller = eframe::Taller::default();
                 crate::poner_estilo(&taller.ctx);
@@ -809,7 +862,7 @@ mod pruebas {
                 {
                     let mut g = tomar(&r.leido);
                     (g.wifi, g.bluetooth, g.vpn) = (Some(true), Some(true), Some(v.clone()));
-                    g.brillos = Some(vec![]);
+                    g.brillos = Some(if dice.is_empty() || dice.ends_with("brillo") { vec![] } else { vec![sistema::Brillo::de_prueba(0.72)] });
                     g.fallos = vec![("Universidad".into(), Fallo::Pide), ("Otra".into(), Fallo::NoContesta)];
                 }
                 let st = Estado { wifi: Some(80), ssid: Some("Mi casa".into()), bateria: Some(70), vpn: (v.len() > 1).then(|| "Oficina".into()), ..Default::default() };
@@ -833,7 +886,7 @@ mod pruebas {
                         });
                     });
                 }
-                crate::foto(&l, &format!("vpn-{n}{}", if claro { "-claro" } else { "" }));
+                crate::foto(&l, &format!("vpn-{n}{dice}{}", if claro { "-claro" } else { "" }));
             }
         }
     }

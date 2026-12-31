@@ -55,6 +55,13 @@ pub fn anclados_de(clave: &str) -> PathBuf {
     datos().join(format!("barra-{}-programas.json", huella(clave)))
 }
 
+/// Como si fuera la de una pantalla que no existe: no hay ninguna ventana que se llame como ella.
+#[cfg(test)]
+pub fn de_prueba() {
+    mirar(Some("de prueba".into()));
+    SOY.store(true, Ordering::Relaxed);
+}
+
 pub fn titulo() -> String {
     const PRINCIPAL: &str = "Personalizador Dock";
     match cual().filter(|_| soy()) {

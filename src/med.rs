@@ -204,7 +204,7 @@ pub fn resaltar() -> bool {
 
 /// Cuánto crece el icono bajo el cursor.
 pub fn escala_max() -> f32 {
-    escala_de(raton(), segun(1.55, 1.5, 1.18), segun(1.18, 1.18, 1.09))
+    escala_de(raton(), segun(1.55, 1.5, 1.18, 1.30), segun(1.18, 1.18, 1.09, 1.12))
 }
 
 fn escala_de(raton: u8, ampliar: f32, suave: f32) -> f32 {
@@ -215,18 +215,18 @@ fn escala_de(raton: u8, ampliar: f32, suave: f32) -> f32 {
     }
 }
 
-fn segun(original: f32, bloques: f32, pieza: f32) -> f32 {
-    if tema::pieza() { pieza } else if tema::bloques() { bloques } else { original }
+fn segun(original: f32, bloques: f32, pieza: f32, aya: f32) -> f32 {
+    if tema::aya() { aya } else if tema::pieza() { pieza } else if tema::bloques() { bloques } else { original }
 }
 
 /// Un icono en reposo.
 pub fn base() -> f32 {
-    segun(46.0, 36.0, 28.0) * TAMANO.load(Relaxed) as f32 / 100.0
+    segun(46.0, 36.0, 28.0, 39.0) * TAMANO.load(Relaxed) as f32 / 100.0
 }
 
 /// Entre iconos.
 pub fn hueco() -> f32 {
-    segun(6.0, 9.0, 10.0)
+    segun(6.0, 9.0, 10.0, 9.0)
 }
 
 /// Relleno del panel: lo que dejan los iconos.
@@ -236,27 +236,44 @@ pub fn margen() -> f32 {
 
 /// Lo que mide la barra de ancho.
 pub fn panel() -> f32 {
-    segun(68.0, 56.0, 46.0)
+    segun(68.0, 56.0, 46.0, 62.0)
 }
 
 /// A qué distancia sigue creciendo el vecino.
 pub fn alcance() -> f32 {
-    segun(92.0, 74.0, 58.0)
+    segun(92.0, 74.0, 58.0, 70.0)
 }
 
 /// Largo que ocupa el reloj.
 pub fn reloj() -> f32 {
-    segun(64.0, 72.0, 68.0) + RELOJ.load(Relaxed) as f32
+    segun(64.0, 72.0, 68.0, 72.0) + RELOJ.load(Relaxed) as f32
 }
 
 /// Esquinas del panel.
 pub fn radio() -> u8 {
-    (segun(20.0, 18.0, 16.0) * tema::actual().esquinas as f32 / 100.0).round() as u8
+    (segun(20.0, 18.0, 16.0, 24.0) * tema::actual().esquinas as f32 / 100.0).round() as u8
 }
 
 /// Franja con el asa de puntitos.
 pub fn asa() -> f32 {
-    segun(15.0, 12.0, 12.0)
+    segun(15.0, 12.0, 12.0, if punta() > 0.0 { 24.0 } else { 12.0 })
+}
+
+/// En «Ayaymama», lo que mide el corte entre dos piezas y lo que dejan en medio.
+pub const CORTE: f32 = 24.0;
+
+pub fn rendija() -> f32 {
+    if tema::actual().forma == tema::Forma::Islas { 10.0 } else { 5.0 }
+}
+
+/// Lo que miden sus puntas: de lado a lado de la pantalla no lleva.
+pub fn punta() -> f32 {
+    if tema::aya() && tema::actual().forma != tema::Forma::Completa { 30.0 } else { 0.0 }
+}
+
+/// El sitio del corte que separa el botón de inicio de los programas.
+pub fn salto() -> f32 {
+    if tema::aya() { 28.0 } else { 0.0 }
 }
 
 #[cfg(test)]

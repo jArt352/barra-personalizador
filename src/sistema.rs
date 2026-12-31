@@ -285,6 +285,13 @@ pub struct Brillo {
     externa: Option<isize>,
 }
 
+#[cfg(test)]
+impl Brillo {
+    pub fn de_prueba(valor: f32) -> Self {
+        Brillo { nombre: "Portátil".into(), valor, externa: None }
+    }
+}
+
 /// Hace algo con el monitor que hay al otro lado del cable.
 fn con_monitor<R>(m: isize, f: impl Fn(windows::Win32::Foundation::HANDLE) -> Option<R>) -> Option<R> {
     use windows::Win32::Devices::Display::{DestroyPhysicalMonitors, GetNumberOfPhysicalMonitorsFromHMONITOR, GetPhysicalMonitorsFromHMONITOR, PHYSICAL_MONITOR};

@@ -19,6 +19,7 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 pub type Result<T = (), E = Error> = std::result::Result<T, E>;
 
 /// Lo que se pasa a [`App::update`]. No lleva nada: existe para mantener la firma.
+#[derive(Default)]
 pub struct Frame(());
 
 pub struct CreationContext {

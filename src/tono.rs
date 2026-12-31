@@ -210,6 +210,13 @@ pub fn segundo() -> Color32 {
     vivo(segundo_de(puesto(), &mia()))
 }
 
+/// El acento como degradado, de lo hondo a lo vivo: encima va texto blanco.
+pub fn brasa() -> (Color32, Color32) {
+    let (_, c, h) = a_lch(acento());
+    // Con más viveza que el acento, que se aclara para leerse sobre lo oscuro; lo que no cabe se queda en su límite.
+    (de_lch(0.38, c * 1.75, h), de_lch(0.60, c * 1.85, h + 0.05))
+}
+
 /// Lo que se escribe encima del acento.
 pub fn sobre_acento() -> Color32 {
     if claro() { Color32::WHITE } else { Color32::from_rgb(16, 20, 30) }

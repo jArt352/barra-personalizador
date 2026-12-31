@@ -2,13 +2,17 @@
 //! las esquinas fundidas; con la barra flotante son piezas sueltas que aparecen poco a poco.
 
 use crate::tono::capa;
-use crate::{aire, filo, med, tema, vidrio_con, Borde};
+use crate::{aire, filo, med, pluma, tema, tinta, vidrio_con, Borde};
 use eframe::egui::emath::TSTransform;
 use eframe::egui::{self, pos2, vec2, Context, CornerRadius, LayerId, Painter, Pos2, Rect, Vec2};
 use std::time::Instant;
 
 /// Radio de las esquinas, también de las que se funden con la barra.
 pub const RADIO: f32 = 18.0;
+/// El de las piezas sueltas: en «Ayaymama», más amplio, con una esquina casi en punta.
+fn suelta() -> f32 {
+    if tema::aya() { 30.0 } else { RADIO }
+}
 const ABRE: f32 = 0.19;
 const CIERRA: f32 = 0.12;
 
@@ -78,13 +82,14 @@ impl Sitio {
 
     /// El radio con que se recorta la ventana.
     pub fn recorte(&self) -> f32 {
-        if self.unido { 0.0 } else { RADIO }
+        if self.unido { 0.0 } else { suelta() }
     }
 
     pub fn pintar(&self, p: &Painter) {
         let (r, n) = (self.dentro, RADIO as u8);
         if !self.unido {
-            return vidrio_con(p, r, n);
+            vidrio_con(p, r, suelta() as u8);
+            return self.marca(p);
         }
         // `u`, a lo largo del borde; `v`, hacia fuera de la barra. Las dos esquinas que tocan la barra.
         let (e, v, puntas) = match self.borde {
@@ -109,6 +114,15 @@ impl Sitio {
         if tema::pieza() {
             let ancho = 1.0 / p.ctx().pixels_per_point();
             p.add(egui::Shape::line(contorno(puntas[0].0, puntas[1].0, puntas[1].1, v, self.hondo(), ancho / 2.0, self.rincon.is_some()), egui::Stroke::new(ancho, filo())));
+        }
+    }
+
+    /// En «Ayaymama», el ave muy tenue en el fondo de los paneles altos.
+    fn marca(&self, p: &Painter) {
+        let r = self.dentro;
+        if tema::aya() && r.height() > 400.0 {
+            let alto = r.height() * 0.62;
+            pluma::ave(&p.with_clip_rect(r.shrink(2.0)), pos2(r.right() - alto * 0.17, r.bottom() - alto * 0.42), alto, tinta().gamma_multiply(if tema::claro() { 0.05 } else { 0.035 }));
         }
     }
 

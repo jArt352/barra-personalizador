@@ -345,6 +345,9 @@ pub fn barrita(p: &Painter, r: Rect, a: &Aspecto, borde: Borde) {
             Borde::Abajo => Rect::from_min_max(pos2(r.center().x + a0, r.bottom() - c1), pos2(r.center().x + a1, r.bottom() - c0)),
         }
     };
+    if a.diseno == Diseno::Ayaymama {
+        return aya_en_pequeno(p, a, (-largo / 2.0, largo / 2.0), vertical, &caja);
+    }
     let opaco = match a.material {
         Material::Cristal => 0.80,
         Material::Solido => 1.0,
@@ -380,6 +383,38 @@ pub fn barrita(p: &Painter, r: Rect, a: &Aspecto, borde: Borde) {
     let c = (corte2 + m) / 2.0;
     let l = caja(c - 4.0, c + 4.0).shrink2(if vertical { vec2(3.5, 2.5) } else { vec2(0.0, 5.0) });
     p.rect_filled(l, CornerRadius::same(1), texto);
+}
+
+/// La de «Ayaymama»: cuatro piezas en S, la primera del color que resalta.
+fn aya_en_pequeno(p: &Painter, a: &Aspecto, (ini, fin): (f32, f32), vertical: bool, caja: &dyn Fn(f32, f32) -> Rect) {
+    use crate::pluma::{ojo, Pluma};
+    let ((panel, tono, _), claro) = (tono::muestra(a), tema::sera_claro(a.luz));
+    let (r, u) = (caja(ini, fin), if vertical { vec2(0.0, 1.0) } else { vec2(1.0, 0.0) });
+    // El lado de dentro es el que mira al centro de la pantalla: aquí basta con que sea siempre el mismo.
+    let (v, ancho) = if vertical { (vec2(1.0, 0.0), r.width()) } else { (vec2(0.0, -1.0), r.height()) };
+    let o = if vertical { pos2(r.left(), r.center().y) } else { pos2(r.center().x, r.bottom()) };
+    let base = Pluma { o, u, v, a0: 0.0, a1: 0.0, d0: 0.0, d1: 0.0, c0: 0.0, c1: ancho, r0: (0.0, 0.0), r1: (0.0, 0.0) };
+    let l = fin - ini;
+    let cortes = [ini + l * 0.23, ini + l * 0.65, ini + l * 0.82];
+    let opaco = match a.material {
+        Material::Cristal => 0.86,
+        Material::Solido => 1.0,
+        Material::Transparente => 0.35,
+    };
+    let tip = if a.forma == Forma::Completa { 0.0 } else { ancho * 0.45 };
+    for (i, q) in Pluma::de_barra(base, (ini, fin), &cortes, 5.0, if a.forma == Forma::Islas { 3.5 } else { 1.8 }, tip).iter().enumerate() {
+        let c = if i == 0 { tono.gamma_multiply(0.94) } else { panel.gamma_multiply(opaco) };
+        q.llenar(p, |_| c);
+    }
+    let en = |t: f32, c: f32| o + u * (ini + l * t) + v * ancho * c;
+    for (i, t) in [0.34, 0.44, 0.54].into_iter().enumerate() {
+        let c = [Color32::from_rgb(255, 176, 92), Color32::from_rgb(120, 210, 160), Color32::from_rgb(130, 177, 255)][i];
+        p.rect_filled(Rect::from_center_size(en(t, 0.56), vec2(6.0, 6.0)), CornerRadius::same(2), c);
+    }
+    ojo(p, en(0.44, 0.14), u, 7.0, 0.0, tono);
+    let texto = if claro { Color32::from_rgb(60, 66, 80) } else { Color32::from_rgb(214, 220, 232) };
+    p.circle_filled(en(0.735, 0.5), 1.8, texto);
+    p.rect_filled(Rect::from_center_size(en(0.88, 0.5), if vertical { vec2(6.0, 3.0) } else { vec2(7.0, 3.0) }), CornerRadius::same(1), texto);
 }
 
 fn fondo_de_muestra(p: &Painter, r: Rect) {
@@ -568,7 +603,7 @@ fn aspecto_ui(ui: &mut egui::Ui, borde: Borde) {
         elegir_de(ui, &mut a.luz, &[(Luz::Oscuro, crate::di("Oscuro")), (Luz::Claro, crate::di("Claro")), (Luz::Windows, crate::di("Como Windows"))], 108.0)
     });
     fila(ui, crate::di("Diseño"), crate::di("Cómo se dibuja lo que lleva"), |ui| {
-        elegir_de(ui, &mut a.diseno, &[(Diseno::Original, crate::di("Original")), (Diseno::Bloques, crate::di("Bloques")), (Diseno::Pieza, crate::di("Una pieza"))], 108.0)
+        elegir_de(ui, &mut a.diseno, &[(Diseno::Original, crate::di("Original")), (Diseno::Bloques, crate::di("Bloques")), (Diseno::Pieza, crate::di("Una pieza")), (Diseno::Ayaymama, "Ayaymama")], 82.0)
     });
     fila(ui, crate::di("Forma"), crate::di("Cómo ocupa el borde"), |ui| {
         let v = [(Forma::Flotante, crate::di("Flotante")), (Forma::Islas, crate::di("Islas")), (Forma::Pegada, crate::di("Pegada")), (Forma::Completa, crate::di("Completa"))];
@@ -609,18 +644,25 @@ fn aspecto_ui(ui: &mut egui::Ui, borde: Borde) {
 fn inicio_ui(ui: &mut egui::Ui, a: &mut Ajustes, mueve: bool, imagen: &mut bool) -> bool {
     let mut cambia = false;
     fila(ui, crate::di("Botón de inicio"), crate::di("Su dibujo"), |ui| {
-        let v = [(Logo::Windows, crate::di("Cuadros")), (Logo::Puntos, crate::di("Puntos")), (Logo::Lupa, crate::di("Lupa")), (Logo::Imagen, crate::di("Imagen…"))];
-        let antes = a.logo;
-        if elegir_de(ui, &mut a.logo, &v, 84.0) {
-            // La imagen se pone cuando se ha elegido.
-            if a.logo == Logo::Imagen {
-                (a.logo, *imagen) = (antes, true);
-            } else {
-                cambia = true;
+        let mut v = vec![(Some(Logo::Windows), crate::di("Cuadros")), (Some(Logo::Puntos), crate::di("Puntos")), (Some(Logo::Lupa), crate::di("Lupa")), (Some(Logo::Imagen), crate::di("Imagen…"))];
+        // El diseño «Ayaymama» tiene además el suyo.
+        let aya = tema::aya();
+        if aya {
+            v.insert(0, (None, crate::di("Ave")));
+        }
+        let mut cual = if aya && a.ave { None } else { Some(a.logo) };
+        if elegir_de(ui, &mut cual, &v, if aya { 66.0 } else { 84.0 }) {
+            match cual {
+                None => a.ave = true,
+                // La imagen se pone cuando se ha elegido.
+                Some(Logo::Imagen) if !logo::hay() || a.logo == Logo::Imagen && !a.ave => return *imagen = true,
+                Some(Logo::Imagen) if a.logo != Logo::Imagen => return *imagen = true,
+                Some(l) => (a.logo, a.ave) = (l, a.ave && !aya),
             }
+            cambia = true;
         }
     });
-    if a.logo == Logo::Imagen {
+    if a.logo == Logo::Imagen && !(a.ave && tema::aya()) {
         fila(ui, crate::di("Imagen del botón"), if mueve { crate::di("Se mueve") } else { crate::di("Puede ser un GIF") }, |ui| {
             *imagen |= boton(ui, crate::di("Cambiar"), false);
             if mueve {
@@ -1091,7 +1133,10 @@ impl Ventana {
 fn elegir_logo(ventana: isize) {
     let Some(i) = archivos::elegir(archivos::Que::Imagen, ventana) else { return };
     if logo::preparar(&i, &crate::archivo_logo(), &logo::archivo()) {
-        guardar_todo(&Ajustes { logo: Logo::Imagen, ..cargar_ajustes() });
+        {
+            let a = cargar_ajustes();
+            guardar_todo(&Ajustes { logo: Logo::Imagen, ave: a.ave && !tema::aya(), ..a });
+        }
     }
 }
 

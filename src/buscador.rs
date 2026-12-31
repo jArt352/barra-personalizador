@@ -186,6 +186,11 @@ impl Uso {
         }
     }
 
+    /// Cuándo se abrió desde aquí por última vez.
+    pub fn cuando(&self, ruta: &str) -> Option<u64> {
+        self.0.get(&ruta.to_lowercase()).map(|u| u.1)
+    }
+
     /// De 0 a 60: cuenta las veces, y pesa la mitad cada dos semanas sin usarla.
     fn peso(&self, ruta: &str, ahora: u64) -> f32 {
         let Some((veces, cuando)) = self.0.get(&ruta.to_lowercase()) else { return 0.0 };

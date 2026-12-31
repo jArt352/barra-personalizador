@@ -1152,13 +1152,16 @@ Corregir la figura…	Motiv korrigieren…
 Corregir la figura con un pincel…	Motiv mit Pinsel korrigieren…
 Por detrás, la figura del fondo tapa parte del widget. También con tus fotos: la figura se busca en tu equipo, sin internet, y la puedes corregir con un pincel.	Dahinter verdeckt das Hauptmotiv einen Teil des Widgets. Auch mit deinen Fotos: Das Motiv wird auf deinem PC ohne Internet gesucht und lässt sich mit einem Pinsel korrigieren.
 Corregirla…	Korrigieren…
-Widgets en el escritorio	Widgets auf dem Desktop
-Reloj, tiempo, música, la letra de la canción y más, con muchos estilos. Están en Configuración → Escritorio.	Uhr, Wetter, Musik, Songtexte und mehr, in vielen Stilen. Zu finden unter Einstellungen → Desktop.
-Escritorios completos con un clic	Komplette Desktops mit einem Klick
-Catorce plantillas con el fondo, los widgets y la barra a juego. «Volver» lo deja como estaba.	Vierzehn Vorlagen mit passendem Hintergrund, Widgets und Leiste. „Zurück“ stellt alles wieder her.
-Fondos, también con movimiento	Hintergründe, auch bewegte
-Treinta de Vorz, tus fotos o un vídeo. Los widgets pueden quedar detrás de la figura.	Dreißig von Vorz, deine Fotos oder ein Video. Widgets können hinter dem Hauptmotiv liegen.
-Aspecto a tu gusto	Aussehen nach Wunsch
-Doce temas, formas, colores y animaciones. La barra de siempre sigue siendo la predeterminada.	Zwölf Designs, Formen, Farben und Animationen. Die ursprüngliche Leiste bleibt der Standard.
-Una barra por pantalla	Eine Leiste pro Bildschirm
-Cada una con su sitio, su aspecto y sus programas. Y ahora, en seis idiomas.	Jede mit eigenem Platz, Aussehen und eigenen Programmen. Und jetzt in sechs Sprachen.
+Ave	Vogel
+Favoritas	Favoriten
+Ver todas	Alle anzeigen
+Ayaymama	Ayaymama
+Corte	Schnitt
+Breve	Kurz
+Morado, con cortes en S y un ave de noche	Violett, mit S-Schnitten und einem Nachtvogel
+«Ayaymama», un estilo propio	„Ayaymama“, ein eigener Stil
+Una barra cortada en curvas, inspirada en un ave nocturna de la selva peruana. Está en Configuración → Aspecto; la de siempre sigue siendo la predeterminada.	Eine in Kurven geschnittene Leiste, inspiriert von einem Nachtvogel des peruanischen Dschungels. Unter Einstellungen → Aussehen; die gewohnte bleibt Standard.
+El escritorio entero, a juego	Der ganze Desktop passend dazu
+La plantilla «Ayaymama» pone con un clic el fondo, los widgets y la barra. «Volver» lo deja como estaba.	Die Vorlage „Ayaymama“ setzt mit einem Klick Hintergrund, Widgets und Leiste. „Zurück“ stellt alles wieder her.
+Widgets con diseños nuevos	Widgets in neuem Design
+Uno para la música, otro para el tiempo y otro para la fecha. Con este estilo, las tarjetas y los paneles también cambian.	Eines für Musik, eines für das Wetter und eines für das Datum. Mit diesem Stil ändern sich auch Karten und Fenster.

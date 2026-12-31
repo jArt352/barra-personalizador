@@ -397,10 +397,10 @@ impl Barra {
                         let encima = resp.hovered() || cierra.hovered();
                         let p = ui.painter();
                         if encima || *id == frente {
-                            p.rect_filled(rc, CornerRadius::same(13), velo(if encima { 34 } else { 16 }));
+                            p.rect_filled(rc, crate::pluma::hoja(13), velo(if encima { 34 } else { 16 }));
                         }
                         if *id == frente {
-                            p.rect_stroke(rc, CornerRadius::same(13), Stroke::new(1.5f32, acento()), StrokeKind::Inside);
+                            p.rect_stroke(rc, crate::pluma::hoja(13), Stroke::new(1.5f32, acento()), StrokeKind::Inside);
                         }
                         let ic = Rect::from_center_size(pos2(rc.left() + AIRE + 10.0, aspa.center().y), vec2(20.0, 20.0));
                         let dibujo = self.tex.get(&h.ruta).and_then(|t| t.as_ref()).map(|t| t.id());

@@ -773,12 +773,12 @@ impl Tablero {
         let corte = |y: f32, alto: f32| Rect::from_min_size(pos2(r.left(), r.top() + y), vec2(r.width(), alto));
         let (a, b) = (ALTO_TIEMPO + HUECO, ALTO_TIEMPO + ALTO_MUSICA + 2.0 * HUECO);
         if self.entero {
-            ui.painter().rect_filled(r, CornerRadius::same(18), capa(1));
+            ui.painter().rect_filled(r, crate::pluma::hoja(18), capa(1));
             return self.pronostico_ui(ui, r.shrink(14.0), cerrar);
         }
         let tarjetas = [corte(0.0, ALTO_TIEMPO), corte(a, ALTO_MUSICA), corte(b, r.height() - b)];
         for t in tarjetas {
-            ui.painter().rect_filled(t, CornerRadius::same(18), capa(1));
+            ui.painter().rect_filled(t, crate::pluma::hoja(18), capa(1));
         }
         self.tiempo_ui(ui, tarjetas[0].shrink(14.0), cerrar);
         self.musica_ui(ui, tarjetas[1].shrink(14.0));

@@ -293,6 +293,22 @@ pub(super) fn fecha(p: &Pincel, estilo: usize, t: &Ahora, sur: bool) {
             }
             p.grande(o, &n, p.que_quepa("00", (98.0, 60.0)), |v| mezcla(acento(), segundo(), v * 0.85), None, false);
         }
+        // Día: el nombre y el mes junto al número, y la semana en puntos.
+        11 => {
+            let ancho = p.que_quepa("00", (58.0, 38.0));
+            p.grande((46.0, 40.0), &n, ancho, |_| tinta(), None, false);
+            p.texto_en(86.0, 30.0, IZQ, dia, fuerte(14.0), acento(), 98.0);
+            p.texto(86.0, 50.0, IZQ, mes, 12.5, suave, 98.0);
+            for i in 0..7 {
+                let q = p.en(21.0 + 25.6 * i as f32, 79.0);
+                if i == t.semana {
+                    // El de hoy, el ojo abierto.
+                    crate::pluma::ojo(g, q, vec2(1.0, 0.0), 19.0 * p.k, 1.0, acento());
+                } else {
+                    g.circle_filled(q, 2.6 * p.k, if i < t.semana { acento().gamma_multiply(0.55) } else { blanco(60) });
+                }
+            }
+        }
         // Contorno: el número vacío, con el día por delante.
         10 => {
             let tam = p.que_quepa(&gdia, (290.0, 30.0));

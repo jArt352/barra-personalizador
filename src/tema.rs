@@ -117,6 +117,8 @@ pub enum Diseno {
     Bloques,
     /// Fina, y hecha una con el marco: los paneles y el lanzador salen de él.
     Pieza,
+    /// Cortada como las plumas del ayaymama: piezas en S, tarjetas con una sola punta y los programas abiertos, con su ojo.
+    Ayaymama,
 }
 
 /// Cómo se reparte ese color entre los paneles y lo que resalta.
@@ -200,9 +202,13 @@ impl Default for Aspecto {
     }
 }
 
+/// El matiz del morado de Vorz, #6E23FC.
+pub const MORADO: u16 = 292;
+
 /// Combinaciones hechas. La primera es la de fábrica.
-pub const TEMAS: [(&str, Aspecto); 12] = [
+pub const TEMAS: [(&str, Aspecto); 13] = [
     ("Vorz", Aspecto { color: Color::Fondo, luz: Luz::Oscuro, forma: Forma::Flotante, material: Material::Cristal, marco: false, diseno: Diseno::Original, ..BASE }),
+    ("Ayaymama", Aspecto { color: Color::Propio, matiz: MORADO, variante: Variante::Viva, diseno: Diseno::Ayaymama, ..BASE }),
     ("Bloques", Aspecto { color: Color::Fondo, luz: Luz::Oscuro, forma: Forma::Completa, material: Material::Solido, marco: true, diseno: Diseno::Bloques, ..BASE }),
     ("Una pieza", Aspecto { color: Color::Fondo, luz: Luz::Oscuro, forma: Forma::Completa, material: Material::Solido, marco: true, diseno: Diseno::Pieza, grueso: 7, curva: 20, ..BASE }),
     ("Nieve", Aspecto { color: Color::Azul, luz: Luz::Claro, forma: Forma::Flotante, material: Material::Cristal, marco: false, diseno: Diseno::Original, ..BASE }),
@@ -221,6 +227,7 @@ static CLARO: AtomicBool = AtomicBool::new(false);
 static VARIANTE: AtomicU8 = AtomicU8::new(0);
 static BLOQUES: AtomicBool = AtomicBool::new(false);
 static PIEZA: AtomicBool = AtomicBool::new(false);
+static AYA: AtomicBool = AtomicBool::new(false);
 /// Sube con cada cambio: así la barra sabe que tiene que recolocarse.
 static VEZ: AtomicU32 = AtomicU32::new(0);
 
@@ -248,6 +255,11 @@ pub fn bloques() -> bool {
 /// El fino. Se dibuja como «Bloques», con otras medidas.
 pub fn pieza() -> bool {
     PIEZA.load(Ordering::Relaxed)
+}
+
+/// El del ayaymama. También se dibuja como «Bloques», con otras formas.
+pub fn aya() -> bool {
+    AYA.load(Ordering::Relaxed)
 }
 
 /// Barra, marco y paneles forman de verdad una sola superficie.
@@ -308,6 +320,7 @@ pub fn usar(a: Aspecto) -> bool {
     let otra_luz = CLARO.swap(claro, Ordering::Relaxed) != claro;
     BLOQUES.store(a.diseno != Diseno::Original, Ordering::Relaxed);
     PIEZA.store(a.diseno == Diseno::Pieza, Ordering::Relaxed);
+    AYA.store(a.diseno == Diseno::Ayaymama, Ordering::Relaxed);
     VARIANTE.store(a.variante as u8, Ordering::Relaxed);
     tono::fijar(a.tono());
     if otro || otra_luz {
@@ -364,6 +377,10 @@ pub fn fijar(a: Aspecto) {
 #[cfg(test)]
 pub fn de_prueba() {
     let n = |v: &str| std::env::var(v).ok().and_then(|v| v.parse::<usize>().ok());
+    if let Some(i) = n("TEMA") {
+        usar(TEMAS[i].1);
+        return;
+    }
     usar(Aspecto { variante: Variante::TODAS[n("VARIANTE").unwrap_or(0)], color: Color::TODOS[n("COLOR").unwrap_or(0)], ..actual() });
 }
 

@@ -36,7 +36,7 @@ const fn con(q: Pieza, letra: Option<Letra>, color: Option<Color>) -> Pieza {
 const DERECHA: (f32, f32) = (1.0, 0.0);
 const LIBRO: Option<Letra> = Some(Letra::Libro);
 
-pub const TEMAS: [(&str, &[Pieza]); 14] = [
+pub const TEMAS: [(&str, &[Pieza]); 15] = [
     (
         "Vorz",
         &[
@@ -145,6 +145,15 @@ pub const TEMAS: [(&str, &[Pieza]); 14] = [
         ],
     ),
     // El reloj se lleva luego detrás de la figura del fondo, si hay alguna.
+    (
+        "Ayaymama",
+        &[
+            sin_fondo(p(Clase::Reloj, 15, 0.92, (0.0, 0.0), (24.0, 72.0))),
+            p(Clase::Tiempo, 2, 1.0, (0.0, 1.0), (24.0, -176.0)),
+            p(Clase::Fecha, 11, 1.0, (0.0, 1.0), (228.0, -176.0)),
+            p(Clase::Musica, 10, 1.0, (0.0, 1.0), (24.0, -24.0)),
+        ],
+    ),
     (HONDO, &[sin_fondo(p(Clase::Reloj, 15, 1.25, (0.5, 0.0), (0.0, 64.0))), liquido(p(Clase::Musica, 0, 1.0, (1.0, 1.0), (-24.0, -24.0)))]),
 ];
 

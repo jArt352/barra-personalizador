@@ -36,7 +36,8 @@ pub struct Paisaje {
 }
 
 /// Fijos y no constantes: así las imágenes van una sola vez en el programa.
-pub static TODOS: [Paisaje; 30] = [
+pub static TODOS: [Paisaje; 31] = [
+    Paisaje { nombre: "Ayaymama", clave: "ayaymama", suyos: [0x291b39, 0x3f2a77, 0x563e8f, 0x91694b, 0xf5e1c2], arte: foto!("ayaymama", figura) },
     Paisaje { nombre: "Ballena", clave: "ballena", suyos: [0x05182f, 0x0c2e4c, 0x15576d, 0x309199, 0x5db9b6], arte: foto!("ballena", figura) },
     Paisaje { nombre: "Zorro", clave: "zorro", suyos: [0x091d47, 0x0d2657, 0x204988, 0x7b9bcb, 0xdaeafa], arte: foto!("zorro", figura) },
     Paisaje { nombre: "Globo", clave: "globo", suyos: [0x26070c, 0x83404f, 0xa45056, 0xd65f4c, 0xee7452], arte: foto!("globo", figura) },
